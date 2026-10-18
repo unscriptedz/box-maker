@@ -1,5 +1,7 @@
 # Formbox audit — 18 October 2026
 
+This is the historical baseline audit preserved in commit `d72577c` and tag `stable-audited-2026-10-18`. A later, separate change implements editable design JSON export/import with validation and geometry round-trip tests; see [DESIGN_FILES.md](DESIGN_FILES.md). The corresponding “not implemented” item below describes the audited baseline, not that later change.
+
 This records what was run in this workspace. Passing geometry checks do not mean that Bambu Studio has accepted or sliced a model, or that a printer can reproduce its smallest features. Bambu Studio and physical printing were not performed.
 
 ## Commands and observed results

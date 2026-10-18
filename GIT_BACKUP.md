@@ -2,6 +2,8 @@
 
 This guide covers local checkpoints and an optional later upload to the private repository `https://github.com/unscriptedz/box-maker`. Nothing in this guide runs automatically. No repository has been pushed or created on GitHub by this task. Create and retain the stable local commit/tag before application feature changes begin.
 
+The audited baseline has now been committed locally on `main` as `d72577c467dcb7bf64fe1374c7527baf2d188ea2` and tagged `stable-audited-2026-10-18`. Git integrity and the clean baseline working tree were verified. The author was configured for this repository only using the details you supplied. Subsequent JSON import/export work is kept separately from that baseline.
+
 ## Complete the local Git checkpoint
 
 Install Git for Windows from its official distribution, or use an existing installation. In a new terminal, check:
@@ -69,14 +71,15 @@ If `origin` already exists, verify its destination rather than replacing it auto
 git push origin refs/tags/stable-audited-2026-10-18
 ```
 
-To also publish the current branch, first review its name and commits, then push it without force:
+To publish the stable `main` branch, first review it, then push it without force:
 
 ```powershell
 git branch --show-current
 git log --oneline --decorate -5
-git push -u origin HEAD
+git log --oneline main -5
+git push -u origin main
 ```
 
-If later feature commits are on that branch, this branch push includes them too; the stable tag continues to identify the baseline. A rejection due to existing remote history requires inspection; do not use `--force` to bypass it.
+Review separate feature branches before publishing them. The stable tag continues to identify the baseline even after later commits. A rejection due to existing remote history requires inspection; do not use `--force` to bypass it.
 
 Official guidance: [adding locally hosted code to GitHub](https://docs.github.com/en/migrations/importing-source-code/using-the-command-line-to-import-source-code/adding-locally-hosted-code-to-github) and [Git bundle documentation](https://git-scm.com/docs/git-bundle).

@@ -1,9 +1,11 @@
 import { useEffect, useId, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from 'react';
 import { version } from '../package.json';
-import { ArrowDownToLine, ArrowRight, Box, Check, CheckCheck, ChevronRight, CircleHelp, FolderOpen, Grid2X2, Layers3, LoaderCircle, Maximize2, Minimize2, Minus, PackageOpen, Pencil, Plus, RotateCcw, Save, Settings2, ShieldCheck, Trash2, Type, WifiOff, X } from 'lucide-react';
+import { ArrowDownToLine, ArrowRight, Box, Check, CheckCheck, ChevronRight, CircleHelp, FileJson, FolderOpen, Grid2X2, Layers3, LoaderCircle, Maximize2, Minimize2, Minus, PackageOpen, Pencil, Plus, RotateCcw, Save, Settings2, ShieldCheck, Trash2, Type, Upload, WifiOff, X } from 'lucide-react';
 import { Viewport } from './components/Viewport';
 import { useGeometry } from './hooks/useGeometry';
 import { downloadStl } from './export';
+import { decodeDesignFile, type EditableDesign } from './design-file';
+import { chooseDesignFile, downloadDesignJson, validateDesignGeometry } from './design-io';
 import { deleteDesign, loadDesigns, loadDraft, saveDesign, saveDraft } from './storage';
 import { DEFAULT_PARAMETERS, type BoxParameters, type Outline, type SavedDesign } from './types';
 import './App.css';
@@ -60,6 +62,9 @@ export default function App() {
   const [libraryOpen, setLibraryOpen] = useState(false);
   const [helpOpen, setHelpOpen] = useState(false);
   const [exporting, setExporting] = useState(false);
+  const [importing, setImporting] = useState(false);
+  const [exportingJson, setExportingJson] = useState(false);
+  const [pendingImport, setPendingImport] = useState<EditableDesign | null>(null);
   const [toast, setToast] = useState<{ text: string; error?: boolean } | null>(null);
   const [saved, setSaved] = useState(false);
   const [draftSaved, setDraftSaved] = useState(false);
@@ -68,14 +73,15 @@ export default function App() {
   const { mesh, busy, error } = useGeometry(parameters);
   const fieldError = invalidFields.size ? `Enter valid values for: ${[...invalidFields].map((field) => fieldNames[field] ?? field).join(', ')}. Check Box settings or Personalize for the highlighted fields.` : null;
   const effectiveError = fieldError ?? error;
-  const canExport = Boolean(mesh) && !busy && !effectiveError && !exporting;
+  const fileOperationBusy = importing || exporting || exportingJson;
+  const canExport = Boolean(mesh) && !busy && !effectiveError && !fileOperationBusy && !pendingImport;
 
   useEffect(() => {
     setDraftSaved(false);
     setDraftFailed(false);
     if (effectiveError || busy || !mesh) return;
     const timeout = setTimeout(() => {
-      try { saveDraft({ name, parameters, id: designId }); setDraftSaved(true); } catch { setDraftFailed(true); setToast({ text: 'Local storage is full or unavailable. Export the STL to keep the current geometry; its editable settings will not be included.', error: true }); }
+      try { saveDraft({ name, parameters, id: designId }); setDraftSaved(true); } catch { setDraftFailed(true); setToast({ text: 'Local storage is full or unavailable. Export design JSON to keep an editable copy.', error: true }); }
     }, 600);
     return () => clearTimeout(timeout);
   }, [name, parameters, designId, effectiveError, busy, mesh]);
@@ -89,7 +95,7 @@ export default function App() {
   }, [toast]);
 
   useEffect(() => {
-    if (!libraryOpen && !helpOpen) return;
+    if (!libraryOpen && !helpOpen && !pendingImport) return;
     const previousFocus = document.activeElement;
     const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
@@ -97,7 +103,7 @@ export default function App() {
     const getFocusable = () => dialog?.querySelectorAll<HTMLButtonElement>('button:not(:disabled), input, a[href]');
     getFocusable()?.[0]?.focus();
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') { setLibraryOpen(false); setHelpOpen(false); }
+      if (event.key === 'Escape') { setLibraryOpen(false); setHelpOpen(false); setPendingImport(null); }
       if (event.key !== 'Tab') return;
       const elements = getFocusable();
       if (!elements?.length) return;
@@ -108,7 +114,7 @@ export default function App() {
     };
     document.addEventListener('keydown', onKeyDown);
     return () => { document.removeEventListener('keydown', onKeyDown); document.body.style.overflow = previousOverflow; if (previousFocus instanceof HTMLElement) previousFocus.focus(); };
-  }, [libraryOpen, helpOpen]);
+  }, [libraryOpen, helpOpen, pendingImport]);
 
   const updateNumber = (field: keyof BoxParameters, value: number) => setParameters((current) => ({ ...current, [field]: value }));
   const updateValidity = (field: keyof BoxParameters, invalid: boolean) => setInvalidFields((current) => {
@@ -164,6 +170,46 @@ export default function App() {
     finally { setExporting(false); }
   };
 
+  const importDesign = async () => {
+    if (fileOperationBusy || pendingImport) return;
+    setImporting(true);
+    try {
+      const text = await chooseDesignFile();
+      if (text === null) return;
+      const incoming = decodeDesignFile(text);
+      await validateDesignGeometry(incoming.parameters);
+      setLibraryOpen(false);
+      setHelpOpen(false);
+      setPendingImport(incoming);
+    } catch (cause) {
+      setToast({ text: cause instanceof Error ? `Design not imported. ${cause.message}` : 'Design not imported. The file could not be opened.', error: true });
+    } finally { setImporting(false); }
+  };
+
+  const confirmImport = () => {
+    if (!pendingImport) return;
+    setName(pendingImport.name);
+    setParameters({ ...pendingImport.parameters });
+    setDesignId(null);
+    setInvalidFields(new Set());
+    setEditorKey((value) => value + 1);
+    setActiveTab('box');
+    setResetToken((value) => value + 1);
+    setPendingImport(null);
+    setToast({ text: 'Design imported into the editor. Use Save design to add it to your library.' });
+  };
+
+  const exportDesignJson = async () => {
+    if (!canExport) return;
+    const snapshot: EditableDesign = { name: name.trim() ? name : 'Untitled box', parameters: { ...parameters } };
+    setExportingJson(true);
+    try {
+      if (await downloadDesignJson(snapshot)) setToast({ text: 'Editable design JSON exported.' });
+    } catch (cause) {
+      setToast({ text: cause instanceof Error ? `Design JSON not exported. ${cause.message}` : 'Design JSON not exported. Please try again.', error: true });
+    } finally { setExportingJson(false); }
+  };
+
   const toggleFullscreen = async () => {
     try {
       if (document.fullscreenElement) await document.exitFullscreen();
@@ -206,6 +252,12 @@ export default function App() {
       <main className="workspace">
         <div className="workspace-heading"><div className="design-heading"><div className="eyebrow">YOUR SPACE. YOUR SPECS.</div><label className="design-name"><input aria-label="Design name" value={name} maxLength={80} onChange={(event) => setName(event.target.value)} onBlur={() => { if (!name.trim()) setName('Untitled box'); }} /><Pencil size={14} /></label><div className="design-subtitle">Make room for everything.</div></div><div className="heading-actions"><span className="draft-state">{draftSaved ? <CheckCheck size={14} /> : <span className="draft-dot" />}{draftSaved ? 'Saved on this device' : draftFailed ? 'Draft not saved' : busy ? 'Updating design…' : effectiveError ? 'Changes need attention' : 'Saving changes…'}</span><button className="button button-secondary" onClick={save} disabled={!mesh || busy || Boolean(effectiveError)}>{saved ? <Check size={16} /> : <Save size={16} />}{saved ? 'Saved' : 'Save design'}</button><button className="button button-primary" onClick={exportStl} disabled={!canExport}>{exporting ? <LoaderCircle size={17} className="spin" /> : <ArrowDownToLine size={17} />}<span>{exporting ? 'Exporting…' : 'Export STL'}</span><span className="button-unit">.stl</span></button></div></div>
 
+        <div className="design-file-toolbar" role="group" aria-label="Editable design files">
+          {importing && <span className="design-transfer-status" role="status">Opening and checking the design…</span>}
+          <button className="design-file-button" aria-label="Import design" aria-busy={importing} disabled={fileOperationBusy || Boolean(pendingImport)} onClick={importDesign}>{importing ? <LoaderCircle size={14} className="spin" /> : <Upload size={14} />}<span>Import design</span></button>
+          <button className="design-file-button" aria-label="Export design JSON" aria-busy={exportingJson} disabled={!canExport} onClick={exportDesignJson}>{exportingJson ? <LoaderCircle size={14} className="spin" /> : <FileJson size={14} />}<span>Export design JSON</span></button>
+        </div>
+
         <div className="editor-layout">
           <aside className="inspector" aria-label="Box settings">
             <div className="inspector-heading"><div><Settings2 size={17} /><h1>Make it yours</h1></div><span>mm</span></div>
@@ -236,7 +288,22 @@ export default function App() {
 
       {toast && <div role="status" className={`toast ${toast.error ? 'toast-error' : ''}`}><span>{toast.error ? <CircleHelp size={17} /> : <Check size={17} />}{toast.text}</span><button aria-label="Dismiss notification" onClick={() => setToast(null)}><X size={15} /></button></div>}
       {libraryOpen && <div className="modal-backdrop" onClick={() => setLibraryOpen(false)}><section className="modal library-modal" role="dialog" aria-modal="true" aria-labelledby="library-title" onClick={(event) => event.stopPropagation()}><div className="modal-heading"><div><span className="eyebrow">A LITTLE COLLECTION OF POSSIBILITIES</span><h2 id="library-title">My designs<span>.</span></h2></div><button className="icon-button" aria-label="Close design library" onClick={() => setLibraryOpen(false)}><X size={20} /></button></div><p className="modal-description">Saved in this browser, on this device.</p>{savedDesigns.length ? <div className="saved-designs">{savedDesigns.map((design) => <div className="saved-design" key={design.id}><button className="saved-design-open" onClick={() => load(design)}><span className="saved-shape"><ShapeIcon shape={design.parameters.outline} /></span><span><strong>{design.name}</strong><small>{design.parameters.width} × {design.parameters.depth} × {design.parameters.height} mm<span> · {new Date(design.updatedAt).toLocaleDateString()}</span></small></span><ChevronRight size={17} /></button><button className="delete-design" title={`Delete ${design.name}`} aria-label={`Delete ${design.name}`} onClick={() => { try { deleteDesign(design.id); setSavedDesigns(loadDesigns()); if (designId === design.id) setDesignId(null); setToast({ text: 'Design removed from your library.' }); } catch { setToast({ text: 'Couldn’t remove this design.', error: true }); } }}><Trash2 size={16} /></button></div>)}</div> : <div className="empty-library"><PackageOpen size={42} strokeWidth={1.2} /><strong>A fresh start.</strong><p>Save a design and it will be waiting here.</p></div>}<div className="modal-actions"><button className="button button-secondary" onClick={() => setLibraryOpen(false)}>Back to your box</button><button className="button button-primary" onClick={newDesign}><Plus size={16} />New design</button></div></section></div>}
-      {helpOpen && <div className="modal-backdrop" onClick={() => setHelpOpen(false)}><section className="modal help-modal" role="dialog" aria-modal="true" aria-labelledby="help-title" onClick={(event) => event.stopPropagation()}><div className="modal-heading"><div><span className="eyebrow">FROM AN IDEA TO SOMETHING USEFUL</span><h2 id="help-title">A box, your way<span>.</span></h2></div><button className="icon-button" aria-label="Close help" onClick={() => setHelpOpen(false)}><X size={20} /></button></div><ol className="help-steps"><li><span>01</span><div><strong>Find your shape</strong><p>Choose an outline and set the outside dimensions in millimetres. Adjust wall and floor thickness for your print.</p></div></li><li><span>02</span><div><strong>Add a personal touch</strong><p>Place raised or engraved text on the inside floor. Keep it small enough to fit the cavity.</p></div></li><li><span>03</span><div><strong>Make it real</strong><p>Export a binary STL and open it in your slicer. The preview and export use the same CAD geometry. Review the STL in your slicer before printing.</p></div></li></ol><p className="help-note"><WifiOff size={16} />Offline web use requires the local app cache to finish loading. Designs are stored locally in this browser. Clearing browser data removes saved designs.</p><button className="button button-primary help-done" onClick={() => setHelpOpen(false)}>Let’s make something<ArrowRight size={16} /></button></section></div>}
+      {helpOpen && <div className="modal-backdrop" onClick={() => setHelpOpen(false)}><section className="modal help-modal" role="dialog" aria-modal="true" aria-labelledby="help-title" onClick={(event) => event.stopPropagation()}><div className="modal-heading"><div><span className="eyebrow">FROM AN IDEA TO SOMETHING USEFUL</span><h2 id="help-title">A box, your way<span>.</span></h2></div><button className="icon-button" aria-label="Close help" onClick={() => setHelpOpen(false)}><X size={20} /></button></div><ol className="help-steps"><li><span>01</span><div><strong>Find your shape</strong><p>Choose an outline and set the outside dimensions in millimetres. Adjust wall and floor thickness for your print.</p></div></li><li><span>02</span><div><strong>Add a personal touch</strong><p>Place raised or engraved text on the inside floor. Keep it small enough to fit the cavity.</p></div></li><li><span>03</span><div><strong>Make it real</strong><p>Export a binary STL and open it in your slicer. The preview and export use the same CAD geometry. Review the STL in your slicer before printing.</p></div></li></ol><p className="help-note"><WifiOff size={16} />Offline web use requires the local app cache to finish loading. Designs are stored locally in this browser. Clearing browser data removes saved designs. Export design JSON to keep an editable backup, then use Import design to reopen it.</p><button className="button button-primary help-done" onClick={() => setHelpOpen(false)}>Let’s make something<ArrowRight size={16} /></button></section></div>}
+      {pendingImport && <div className="modal-backdrop" onClick={() => setPendingImport(null)}>
+        <section className="modal import-modal" role="dialog" aria-modal="true" aria-labelledby="import-title" aria-describedby="import-review-note" onClick={(event) => event.stopPropagation()}>
+          <div className="modal-heading"><div><span className="eyebrow">EDITABLE DESIGN FILE</span><h2 id="import-title">Review imported design<span aria-hidden="true">.</span></h2></div><button className="icon-button" aria-label="Close import review" onClick={() => setPendingImport(null)}><X size={20} /></button></div>
+          <p className="modal-description">The file was read and its CAD geometry generated. Review it before importing.</p>
+          <dl className="import-summary">
+            <div><dt>Design name</dt><dd>{pendingImport.name}</dd></div>
+            <div><dt>Outline</dt><dd>{pendingImport.parameters.outline === 'rectangle' ? 'Rectangle' : pendingImport.parameters.outline === 'rounded' ? 'Rounded' : `Polygon · ${pendingImport.parameters.polygonSides} sides`}</dd></div>
+            <div><dt>Outside dimensions</dt><dd>{pendingImport.parameters.width} × {pendingImport.parameters.depth} × {pendingImport.parameters.height} mm</dd></div>
+            <div><dt>Wall / floor thickness</dt><dd>{pendingImport.parameters.wallThickness} mm / {pendingImport.parameters.floorThickness} mm</dd></div>
+            <div><dt>Floor label</dt><dd>{pendingImport.parameters.label || 'None'}{pendingImport.parameters.label && <small>{pendingImport.parameters.labelMode === 'raised' ? 'Raised' : 'Engraved'} · {pendingImport.parameters.labelSize} mm text · {pendingImport.parameters.labelDepth} mm depth</small>}</dd></div>
+          </dl>
+          <p className="import-replace-note" id="import-review-note">Importing replaces the current editor and its draft, “{name.trim() || 'Untitled box'}”. Designs already saved in My designs stay unchanged. The imported design starts as a new, unsaved design.</p>
+          <div className="modal-actions"><button className="button button-secondary" onClick={() => setPendingImport(null)}>Cancel import</button><button className="button button-primary" onClick={confirmImport}><FolderOpen size={16} />Import design</button></div>
+        </section>
+      </div>}
     </div>
   );
 }

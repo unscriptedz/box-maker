@@ -2,7 +2,11 @@
 
 An offline-first parametric storage box designer built with React, TypeScript, Vite, Three.js and Manifold CAD WASM. The web application and configured Tauri v2 Windows shell share the same UI, geometry engine, local design library and binary STL exporter. No account, external runtime API, CDN, analytics or remote font is required.
 
-**Current evidence:** the production web build, 58 unit tests, 12 browser tests, and independent checks of 10 saved STL fixtures pass locally. Windows packaging, Docker/Nginx execution, Bambu Studio import/slicing and physical printing have not been performed. See [AUDIT.md](AUDIT.md) for tested behavior, fixes and remaining limitations, and [the Bambu Studio checklist](validation/README.md) for the generated sample files.
+**Stable checkpoint:** the audited baseline is local commit `d72577c467dcb7bf64fe1374c7527baf2d188ea2`, tagged `stable-audited-2026-10-18`. Its 58 unit tests, 12 browser tests and production build passed before JSON-file work. Nothing has been pushed to GitHub. See [GIT_BACKUP.md](GIT_BACKUP.md) for safe private-repository upload instructions.
+
+Editable JSON import/export is documented in [DESIGN_FILES.md](DESIGN_FILES.md). Windows packaging, Docker/Nginx execution, Bambu Studio import/slicing and physical printing have not been performed. See [AUDIT.md](AUDIT.md) for the baseline audit and [the Bambu Studio checklist](validation/README.md) for generated sample files.
+
+The JSON change passes 133 unit tests, 15 browser tests and the production build, including exact STL round trips, failed/canceled import preservation and offline JSON import/export in the browser. Native file dialogs remain untested.
 
 ## Run locally
 
@@ -30,7 +34,8 @@ The generated `dist/` directory is a static deployment. All JavaScript, workers,
 - Set exterior width, depth and height, then wall and floor thickness. Orbit by dragging, zoom with the wheel, pan with the secondary mouse button and use the viewport controls to reset the view or toggle the grid.
 - Choose a rectangle, rounded rectangle or polygon with 3–12 sides. Polygon outlines are scaled to the requested width and depth; wall thickness uses an inward offset of the outline.
 - Add one line of custom text, raised from or engraved into the inside floor. Text is part of the printable solid. A bundled outline font supports its available glyphs; unsupported characters are reported. The font license is included in `public/licenses/helvetiker.txt`.
-- Save named designs in the local library. The current valid draft is saved automatically. Saved parameters use browser local storage and remain on the current browser profile or desktop application. Clearing application/site data removes them; private browsing and storage quotas may limit persistence. STL exports are the printable mesh, not editable design backups.
+- Save named designs in the local library. The current valid draft is saved automatically. Saved parameters use browser local storage and remain on the current browser profile or desktop application. Clearing application/site data removes them; private browsing and storage quotas may limit persistence.
+- Use **Export design JSON** for a portable, editable `.formbox.json` backup of the current design. **Import design** validates schema and real geometry before offering a review/confirmation. Malformed/unsupported files and canceled reviews keep current state; a confirmed import replaces the current draft and receives a fresh identity, leaving saved library entries unchanged. File schema/version details are in [DESIGN_FILES.md](DESIGN_FILES.md). STL contains geometry rather than editable parameters.
 - Export a binary STL. Web download is browser-tested. The Tauri code uses a native save dialog, but that native path remains untested. Both paths use the same encoder and generated mesh. Preview lighting, grid and view controls are excluded.
 
 All geometry coordinates use millimetres with Z up and the exterior bottom at Z = 0. **STL has no unit metadata: confirm millimetre dimensions when importing into a slicer.** Tests check closed, consistently wound material surfaces surrounding an open-top cavity for sampled designs. These checks do not establish printer/nozzle compatibility or replace slicer inspection.
