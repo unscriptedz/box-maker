@@ -1,5 +1,51 @@
-import { expect, test, type Download } from '@playwright/test';
+import { expect, test, type Download, type Page } from '@playwright/test';
 import { readFile } from 'node:fs/promises';
+import { DEFAULT_PARAMETERS } from '../src/types';
+
+interface StorageFailureProbe {
+  failDraft: boolean;
+  failLibrary: boolean;
+  draftAttempts: number;
+  libraryAttempts: number;
+  draftWrites: number;
+  libraryWrites: number;
+}
+
+declare global {
+  interface Window { __formboxStorageFailureProbe: StorageFailureProbe }
+}
+
+async function openStorageFailureScenario(page: Page, options: { failDraft: boolean; failLibrary: boolean; library?: string }) {
+  // Install before app timers exist. Pausing after CAD startup lets each test
+  // advance past autosave explicitly without expiring the five-second toast.
+  await page.clock.install({ time: new Date('2026-10-18T00:00:00Z') });
+  await page.addInitScript(({ failDraft, failLibrary, library }) => {
+    if (library !== undefined) localStorage.setItem('formbox.designs.v1', library);
+    const probe: StorageFailureProbe = { failDraft, failLibrary, draftAttempts: 0, libraryAttempts: 0, draftWrites: 0, libraryWrites: 0 };
+    window.__formboxStorageFailureProbe = probe;
+    const original = Storage.prototype.setItem;
+    Storage.prototype.setItem = function (key, value) {
+      if (key === 'formbox.draft.v1') {
+        probe.draftAttempts++;
+        if (probe.failDraft) throw new DOMException('Draft quota test', 'QuotaExceededError');
+        original.call(this, key, value);
+        probe.draftWrites++;
+        return;
+      }
+      if (key === 'formbox.designs.v1') {
+        probe.libraryAttempts++;
+        if (probe.failLibrary) throw new DOMException('Library quota test', 'QuotaExceededError');
+        original.call(this, key, value);
+        probe.libraryWrites++;
+        return;
+      }
+      return original.call(this, key, value);
+    };
+  }, options);
+  await page.goto('/');
+  await expect(page.getByRole('button', { name: /Export STL/ })).toBeEnabled();
+  await page.clock.pauseAt(new Date('2026-10-19T00:00:00Z'));
+}
 
 async function stlMetrics(download: Download) {
   const file = await download.path();
@@ -167,21 +213,105 @@ test('a WASM load failure displays a recoverable error rather than a loading sta
 });
 
 test('a failed draft write cannot duplicate a successfully saved design', async ({ page }) => {
-  await page.addInitScript(() => {
-    const original = Storage.prototype.setItem;
-    Storage.prototype.setItem = function (key, value) {
-      if (key === 'formbox.draft.v1') throw new DOMException('Draft quota test', 'QuotaExceededError');
-      return original.call(this, key, value);
-    };
-  });
-  await page.goto('/');
+  await openStorageFailureScenario(page, { failDraft: true, failLibrary: false });
   await expect(page.getByRole('button', { name: /Export STL/ })).toBeEnabled();
+  await page.getByRole('textbox', { name: 'Design name' }).fill('Draft failure identity');
+  const attemptsBeforeSave = await page.evaluate(() => window.__formboxStorageFailureProbe.draftAttempts);
   const save = page.getByRole('button', { name: /^(Save design|Saved)$/ });
   await save.click();
   await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('formbox.designs.v1')!).designs.length)).toBe(1);
+  const firstId: string = await page.evaluate(() => JSON.parse(localStorage.getItem('formbox.designs.v1')!).designs[0].id);
+  expect(firstId).toBeTruthy();
+  // Only the inline draft write has run; changing designId has scheduled a
+  // separate autosave. Its failure must not replace the useful draft message.
+  expect(await page.evaluate(() => window.__formboxStorageFailureProbe.draftAttempts)).toBe(attemptsBeforeSave + 1);
+  await page.clock.runFor(1000);
+  await expect.poll(() => page.evaluate(() => window.__formboxStorageFailureProbe.draftAttempts)).toBe(attemptsBeforeSave + 2);
+  await expect(page.getByRole('status')).toContainText(/draft|autosave/i);
+  await expect(page.getByRole('button', { name: 'Saved', exact: true })).toBeVisible();
+  await expect(page.getByText('Draft not saved', { exact: true })).toBeVisible();
   await save.click();
   expect(await page.evaluate(() => JSON.parse(localStorage.getItem('formbox.designs.v1')!).designs.length)).toBe(1);
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('formbox.designs.v1')!).designs.map((design: { id: string }) => design.id))).toEqual([firstId]);
+  await expect(page.getByRole('button', { name: 'Saved', exact: true })).toBeVisible();
   await expect(page.getByRole('status')).toContainText(/draft|autosave/i);
+});
+
+test('standalone draft autosave failure reports its scope and clears after recovery', async ({ page }) => {
+  await openStorageFailureScenario(page, { failDraft: true, failLibrary: false });
+  const attemptsBeforeEdit = await page.evaluate(() => window.__formboxStorageFailureProbe.draftAttempts);
+  await page.getByRole('textbox', { name: 'Design name' }).fill('Draft awaiting recovery');
+  await page.clock.runFor(1000);
+  await expect.poll(() => page.evaluate(() => window.__formboxStorageFailureProbe.draftAttempts)).toBe(attemptsBeforeEdit + 1);
+  await expect(page.getByRole('status')).toContainText(/draft|autosave/i);
+  await expect(page.getByText('Draft not saved', { exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Save design', exact: true })).toBeVisible();
+  expect(await page.evaluate(() => localStorage.getItem('formbox.designs.v1'))).toBeNull();
+
+  await page.evaluate(() => { window.__formboxStorageFailureProbe.failDraft = false; });
+  await page.getByRole('textbox', { name: 'Design name' }).fill('Recovered draft');
+  await page.clock.runFor(1000);
+  await expect.poll(() => page.evaluate(() => window.__formboxStorageFailureProbe.draftWrites)).toBe(1);
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('formbox.draft.v1')!).name)).toBe('Recovered draft');
+  await expect(page.getByText('Saved on this device', { exact: true })).toBeVisible();
+  // Fake time has advanced only two seconds, so disappearance proves recovery
+  // cleared this warning rather than waiting for normal toast expiration.
+  await expect(page.getByRole('status')).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Saved', exact: true })).toHaveCount(0);
+  expect(await page.evaluate(() => localStorage.getItem('formbox.designs.v1'))).toBeNull();
+});
+
+test('a library-only write failure stays distinct from successful draft autosave and can be retried', async ({ page }) => {
+  await openStorageFailureScenario(page, { failDraft: false, failLibrary: true });
+  await page.getByRole('textbox', { name: 'Design name' }).fill('Library retry');
+  const writesBeforeEdit = await page.evaluate(() => window.__formboxStorageFailureProbe.draftWrites);
+  await page.clock.runFor(1000);
+  await expect.poll(() => page.evaluate(() => window.__formboxStorageFailureProbe.draftWrites)).toBe(writesBeforeEdit + 1);
+  await expect(page.getByText('Saved on this device', { exact: true })).toBeVisible();
+  const save = page.getByRole('button', { name: /^(Save design|Saved)$/ });
+  await save.click();
+  await expect(page.getByRole('status')).toContainText(/^Design not saved to your local library\./);
+  await expect(page.getByRole('button', { name: 'Save design', exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Saved', exact: true })).toHaveCount(0);
+  expect(await page.evaluate(() => localStorage.getItem('formbox.designs.v1'))).toBeNull();
+
+  const writesAfterLibraryFailure = await page.evaluate(() => window.__formboxStorageFailureProbe.draftWrites);
+  await page.getByRole('textbox', { name: 'Design name' }).fill('Library retry after autosave');
+  await page.clock.runFor(1000);
+  await expect.poll(() => page.evaluate(() => window.__formboxStorageFailureProbe.draftWrites)).toBe(writesAfterLibraryFailure + 1);
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('formbox.draft.v1')!).name)).toBe('Library retry after autosave');
+  await expect(page.getByText('Saved on this device', { exact: true })).toBeVisible();
+  await expect(page.getByRole('status')).toContainText(/^Design not saved to your local library\./);
+  expect(await page.evaluate(() => localStorage.getItem('formbox.designs.v1'))).toBeNull();
+
+  await page.evaluate(() => { window.__formboxStorageFailureProbe.failLibrary = false; });
+  await save.click();
+  await expect(page.getByRole('button', { name: 'Saved', exact: true })).toBeVisible();
+  await expect(page.getByRole('status')).toContainText('Design saved to your local library.');
+  const recoveredIds: string[] = await page.evaluate(() => JSON.parse(localStorage.getItem('formbox.designs.v1')!).designs.map((design: { id: string }) => design.id));
+  expect(recoveredIds).toHaveLength(1);
+  expect(recoveredIds[0]).toBeTruthy();
+  await save.click();
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('formbox.designs.v1')!).designs.map((design: { id: string }) => design.id))).toEqual(recoveredIds);
+});
+
+test('library and draft failures preserve the library error and existing library bytes', async ({ page }) => {
+  const library = JSON.stringify({ version: 1, designs: [{ id: 'existing-library-record', name: 'Existing saved design', updatedAt: '2026-10-18T00:00:00.000Z', parameters: { ...DEFAULT_PARAMETERS } }] });
+  await openStorageFailureScenario(page, { failDraft: true, failLibrary: true, library });
+  await page.getByRole('textbox', { name: 'Design name' }).fill('Current unsaved draft');
+  const attemptsBeforeSave = await page.evaluate(() => window.__formboxStorageFailureProbe.draftAttempts);
+  await page.getByRole('button', { name: 'Save design', exact: true }).click();
+  await expect(page.getByRole('status')).toContainText(/^Design not saved to your local library\./);
+  expect(await page.evaluate(() => window.__formboxStorageFailureProbe.libraryAttempts)).toBe(1);
+  expect(await page.evaluate(() => window.__formboxStorageFailureProbe.draftAttempts)).toBe(attemptsBeforeSave);
+  await page.clock.runFor(1000);
+  await expect.poll(() => page.evaluate(() => window.__formboxStorageFailureProbe.draftAttempts)).toBe(attemptsBeforeSave + 1);
+  await expect(page.getByRole('status')).toContainText(/^Design not saved to your local library\./);
+  await expect(page.getByText('Draft not saved', { exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Save design', exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Saved', exact: true })).toHaveCount(0);
+  expect(await page.evaluate(() => localStorage.getItem('formbox.designs.v1'))).toBe(library);
+  expect(await page.evaluate(() => window.__formboxStorageFailureProbe.libraryWrites)).toBe(0);
 });
 
 test('WebGL failure is reported while real STL generation remains available', async ({ page }) => {

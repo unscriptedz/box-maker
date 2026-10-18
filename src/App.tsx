@@ -65,7 +65,7 @@ export default function App() {
   const [importing, setImporting] = useState(false);
   const [exportingJson, setExportingJson] = useState(false);
   const [pendingImport, setPendingImport] = useState<EditableDesign | null>(null);
-  const [toast, setToast] = useState<{ text: string; error?: boolean } | null>(null);
+  const [toast, setToast] = useState<{ text: string; error?: boolean; source?: 'draft' | 'library' } | null>(null);
   const [saved, setSaved] = useState(false);
   const [draftSaved, setDraftSaved] = useState(false);
   const [draftFailed, setDraftFailed] = useState(false);
@@ -81,7 +81,22 @@ export default function App() {
     setDraftFailed(false);
     if (effectiveError || busy || !mesh) return;
     const timeout = setTimeout(() => {
-      try { saveDraft({ name, parameters, id: designId }); setDraftSaved(true); } catch { setDraftFailed(true); setToast({ text: 'Local storage is full or unavailable. Export design JSON to keep an editable copy.', error: true }); }
+      try {
+        saveDraft({ name, parameters, id: designId });
+        setDraftSaved(true);
+        setDraftFailed(false);
+        setToast((current) => current?.source === 'draft' ? null : current);
+      } catch {
+        setDraftSaved(false);
+        setDraftFailed(true);
+        // Background autosave must not hide the result of an explicit action,
+        // including a library write failure or a save with only draft failure.
+        setToast((current) => current?.error ? current : {
+          text: 'Draft autosave failed. Local storage is full or unavailable. Export design JSON to keep an editable copy.',
+          error: true,
+          source: 'draft',
+        });
+      }
     }, 600);
     return () => clearTimeout(timeout);
   }, [name, parameters, designId, effectiveError, busy, mesh]);
@@ -146,7 +161,11 @@ export default function App() {
       : Array.from(crypto.getRandomValues(new Uint8Array(16)), (byte) => byte.toString(16).padStart(2, '0')).join(''));
     try {
       saveDesign({ id, name: name.trim() || 'Untitled box', parameters: { ...parameters }, updatedAt: new Date().toISOString() });
-    } catch (cause) { setToast({ text: cause instanceof Error ? `Design not saved. ${cause.message}` : 'Couldn’t save this design. Your browser storage may be full.', error: true }); return; }
+    } catch (cause) {
+      const detail = cause instanceof Error ? cause.message : 'Local storage is full or unavailable.';
+      setToast({ text: `Design not saved to your local library. ${detail} Export design JSON to keep an editable copy.`, error: true, source: 'library' });
+      return;
+    }
     setDesignId(id);
     setSavedDesigns(loadDesigns());
     setSaved(true);
@@ -158,7 +177,7 @@ export default function App() {
     } catch {
       setDraftSaved(false);
       setDraftFailed(true);
-      setToast({ text: 'Design saved to your library, but the current draft could not be saved.', error: true });
+      setToast({ text: 'Design saved to your library, but the current draft could not be saved.', error: true, source: 'draft' });
     }
   };
 
