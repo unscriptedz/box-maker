@@ -1,0 +1,46 @@
+import { useEffect, useRef, useState } from 'react';
+import type { BoxMesh, BoxParameters, GeometryResponse } from '../types';
+
+export function useGeometry(parameters: BoxParameters) {
+  const key = JSON.stringify(parameters);
+  const worker = useRef<Worker | null>(null);
+  const sequence = useRef(0);
+  const [result, setResult] = useState<{ mesh: BoxMesh | null; error: string | null; key: string }>({ mesh: null, error: null, key: '' });
+  const [fatalError, setFatalError] = useState<string | null>(null);
+
+  useEffect(() => {
+    let instance: Worker;
+    const fail = () => {
+      setFatalError('The local CAD engine could not start. Reload the app to try again.');
+      instance?.terminate();
+      worker.current = null;
+    };
+    try {
+      instance = new Worker(new URL('../geometry.worker.ts', import.meta.url), { type: 'module' });
+    } catch {
+      fail();
+      return;
+    }
+    worker.current = instance;
+    instance.onerror = (event) => { event.preventDefault(); fail(); };
+    instance.onmessageerror = fail;
+    return () => { instance.terminate(); worker.current = null; };
+  }, []);
+
+  useEffect(() => {
+    const id = ++sequence.current;
+    const instance = worker.current;
+    if (!instance) return;
+    instance.onmessage = ({ data }: MessageEvent<GeometryResponse>) => {
+      if (data.id !== sequence.current) return;
+      setResult({ mesh: data.mesh ?? null, error: data.error ?? null, key });
+    };
+    const timer = window.setTimeout(() => {
+      try { instance.postMessage({ id, parameters: JSON.parse(key) }); }
+      catch { setFatalError('The local CAD engine stopped responding. Reload the app to try again.'); }
+    }, 180);
+    return () => window.clearTimeout(timer);
+  }, [key]);
+
+  return { mesh: fatalError ? null : result.mesh, busy: !fatalError && result.key !== key, error: fatalError ?? (result.key === key ? result.error : null) };
+}

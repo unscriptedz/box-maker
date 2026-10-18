@@ -1,0 +1,132 @@
+[
+  {
+    "file": "01-rectangle.stl",
+    "triangles": 28,
+    "sizeMm": [
+      120,
+      90,
+      50
+    ],
+    "signedMaterialVolumeMm3": 72804.12604687444,
+    "pairedOrientedEdges": true,
+    "connected": true,
+    "bambuStudioStatus": "Not tested"
+  },
+  {
+    "file": "02-rounded-r12.stl",
+    "triangles": 444,
+    "sizeMm": [
+      120,
+      90,
+      50
+    ],
+    "signedMaterialVolumeMm3": 70380.39703088284,
+    "pairedOrientedEdges": true,
+    "connected": true,
+    "bambuStudioStatus": "Not tested"
+  },
+  {
+    "file": "03-rounded-r45.stl",
+    "triangles": 780,
+    "sizeMm": [
+      120,
+      90,
+      50
+    ],
+    "signedMaterialVolumeMm3": 60024.8246200508,
+    "pairedOrientedEdges": true,
+    "connected": true,
+    "bambuStudioStatus": "Not tested"
+  },
+  {
+    "file": "04-triangle.stl",
+    "triangles": 20,
+    "sizeMm": [
+      120,
+      90,
+      50
+    ],
+    "signedMaterialVolumeMm3": 49946.817779911114,
+    "pairedOrientedEdges": true,
+    "connected": true,
+    "bambuStudioStatus": "Not tested"
+  },
+  {
+    "file": "05-hexagon.stl",
+    "triangles": 44,
+    "sizeMm": [
+      120,
+      90,
+      50
+    ],
+    "signedMaterialVolumeMm3": 58037.97133181218,
+    "pairedOrientedEdges": true,
+    "connected": true,
+    "bambuStudioStatus": "Not tested"
+  },
+  {
+    "file": "06-raised-B8O.stl",
+    "triangles": 4160,
+    "sizeMm": [
+      120,
+      90,
+      50
+    ],
+    "signedMaterialVolumeMm3": 73009.87748306512,
+    "pairedOrientedEdges": true,
+    "connected": true,
+    "bambuStudioStatus": "Not tested"
+  },
+  {
+    "file": "07-engraved-B8O.stl",
+    "triangles": 4160,
+    "sizeMm": [
+      120,
+      90,
+      50
+    ],
+    "signedMaterialVolumeMm3": 72598.37458002544,
+    "pairedOrientedEdges": true,
+    "connected": true,
+    "bambuStudioStatus": "Not tested"
+  },
+  {
+    "file": "08-thin-walls.stl",
+    "triangles": 28,
+    "sizeMm": [
+      40,
+      30,
+      15
+    ],
+    "signedMaterialVolumeMm3": 1908.8647693176172,
+    "pairedOrientedEdges": true,
+    "connected": true,
+    "bambuStudioStatus": "Not tested"
+  },
+  {
+    "file": "09-fractional-dimensions.stl",
+    "triangles": 28,
+    "sizeMm": [
+      123.44999694824219,
+      81.25,
+      37.5
+    ],
+    "signedMaterialVolumeMm3": 49018.41592577071,
+    "pairedOrientedEdges": true,
+    "connected": true,
+    "bambuStudioStatus": "Not tested"
+  },
+  {
+    "file": "10-small-text-I.stl",
+    "triangles": 44,
+    "sizeMm": [
+      40,
+      30,
+      15
+    ],
+    "signedMaterialVolumeMm3": 6823.408149459974,
+    "pairedOrientedEdges": true,
+    "connected": true,
+    "bambuStudioStatus": "Not tested"
+  }
+]

@@ -1,0 +1,272 @@
+[
+  {
+    "file": "01-rectangle.stl",
+    "parameters": {
+      "outline": "rectangle",
+      "width": 120,
+      "depth": 90,
+      "height": 50,
+      "wallThickness": 2.4,
+      "floorThickness": 2.4,
+      "cornerRadius": 12,
+      "polygonSides": 6,
+      "label": "",
+      "labelMode": "raised",
+      "labelSize": 10,
+      "labelDepth": 0.8
+    },
+    "sizeMm": [
+      120,
+      90,
+      50
+    ],
+    "volumeMm3": 72804.09599999995,
+    "triangles": 28,
+    "bytes": 1484,
+    "sha256": "ce4f0e3a80859c23a14cb14b615dcb97060bea5b858a71e4248d315bf03384cd",
+    "bambuStudioStatus": "Not tested"
+  },
+  {
+    "file": "02-rounded-r12.stl",
+    "parameters": {
+      "outline": "rounded",
+      "width": 120,
+      "depth": 90,
+      "height": 50,
+      "wallThickness": 2.4,
+      "floorThickness": 2.4,
+      "cornerRadius": 12,
+      "polygonSides": 6,
+      "label": "",
+      "labelMode": "raised",
+      "labelSize": 10,
+      "labelDepth": 0.8
+    },
+    "sizeMm": [
+      120,
+      90,
+      50
+    ],
+    "volumeMm3": 70380.3703218884,
+    "triangles": 444,
+    "bytes": 22284,
+    "sha256": "9ccab1c3ea68ddf70969638b8a4de9d7674f68845426c90adc28f8f389aef94b",
+    "bambuStudioStatus": "Not tested"
+  },
+  {
+    "file": "03-rounded-r45.stl",
+    "parameters": {
+      "outline": "rounded",
+      "width": 120,
+      "depth": 90,
+      "height": 50,
+      "wallThickness": 2.4,
+      "floorThickness": 2.4,
+      "cornerRadius": 45,
+      "polygonSides": 6,
+      "label": "",
+      "labelMode": "raised",
+      "labelSize": 10,
+      "labelDepth": 0.8
+    },
+    "sizeMm": [
+      120,
+      90,
+      50
+    ],
+    "volumeMm3": 60024.824058745304,
+    "triangles": 780,
+    "bytes": 39084,
+    "sha256": "334a17492c428c417a13f0e08c65e3e4d022bedcfd48f8aab0f40b5bf04da85a",
+    "bambuStudioStatus": "Not tested"
+  },
+  {
+    "file": "04-triangle.stl",
+    "parameters": {
+      "outline": "polygon",
+      "width": 120,
+      "depth": 90,
+      "height": 50,
+      "wallThickness": 2.4,
+      "floorThickness": 2.4,
+      "cornerRadius": 12,
+      "polygonSides": 3,
+      "label": "",
+      "labelMode": "raised",
+      "labelSize": 10,
+      "labelDepth": 0.8
+    },
+    "sizeMm": [
+      120,
+      90,
+      50
+    ],
+    "volumeMm3": 49946.821601688665,
+    "triangles": 20,
+    "bytes": 1084,
+    "sha256": "4078fac82a024a3ee68d01706f70e6f6d7a5ccbfba90b95ac789f6fd12eb375e",
+    "bambuStudioStatus": "Not tested"
+  },
+  {
+    "file": "05-hexagon.stl",
+    "parameters": {
+      "outline": "polygon",
+      "width": 120,
+      "depth": 90,
+      "height": 50,
+      "wallThickness": 2.4,
+      "floorThickness": 2.4,
+      "cornerRadius": 12,
+      "polygonSides": 6,
+      "label": "",
+      "labelMode": "raised",
+      "labelSize": 10,
+      "labelDepth": 0.8
+    },
+    "sizeMm": [
+      120,
+      90,
+      50
+    ],
+    "volumeMm3": 58037.96132075517,
+    "triangles": 44,
+    "bytes": 2284,
+    "sha256": "0a786900932ed4af689342d6dc761caeaee1977e682f6fb77742990a6c708e6a",
+    "bambuStudioStatus": "Not tested"
+  },
+  {
+    "file": "06-raised-B8O.stl",
+    "parameters": {
+      "outline": "rectangle",
+      "width": 120,
+      "depth": 90,
+      "height": 50,
+      "wallThickness": 2.4,
+      "floorThickness": 2.4,
+      "cornerRadius": 12,
+      "polygonSides": 6,
+      "label": "B8O",
+      "labelMode": "raised",
+      "labelSize": 15,
+      "labelDepth": 0.8
+    },
+    "sizeMm": [
+      120,
+      90,
+      50
+    ],
+    "volumeMm3": 73009.84745742561,
+    "triangles": 4160,
+    "bytes": 208084,
+    "sha256": "a4155ef91dcd3afb0471bdef32d77d184ca7ef4b35e16fe5f6c0e024159af789",
+    "bambuStudioStatus": "Not tested"
+  },
+  {
+    "file": "07-engraved-B8O.stl",
+    "parameters": {
+      "outline": "rectangle",
+      "width": 120,
+      "depth": 90,
+      "height": 50,
+      "wallThickness": 2.4,
+      "floorThickness": 2.4,
+      "cornerRadius": 12,
+      "polygonSides": 6,
+      "label": "B8O",
+      "labelMode": "engraved",
+      "labelSize": 15,
+      "labelDepth": 0.8
+    },
+    "sizeMm": [
+      120,
+      90,
+      50
+    ],
+    "volumeMm3": 72598.34454257427,
+    "triangles": 4160,
+    "bytes": 208084,
+    "sha256": "6c3c20ba22507a362daa5b63808a0a560e1d18d237090d258133882b8bcd9aa8",
+    "bambuStudioStatus": "Not tested"
+  },
+  {
+    "file": "08-thin-walls.stl",
+    "parameters": {
+      "outline": "rectangle",
+      "width": 40,
+      "depth": 30,
+      "height": 15,
+      "wallThickness": 0.6,
+      "floorThickness": 0.6,
+      "cornerRadius": 12,
+      "polygonSides": 6,
+      "label": "",
+      "labelMode": "raised",
+      "labelSize": 10,
+      "labelDepth": 0.8
+    },
+    "sizeMm": [
+      40,
+      30,
+      15
+    ],
+    "volumeMm3": 1908.8639999999984,
+    "triangles": 28,
+    "bytes": 1484,
+    "sha256": "8e6638c6ac2a9c5658a85e4141dd4645159b8b0c03995316045bb4d47602712b",
+    "bambuStudioStatus": "Not tested"
+  },
+  {
+    "file": "09-fractional-dimensions.stl",
+    "parameters": {
+      "outline": "rectangle",
+      "width": 123.45,
+      "depth": 81.25,
+      "height": 37.5,
+      "wallThickness": 1.8,
+      "floorThickness": 2.35,
+      "cornerRadius": 12,
+      "polygonSides": 6,
+      "label": "",
+      "labelMode": "raised",
+      "labelSize": 10,
+      "labelDepth": 0.8
+    },
+    "sizeMm": [
+      123.45000000298023,
+      81.25,
+      37.5
+    ],
+    "volumeMm3": 49018.428384080355,
+    "triangles": 28,
+    "bytes": 1484,
+    "sha256": "47d2376c5d4febbf6e2bb6962932d124aa808a2721fdae307cc4e2726a755675",
+    "bambuStudioStatus": "Not tested"
+  },
+  {
+    "file": "10-small-text-I.stl",
+    "parameters": {
+      "outline": "rectangle",
+      "width": 40,
+      "depth": 30,
+      "height": 15,
+      "wallThickness": 2.4,
+      "floorThickness": 2.4,
+      "cornerRadius": 12,
+      "polygonSides": 6,
+      "label": "I",
+      "labelMode": "raised",
+      "labelSize": 2,
+      "labelDepth": 0.2
+    },
+    "sizeMm": [
+      40,
+      30,
+      15
+    ],
+    "volumeMm3": 6823.408645598455,
+    "triangles": 44,
+    "bytes": 2284,
+    "sha256": "68c3bac34614aa124e12c2767779aa9495fede09bf67f2c615aa3be6d5ee06eb",
+    "bambuStudioStatus": "Not tested"
+  }
+]
