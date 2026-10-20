@@ -1,12 +1,14 @@
 import { useEffect, useRef, useState } from 'react';
 import { version } from '../../package.json';
-import { ArrowDownToLine, ArrowRight, Box, Check, CheckCheck, ChevronRight, CircleHelp, FileJson, FolderOpen, Grid2X2, LoaderCircle, Maximize2, Minimize2, PackageOpen, Pencil, Plus, RotateCcw, Save, Trash2, Upload, WifiOff, X } from 'lucide-react';
+import { ArrowRight, Box, Check, CheckCheck, ChevronRight, CircleHelp, FolderOpen, Grid2X2, LoaderCircle, Maximize2, Minimize2, PackageOpen, Pencil, Plus, RotateCcw, Save, Trash2, Upload, WifiOff, X } from 'lucide-react';
 import { Viewport } from '../components/Viewport';
 import { useGeometry } from '../hooks/useGeometry';
 import { downloadStl } from '../export';
 import { chooseDesignFile, downloadDesignJson, validateDesignGeometry } from '../design-io';
 import type { EditableDesign, StoredDesign } from '../designs/types';
 import type { EditorReset, StudioModule } from './types';
+import { ExportPanel } from './ExportPanel';
+import { getExportReadiness, type FileOperation } from './export-state';
 
 const formatNumber = (number: number, digits = 1) => new Intl.NumberFormat(undefined, { maximumFractionDigits: digits }).format(number);
 
@@ -34,6 +36,7 @@ function StudioSession<P extends object>({ module }: { module: StudioModule<P> }
   const [exporting, setExporting] = useState(false);
   const [importing, setImporting] = useState(false);
   const [exportingJson, setExportingJson] = useState(false);
+  const [exportError, setExportError] = useState<{ key: string; message: string } | null>(null);
   const [pendingImport, setPendingImport] = useState<EditableDesign<P> | null>(null);
   const [toast, setToast] = useState<{ text: string; error?: boolean; source?: 'draft' | 'library' } | null>(null);
   const [saved, setSaved] = useState(false);
@@ -45,7 +48,14 @@ function StudioSession<P extends object>({ module }: { module: StudioModule<P> }
   const fieldError = invalidFields.size ? module.formatFieldError(invalidFields) || 'Enter valid values in the highlighted fields.' : null;
   const effectiveError = fieldError ?? error;
   const fileOperationBusy = importing || exporting || exportingJson;
-  const canExport = Boolean(mesh) && !busy && !effectiveError && !fileOperationBusy && !pendingImport;
+  const exportKey = JSON.stringify({ name, parameters });
+  const operation: FileOperation = importing ? 'import' : exporting ? 'stl' : exportingJson ? 'json' : null;
+  const readiness = getExportReadiness({
+    fieldError, geometryError: error, generating: busy, hasMesh: Boolean(mesh), operation,
+    reviewingImport: Boolean(pendingImport), exportError: exportError?.key === exportKey ? exportError.message : null,
+  });
+  const canExport = readiness.canExport;
+  const currentMesh = !busy && !effectiveError ? mesh : null;
 
   useEffect(() => {
     setDraftSaved(false);
@@ -138,9 +148,14 @@ function StudioSession<P extends object>({ module }: { module: StudioModule<P> }
 
   const exportStl = async () => {
     if (!mesh || !canExport) return;
+    setExportError(null);
     setExporting(true);
     try { if (await downloadStl(mesh, name.trim() || module.filename)) setToast({ text: 'STL exported. Ready for your slicer.' }); }
-    catch (cause) { setToast({ text: cause instanceof Error ? cause.message : 'STL export failed. Please try again.', error: true }); }
+    catch (cause) {
+      const message = `STL not exported. ${cause instanceof Error ? cause.message : 'Please try again.'}`;
+      setExportError({ key: exportKey, message });
+      setToast({ text: message, error: true });
+    }
     finally { setExporting(false); }
   };
 
@@ -175,11 +190,14 @@ function StudioSession<P extends object>({ module }: { module: StudioModule<P> }
   const exportDesignJson = async () => {
     if (!canExport) return;
     const snapshot: EditableDesign<P> = { name: name.trim() ? name : module.untitledName, parameters: { ...parameters } };
+    setExportError(null);
     setExportingJson(true);
     try {
       if (await downloadDesignJson(snapshot, module.files)) setToast({ text: 'Editable design JSON exported.' });
     } catch (cause) {
-      setToast({ text: cause instanceof Error ? `Design JSON not exported. ${cause.message}` : 'Design JSON not exported. Please try again.', error: true });
+      const message = cause instanceof Error ? `Design JSON not exported. ${cause.message}` : 'Design JSON not exported. Please try again.';
+      setExportError({ key: exportKey, message });
+      setToast({ text: message, error: true });
     } finally { setExportingJson(false); }
   };
 
@@ -222,22 +240,26 @@ function StudioSession<P extends object>({ module }: { module: StudioModule<P> }
       </header>
 
       <main className="workspace">
-        <div className="workspace-heading"><div className="design-heading"><div className="eyebrow">YOUR SPACE. YOUR SPECS.</div><label className="design-name"><input aria-label="Design name" value={name} maxLength={80} onChange={(event) => setName(event.target.value)} onBlur={() => { if (!name.trim()) setName(module.untitledName); }} /><Pencil size={14} /></label><div className="design-subtitle">Make room for everything.</div></div><div className="heading-actions"><span className="draft-state">{draftSaved ? <CheckCheck size={14} /> : <span className="draft-dot" />}{draftSaved ? 'Saved on this device' : draftFailed ? 'Draft not saved' : busy ? 'Updating design…' : effectiveError ? 'Changes need attention' : 'Saving changes…'}</span><button className="button button-secondary" onClick={save} disabled={!mesh || busy || Boolean(effectiveError)}>{saved ? <Check size={16} /> : <Save size={16} />}{saved ? 'Saved' : 'Save design'}</button><button className="button button-primary" onClick={exportStl} disabled={!canExport}>{exporting ? <LoaderCircle size={17} className="spin" /> : <ArrowDownToLine size={17} />}<span>{exporting ? 'Exporting…' : 'Export STL'}</span><span className="button-unit">.stl</span></button></div></div>
-
-        <div className="design-file-toolbar" role="group" aria-label="Editable design files">
-          {importing && <span className="design-transfer-status" role="status">Opening and checking the design…</span>}
-          <button className="design-file-button" aria-label="Import design" aria-busy={importing} disabled={fileOperationBusy || Boolean(pendingImport)} onClick={importDesign}>{importing ? <LoaderCircle size={14} className="spin" /> : <Upload size={14} />}<span>Import design</span></button>
-          <button className="design-file-button" aria-label="Export design JSON" aria-busy={exportingJson} disabled={!canExport} onClick={exportDesignJson}>{exportingJson ? <LoaderCircle size={14} className="spin" /> : <FileJson size={14} />}<span>Export design JSON</span></button>
+        <div className="workspace-heading">
+          <div className="design-heading">
+            <div className="eyebrow">YOUR SPACE. YOUR SPECS.</div>
+            <label className="design-name"><input aria-label="Design name" value={name} maxLength={80} onChange={(event) => setName(event.target.value)} onBlur={() => { if (!name.trim()) setName(module.untitledName); }} /><Pencil size={14} /></label>
+            <div className="design-subtitle">Make room for everything.</div>
+          </div>
+          <div className="heading-actions" role="group" aria-label="Design actions">
+            <span className="draft-state">{draftSaved ? <CheckCheck size={14} /> : <span className="draft-dot" />}{draftSaved ? 'Saved on this device' : draftFailed ? 'Draft not saved' : busy ? 'Updating design…' : effectiveError ? 'Changes need attention' : 'Saving changes…'}</span>
+            <button className="button button-secondary" onClick={save} disabled={!mesh || busy || Boolean(effectiveError)}>{saved ? <Check size={16} /> : <Save size={16} />}{saved ? 'Saved' : 'Save design'}</button>
+            <button className="button button-secondary" aria-label="Import design" aria-busy={importing} disabled={fileOperationBusy || Boolean(pendingImport)} onClick={importDesign}>{importing ? <LoaderCircle size={16} className="spin" /> : <Upload size={16} />}<span>Import design</span></button>
+            {importing && <span className="sr-only" role="status">Opening and checking the design…</span>}
+          </div>
         </div>
-
         <div className="editor-layout">
           <Editor parameters={parameters} onChange={setParameters} onValidity={updateValidity} invalidFields={invalidFields} reset={editorReset} error={effectiveError} busy={busy} hasMesh={Boolean(mesh)} />
 
           <section className="preview-panel" aria-label="Design preview">
             <div className="preview-topbar"><div><span className="preview-title">The shape of things to come.</span><span className="preview-tag">3D WORKSPACE</span></div><div className="preview-tools"><button className={gridVisible ? 'active' : ''} title="Toggle floor grid" aria-label="Toggle floor grid" aria-pressed={gridVisible} onClick={() => setGridVisible((value) => !value)}><Grid2X2 size={16} /></button><span /><button title="Reset view" aria-label="Reset view" onClick={() => setResetToken((value) => value + 1)}><RotateCcw size={16} /></button><button title="Fullscreen preview" aria-label="Fullscreen preview" onClick={toggleFullscreen}><Maximize2 size={16} /></button></div></div>
             <div className="viewport" ref={viewportRef}><button className="fullscreen-exit" onClick={toggleFullscreen}><Minimize2 size={15} />Exit fullscreen</button><Viewport mesh={effectiveError ? null : mesh} busy={busy} error={effectiveError} gridVisible={gridVisible} resetToken={resetToken} ariaLabel={module.viewport.ariaLabel} loadingTitle={module.viewport.loadingTitle} /><div className="viewport-measurement">{formatNumber(dimensions[0])}<span>×</span>{formatNumber(dimensions[1])}<span>×</span>{formatNumber(dimensions[2])}<small>mm</small></div></div>
-            <div className="model-stats"><div className="model-status"><span className={effectiveError ? 'status-dot error' : busy ? 'status-dot pending' : 'status-dot'} /><strong>{effectiveError ? 'Settings need attention' : busy ? 'Building your design' : mesh ? 'Geometry ready' : 'Starting CAD engine'}</strong>{mesh && !effectiveError && !busy && <span className="manifold-pill">CAD solid</span>}</div><div className="stat-values"><div><span>VOLUME</span><strong>{mesh && !effectiveError && !busy ? formatNumber(mesh.volume / 1000, 1) : '—'}<small>cm³</small></strong></div><span className="stat-divider" /><div><span>TRIANGLES</span><strong>{mesh && !effectiveError && !busy ? formatNumber(mesh.triangleCount, 0) : '—'}</strong></div></div></div>
-            <div className="workspace-tip"><span><Box size={15} />Designed in millimetres. Made for the real world.</span><span>Binary STL<span className="tip-dot">·</span>Local by default</span></div>
+            <ExportPanel readiness={readiness} currentMesh={currentMesh} summary={module.exportSummary(parameters)} operation={operation} onExportStl={exportStl} onExportJson={exportDesignJson} />
           </section>
         </div>
         <footer className="app-footer"><span>LESS CLUTTER. MORE POSSIBILITY.</span><span><WifiOff size={12} /> Your ideas stay on your device.</span><span>formbox <small>v{version}</small></span></footer>

@@ -24,6 +24,11 @@ export interface DesignSummaryRow {
   detail?: string;
 }
 
+export interface ExportSummary {
+  partCount: number;
+  properties: readonly DesignSummaryRow[];
+}
+
 /** React presentation stays separate from the worker-safe generator definition. */
 export interface StudioModule<P extends object> {
   generator: GeneratorDescriptor<P>;
@@ -38,6 +43,7 @@ export interface StudioModule<P extends object> {
   Thumbnail: ComponentType<{ parameters: P }>;
   summaryRows: (parameters: P) => readonly DesignSummaryRow[];
   measurements: (parameters: P) => readonly [number, number, number];
+  exportSummary: (parameters: P) => ExportSummary;
   help: { eyebrow: string; title: string; Content: ComponentType };
   viewport: { ariaLabel: string; loadingTitle: string };
 }

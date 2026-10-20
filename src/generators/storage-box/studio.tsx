@@ -25,6 +25,14 @@ export const storageBoxStudioModule: StudioModule<BoxParameters> = {
   formatFieldError: (fields) => fields.size ? `Enter valid values for: ${[...fields].map((field) => fieldNames[field as keyof BoxParameters] ?? field).join(', ')}. Check Box settings or Personalize for the highlighted fields.` : null,
   Thumbnail: ({ parameters }) => <ShapeIcon shape={parameters.outline} />,
   measurements: (parameters) => [parameters.width, parameters.depth, parameters.height],
+  exportSummary: (parameters) => ({
+    // The implemented generator returns one connected, printable CAD solid.
+    partCount: 1,
+    properties: [
+      { label: 'Outline', value: parameters.outline === 'rectangle' ? 'Rectangle' : parameters.outline === 'rounded' ? 'Rounded' : `Polygon · ${parameters.polygonSides} sides` },
+      { label: 'Text', value: parameters.label.trim() ? parameters.labelMode === 'raised' ? 'Raised' : 'Engraved' : 'Off' },
+    ],
+  }),
   summaryRows: (parameters) => [
     { label: 'Outline', value: parameters.outline === 'rectangle' ? 'Rectangle' : parameters.outline === 'rounded' ? 'Rounded' : `Polygon · ${parameters.polygonSides} sides` },
     { label: 'Outside dimensions', value: `${parameters.width} × ${parameters.depth} × ${parameters.height} mm` },
