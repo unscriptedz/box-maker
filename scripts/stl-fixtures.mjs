@@ -8,8 +8,9 @@ const destination = new URL('../validation/stl/', import.meta.url);
 const server = await createServer({ root, configFile: false, server: { middlewareMode: true }, appType: 'custom' });
 
 try {
-  const { DEFAULT_PARAMETERS } = await server.ssrLoadModule('/src/types.ts');
-  const { initManifold, buildBox } = await server.ssrLoadModule('/src/geometry/box.ts');
+  const { storageBoxGenerator } = await server.ssrLoadModule('/src/generators/storage-box/definition.ts');
+  const { generateGeometry } = await server.ssrLoadModule('/src/generators/index.ts');
+  const { initManifold } = await server.ssrLoadModule('/src/geometry/manifold.ts');
   const { encodeBinaryStl } = await server.ssrLoadModule('/src/geometry/stl.ts');
   const module = await initManifold({ wasmBinary: await readFile(new URL('../node_modules/manifold-3d/manifold.wasm', import.meta.url)) });
   const cases = [
@@ -27,8 +28,8 @@ try {
   await mkdir(destination, { recursive: true });
   const manifest = [];
   for (const [name, overrides] of cases) {
-    const parameters = { ...DEFAULT_PARAMETERS, ...overrides };
-    const mesh = buildBox(module, parameters);
+    const parameters = { ...storageBoxGenerator.createDefaultParameters(), ...overrides };
+    const mesh = generateGeometry(module, storageBoxGenerator.id, parameters);
     const bytes = new Uint8Array(encodeBinaryStl(mesh));
     const file = `${name}.stl`;
     await writeFile(new URL(file, destination), bytes);

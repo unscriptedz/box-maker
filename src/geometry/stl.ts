@@ -1,7 +1,7 @@
-import type { BoxMesh } from '../types';
+import type { GeometryMesh } from './types';
 
 /** Binary STL has no unit metadata; coordinates are exported unchanged in mm. */
-export function encodeBinaryStl(mesh: BoxMesh): ArrayBuffer {
+export function encodeBinaryStl(mesh: GeometryMesh): ArrayBuffer {
   const { positions, indices } = mesh;
   if (!positions.length || positions.length % 3 || !indices.length || indices.length % 3) {
     throw new Error('Cannot export an empty or malformed triangle mesh.');

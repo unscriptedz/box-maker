@@ -2,14 +2,16 @@ import { useEffect, useRef, useState } from 'react';
 import { AlertCircle, Box, LoaderCircle, MousePointer2 } from 'lucide-react';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
-import type { BoxMesh } from '../types';
+import type { GeometryMesh } from '../geometry/types';
 
 interface ViewportProps {
-  mesh: BoxMesh | null;
+  mesh: GeometryMesh | null;
   busy: boolean;
   error: string | null;
   gridVisible: boolean;
   resetToken: number;
+  ariaLabel: string;
+  loadingTitle: string;
 }
 
 interface SceneState {
@@ -47,7 +49,7 @@ function fitView(state: SceneState) {
   state.lastSize = radius;
 }
 
-export function Viewport({ mesh, busy, error, gridVisible, resetToken }: ViewportProps) {
+export function Viewport({ mesh, busy, error, gridVisible, resetToken, ariaLabel, loadingTitle }: ViewportProps) {
   const hostRef = useRef<HTMLDivElement>(null);
   const stateRef = useRef<SceneState | null>(null);
   const [renderError, setRenderError] = useState<string | null>(null);
@@ -67,7 +69,7 @@ export function Viewport({ mesh, busy, error, gridVisible, resetToken }: Viewpor
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.4;
-    renderer.domElement.setAttribute('aria-label', 'Interactive 3D view of the CAD storage box. Drag to orbit or scroll to zoom. With the keyboard: arrow keys pan, Shift plus arrows orbit, plus and minus zoom, and Home resets the view.');
+    renderer.domElement.setAttribute('aria-label', ariaLabel);
     renderer.domElement.setAttribute('role', 'img');
     renderer.domElement.setAttribute('tabindex', '0');
     host.appendChild(renderer.domElement);
@@ -164,6 +166,10 @@ export function Viewport({ mesh, busy, error, gridVisible, resetToken }: Viewpor
   }, []);
 
   useEffect(() => {
+    stateRef.current?.renderer.domElement.setAttribute('aria-label', ariaLabel);
+  }, [ariaLabel]);
+
+  useEffect(() => {
     const state = stateRef.current;
     if (!state) return;
     state.model.visible = Boolean(mesh) && !error;
@@ -192,7 +198,7 @@ export function Viewport({ mesh, busy, error, gridVisible, resetToken }: Viewpor
     <div className="viewport-content">
       <div className="three-host" ref={hostRef} />
       {visibleError && <div className="viewport-message" role="alert"><AlertCircle size={26} /><strong>{error ? 'Let’s adjust your design' : '3D preview unavailable'}</strong><span>{visibleError}</span></div>}
-      {!visibleError && busy && !mesh && <div className="viewport-message"><LoaderCircle className="spin" size={25} /><strong>Building your box</strong><span>Calculating printable geometry…</span></div>}
+      {!visibleError && busy && !mesh && <div className="viewport-message"><LoaderCircle className="spin" size={25} /><strong>{loadingTitle}</strong><span>Calculating printable geometry…</span></div>}
       {!visibleError && !busy && !mesh && <div className="viewport-message"><Box size={28} /><strong>Your design will appear here</strong></div>}
       <div className="viewport-topline"><span className="view-label"><span /> PERSPECTIVE</span><span className={`live-label ${busy ? 'is-busy' : ''}`}><span /> {visibleError ? error ? 'Check your settings' : 'Preview unavailable' : busy ? 'Updating geometry' : 'Live preview'}</span></div>
       <div className="viewport-help"><MousePointer2 size={13} /><span className="gesture-desktop">Drag to orbit<span className="help-divider">·</span>Scroll to zoom<span className="help-divider">·</span>Right-drag to pan</span><span className="gesture-touch">Drag to orbit<span className="help-divider">·</span>Pinch to zoom</span></div>

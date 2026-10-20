@@ -1,6 +1,7 @@
 import wasmUrl from 'manifold-3d/manifold.wasm?url';
-import { initManifold, buildBox } from './geometry/box';
-import type { GeometryRequest, GeometryResponse } from './types';
+import { initManifold } from './geometry/manifold';
+import { generateGeometry, getGenerator } from './generators';
+import type { GeometryRequest, GeometryResponse } from './geometry/protocol';
 
 let modulePromise: ReturnType<typeof initManifold> | null = null;
 const workerScope = self as unknown as {
@@ -10,10 +11,12 @@ const workerScope = self as unknown as {
 
 workerScope.onmessage = async ({ data }) => {
   try {
+    // Reject unsupported IDs before initializing WASM. Never guess a generator.
+    getGenerator(data.generator);
     // Attach the await handler as initialization starts, including fast failures.
     modulePromise ??= initManifold({ locateFile: () => wasmUrl });
     const module = await modulePromise;
-    const mesh = buildBox(module, data.parameters);
+    const mesh = generateGeometry(module, data.generator, data.parameters);
     workerScope.postMessage({ id: data.id, mesh }, [mesh.positions.buffer as ArrayBuffer, mesh.indices.buffer as ArrayBuffer]);
   } catch (error) {
     workerScope.postMessage({ id: data.id, error: error instanceof Error ? error.message : 'The CAD engine could not generate this design.' });

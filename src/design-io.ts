@@ -1,6 +1,7 @@
-import { DESIGN_FILE_MAX_BYTES, encodeDesignFile, type EditableDesign } from './design-file';
+import { DESIGN_FILE_MAX_BYTES } from './designs/file';
+import type { DesignFileCodec, EditableDesign } from './designs/types';
 import { stlFilename } from './export';
-import type { BoxParameters, GeometryResponse } from './types';
+import type { GeometryRequest, GeometryResponse } from './geometry/protocol';
 
 /** File input works in browsers and WebView2 without granting filesystem reads. */
 export function chooseDesignFile(): Promise<string | null> {
@@ -30,7 +31,7 @@ export function chooseDesignFile(): Promise<string | null> {
 }
 
 /** Validate a candidate solid without mutating the editor, its worker, or storage. */
-export function validateDesignGeometry(parameters: BoxParameters): Promise<void> {
+export function validateDesignGeometry(generator: string, parameters: unknown): Promise<void> {
   return new Promise((resolve, reject) => {
     let instance: Worker;
     try { instance = new Worker(new URL('./geometry.worker.ts', import.meta.url), { type: 'module' }); }
@@ -47,13 +48,13 @@ export function validateDesignGeometry(parameters: BoxParameters): Promise<void>
       if (data.id !== 1) return;
       finish(data.error ?? (data.mesh ? undefined : 'The imported design did not produce geometry.'));
     };
-    try { instance.postMessage({ id: 1, parameters }); }
+    try { instance.postMessage({ id: 1, generator, parameters } satisfies GeometryRequest); }
     catch { finish('The imported parameters could not be sent to the CAD engine.'); }
   });
 }
 
-export async function downloadDesignJson(design: EditableDesign): Promise<boolean> {
-  const contents = encodeDesignFile(design);
+export async function downloadDesignJson<Parameters>(design: EditableDesign<Parameters>, codec: DesignFileCodec<Parameters>): Promise<boolean> {
+  const contents = codec.encode(design);
   const filename = stlFilename(design.name).replace(/\.stl$/i, '.formbox.json');
   if ('__TAURI_INTERNALS__' in window) {
     const { save } = await import('@tauri-apps/plugin-dialog');

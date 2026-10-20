@@ -2,11 +2,13 @@
 
 An offline-first parametric storage box designer built with React, TypeScript, Vite, Three.js and Manifold CAD WASM. The web application and configured Tauri v2 Windows shell share the same UI, geometry engine, local design library and binary STL exporter. No account, external runtime API, CDN, analytics or remote font is required.
 
-**Stable checkpoint:** the audited baseline is local commit `d72577c467dcb7bf64fe1374c7527baf2d188ea2`, tagged `stable-audited-2026-10-18`. Its 58 unit tests, 12 browser tests and production build passed before JSON-file work. Nothing has been pushed to GitHub. See [GIT_BACKUP.md](GIT_BACKUP.md) for safe private-repository upload instructions.
+**Stable checkpoint:** the audited baseline is commit `d72577c467dcb7bf64fe1374c7527baf2d188ea2`, tagged `stable-audited-2026-10-18`. Its 58 unit tests, 12 browser tests and production build passed before JSON-file work. Existing history and tags are preserved. See [GIT_BACKUP.md](GIT_BACKUP.md) for private-repository backup instructions.
 
-Editable JSON import/export is documented in [DESIGN_FILES.md](DESIGN_FILES.md). Windows packaging, Docker/Nginx execution, Bambu Studio import/slicing and physical printing have not been performed. See [AUDIT.md](AUDIT.md) for the baseline audit and [the Bambu Studio checklist](validation/README.md) for generated sample files.
+**Architecture:** storage boxes are the only implemented generator. Their parameters, controls, validation and CAD construction now form an independent module using a shared studio, worker, viewport, mesh utilities, local storage services and file exporters. [ARCHITECTURE.md](ARCHITECTURE.md) describes the boundaries and how to add another generator later. No additional generators or selection interface are included.
 
-The JSON change passes 133 unit tests, 15 browser tests and the production build, including exact STL round trips, failed/canceled import preservation and offline JSON import/export in the browser. Native file dialogs remain untested.
+The modular refactor passes **175 unit tests, 19 browser tests and the production build**. All ten regenerated binary STL fixtures match their pre-refactor bytes and hashes and pass the independent STL verifier. Existing local storage keys, design IDs and version 1 editable JSON remain compatible. JSON import/export is documented in [DESIGN_FILES.md](DESIGN_FILES.md).
+
+Before this refactor, [CI for commit `1984750`](https://github.com/unscriptedz/box-maker/actions/runs/39124745102) passed Windows formatting, NSIS packaging and artifact upload, plus the web and restricted Docker/Nginx browser jobs. The current refactor has been verified locally; its native/container builds have not been rerun. Native installation, file dialogs, Bambu Studio import/slicing and physical printing remain manual checks. See [AUDIT.md](AUDIT.md) for the baseline audit and [the Bambu Studio checklist](validation/README.md).
 
 ## Run locally
 
@@ -70,7 +72,7 @@ npm run test
 npm run tauri -- build --bundles nsis
 ```
 
-The configured release output is `src-tauri/target/release/bundle/nsis/`. Tauri is configured to include the [WebView2 offline installer](https://v2.tauri.app/distribute/windows-installer/#offline-installer), downloaded during packaging. An installer has not been built or tested here. No updater or external network plugin is configured. `Cargo.lock` has not been generated because Cargo is unavailable, so native dependency resolution still needs to be locked during the first native build.
+The configured release output is `src-tauri/target/release/bundle/nsis/`. Tauri is configured to include the [WebView2 offline installer](https://v2.tauri.app/distribute/windows-installer/#offline-installer), downloaded during packaging. The pre-refactor NSIS build passed CI; installation and native operation remain untested. No updater or external network plugin is configured. `Cargo.lock` is not tracked in this workspace, so native dependency locking remains outstanding.
 
 The desktop capability is configured for the main local window to open a save dialog and write a selected STL file; no blanket filesystem scope is granted. Native file selection, write permissions, overwrite and cancellation remain untested. The production CSP permits local scripts, workers and WASM compilation; development additionally permits the local Vite connection. The web preview is browser-tested under an equivalent CSP, which does not verify WebView2 behavior.
 
@@ -91,7 +93,7 @@ docker compose logs -f
 docker compose down
 ```
 
-Nginx is configured for `application/wasm`, real 404s for missing assets, immutable caching for fingerprinted assets, app-shell/service-worker revalidation, CSP and common security headers. Container CI now checks these against a running Compose service and runs browser tests against Nginx; those jobs have not been executed in this workspace. For access from other machines, configure the port binding and put the container behind an HTTPS reverse proxy so browser offline caching remains available.
+Nginx is configured for `application/wasm`, real 404s for missing assets, immutable caching for fingerprinted assets, app-shell/service-worker revalidation, CSP and common security headers. Container CI checks these against a running Compose service and runs browser tests against Nginx. Those checks passed for pre-refactor commit `1984750`; the current refactor has not been run in Docker locally. For access from other machines, configure the port binding and put the container behind an HTTPS reverse proxy so browser offline caching remains available.
 
 ## Verification and implementation
 
@@ -110,14 +112,17 @@ The geometry engine creates the hollow body with Manifold boolean operations in 
 
 Implementation was checked incrementally: the rectangular hollow body and binary STL export first, then alternate outlines and printable text, then the UI, persistence, offline assets and deployment scaffolds. Automated tests cover analytical rectangular volume and dimensions, manifold edge incidence and winding, positive signed volume, open cavities and floor thickness, all outlines, text and holes, invalid inputs, binary STL layout and bounds, and local storage validation. Browser tests exercise the real WASM worker, editing, export, persistence, invalid input and offline reload.
 
-The audit rerun passed **58 unit tests, 12 browser tests and the production TypeScript/Vite build**, plus independent checks of 10 saved STL fixtures. The geometry suite includes more than 1,500 sampled STL reconstruction cases; it is not exhaustive over all parameter combinations. This workspace does not have Rust/Cargo, the MSVC toolchain or Docker. Windows binaries, installers, native file saves and containers remain untested, as do Bambu Studio and physical printing. `.github/workflows/verify.yml` configures web/browser checks, fixture generation, a Windows NSIS build and real Compose/browser checks; configured jobs are not evidence that they have passed.
+The original audit passed **58 unit tests and 12 browser tests**. The modular refactor now passes **175 unit tests, 19 browser tests and the production TypeScript/Vite build**, plus independent checks of ten byte-identical regenerated STL fixtures. New tests cover generator dispatch, rejection of unsupported IDs, shared mesh extraction, independent parameter schemas/storage namespaces and literal legacy design data. The geometry suite still includes more than 1,500 sampled STL reconstruction cases; it is not exhaustive over all parameter combinations. Rust/Cargo, MSVC and Docker are unavailable locally. Prior native/container CI results are identified above; they do not establish native runtime operation or Bambu Studio/physical print success for this refactor.
 
 Key source locations:
 
-- `src/geometry/`: Manifold construction, outline offsets, text contours and STL encoding.
+- `src/generators/storage-box/`: independent box parameters, schemas, CAD construction, editor and persistence adapters.
+- `src/generators/index.ts`: worker-safe registry of implemented geometry generators.
+- `src/studio/`: shared typed workflow, library, import review and presentation contracts.
+- `src/geometry/`: shared Manifold initialization, mesh extraction, text contours and STL encoding.
 - `src/geometry.worker.ts` and `src/hooks/`: background CAD generation and UI handoff.
 - `src/components/Viewport.tsx`: Three.js rendering and orbit controls.
-- `src/storage.ts`: versioned parameter persistence and validation.
+- `src/designs/`: shared typed storage, editable-file codec and validation helpers. `src/storage.ts`, `src/design-file.ts` and `src/types.ts` retain legacy box entry points.
 - `src/export.ts`: shared web/native STL save flow.
 - `vite.config.ts`: production offline asset generation.
 - `src-tauri/`: native shell, narrow capabilities and Windows installer configuration.

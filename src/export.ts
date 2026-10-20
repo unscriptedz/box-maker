@@ -1,4 +1,4 @@
-import type { BoxMesh } from './types';
+import type { GeometryMesh } from './geometry/types';
 import { encodeBinaryStl } from './geometry/stl';
 
 export function stlFilename(name: string): string {
@@ -7,7 +7,7 @@ export function stlFilename(name: string): string {
   return `${stem}.stl`;
 }
 
-export async function downloadStl(mesh: BoxMesh, name: string): Promise<boolean> {
+export async function downloadStl(mesh: GeometryMesh, name: string): Promise<boolean> {
   const bytes = encodeBinaryStl(mesh);
   const filename = stlFilename(name);
   if ('__TAURI_INTERNALS__' in window) {

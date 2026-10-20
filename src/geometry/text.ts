@@ -1,6 +1,6 @@
 import { FontLoader, type FontData } from 'three/examples/jsm/loaders/FontLoader.js';
 import fontData from 'three/examples/fonts/helvetiker_regular.typeface.json';
-import type { Point2 } from './outline';
+import type { Point2 } from './types';
 
 const font = new FontLoader().parse(fontData as FontData);
 
