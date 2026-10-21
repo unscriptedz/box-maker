@@ -3,6 +3,8 @@ import type { GeometryMesh } from '../geometry/types';
 import type { ExportSummary } from './types';
 import type { ExportReadiness, FileOperation } from './export-state';
 import './ExportPanel.css';
+import { Button } from '../components/ui/Button';
+import { StatusBadge } from '../components/ui/StatusBadge';
 
 interface ExportPanelProps {
   readiness: ExportReadiness;
@@ -26,19 +28,19 @@ export function ExportPanel({ readiness, currentMesh, summary, operation, onExpo
         <div className="export-heading">
           <h2 id="export-title"><ArrowDownToLine size={17} aria-hidden="true" />Export</h2>
           <div className="export-readiness" aria-live="polite" aria-atomic="true">
-            <span className="export-badge"><StateIcon size={13} aria-hidden="true" className={readiness.phase === 'generating' ? 'spin' : undefined} />{readiness.label}</span>
+            <StatusBadge className="export-badge" tone={readiness.phase === 'ready' ? 'ready' : readiness.phase === 'error' || readiness.phase === 'invalid' ? 'danger' : 'warning'}><StateIcon size={13} aria-hidden="true" className={readiness.phase === 'generating' ? 'spin' : undefined} />{readiness.label}</StatusBadge>
             <span className="sr-only">{readiness.message}</span>
           </div>
         </div>
         <div className="export-actions">
-          <button className="button button-primary export-stl" aria-label="Export STL" aria-describedby="export-message" aria-busy={operation === 'stl'} disabled={!readiness.canExport} onClick={onExportStl}>
+          <Button variant="primary" className="export-stl" aria-label="Export STL" aria-describedby="export-message" aria-busy={operation === 'stl'} disabled={!readiness.canExport} onClick={onExportStl}>
             {operation === 'stl' ? <LoaderCircle size={16} className="spin" aria-hidden="true" /> : <ArrowDownToLine size={16} aria-hidden="true" />}
             {operation === 'stl' ? 'Exporting…' : 'Export STL'}<span className="button-unit">.stl</span>
-          </button>
-          <button className="button export-json" aria-label="Export design JSON" aria-describedby="export-message" aria-busy={operation === 'json'} disabled={!readiness.canExport} onClick={onExportJson}>
+          </Button>
+          <Button className="export-json" aria-label="Export design JSON" aria-describedby="export-message" aria-busy={operation === 'json'} disabled={!readiness.canExport} onClick={onExportJson}>
             {operation === 'json' ? <LoaderCircle size={15} className="spin" aria-hidden="true" /> : <FileJson size={15} aria-hidden="true" />}
             {operation === 'json' ? 'Exporting…' : 'Export design JSON'}
-          </button>
+          </Button>
         </div>
       </div>
 

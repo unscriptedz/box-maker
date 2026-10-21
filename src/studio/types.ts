@@ -4,7 +4,7 @@ import type { DesignStorage, DesignFileCodec } from '../designs/types';
 
 export interface EditorReset {
   revision: number;
-  reason: 'new' | 'load' | 'import';
+  reason: 'new' | 'load' | 'import' | 'defaults';
 }
 
 export interface GeneratorEditorProps<P extends object> {
@@ -16,6 +16,8 @@ export interface GeneratorEditorProps<P extends object> {
   error: string | null;
   busy: boolean;
   hasMesh: boolean;
+  onResetDefaults: () => void;
+  resetDisabled: boolean;
 }
 
 export interface DesignSummaryRow {

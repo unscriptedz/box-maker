@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { version } from '../../package.json';
-import { ArrowRight, Box, Check, CheckCheck, ChevronRight, CircleHelp, FolderOpen, Grid2X2, LoaderCircle, Maximize2, Minimize2, PackageOpen, Pencil, Plus, RotateCcw, Save, Trash2, Upload, WifiOff, X } from 'lucide-react';
+import { ArrowRight, Box, Check, CheckCheck, ChevronRight, CircleHelp, FolderOpen, Grid2X2, LoaderCircle, Maximize2, Minimize2, PackageOpen, Pencil, Plus, RotateCcw, Save, Trash2, Upload, WifiOff, X, Settings2, Scan } from 'lucide-react';
 import { Viewport } from '../components/Viewport';
 import { useGeometry } from '../hooks/useGeometry';
 import { downloadStl } from '../export';
@@ -9,6 +9,8 @@ import type { EditableDesign, StoredDesign } from '../designs/types';
 import type { EditorReset, StudioModule } from './types';
 import { ExportPanel } from './ExportPanel';
 import { getExportReadiness, type FileOperation } from './export-state';
+import { Button } from '../components/ui/Button';
+import { StatusBadge } from '../components/ui/StatusBadge';
 
 const formatNumber = (number: number, digits = 1) => new Intl.NumberFormat(undefined, { maximumFractionDigits: digits }).format(number);
 
@@ -30,6 +32,9 @@ function StudioSession<P extends object>({ module }: { module: StudioModule<P> }
   const [editorReset, setEditorReset] = useState<EditorReset>({ revision: 0, reason: 'new' });
   const [gridVisible, setGridVisible] = useState(true);
   const [resetToken, setResetToken] = useState(0);
+  const [fitToken, setFitToken] = useState(0);
+  const [geometryRevision, setGeometryRevision] = useState(0);
+  const [resetDefaultsOpen, setResetDefaultsOpen] = useState(false);
   const [savedDesigns, setSavedDesigns] = useState<StoredDesign<P>[]>(() => module.storage.loadDesigns());
   const [libraryOpen, setLibraryOpen] = useState(false);
   const [helpOpen, setHelpOpen] = useState(false);
@@ -44,7 +49,7 @@ function StudioSession<P extends object>({ module }: { module: StudioModule<P> }
   const [draftFailed, setDraftFailed] = useState(false);
   const dimensions = module.measurements(parameters);
   const viewportRef = useRef<HTMLDivElement>(null);
-  const { mesh, busy, error } = useGeometry(module.generator.id, parameters);
+  const { mesh, busy, error } = useGeometry(module.generator.id, parameters, geometryRevision);
   const fieldError = invalidFields.size ? module.formatFieldError(invalidFields) || 'Enter valid values in the highlighted fields.' : null;
   const effectiveError = fieldError ?? error;
   const fileOperationBusy = importing || exporting || exportingJson;
@@ -53,6 +58,7 @@ function StudioSession<P extends object>({ module }: { module: StudioModule<P> }
   const readiness = getExportReadiness({
     fieldError, geometryError: error, generating: busy, hasMesh: Boolean(mesh), operation,
     reviewingImport: Boolean(pendingImport), exportError: exportError?.key === exportKey ? exportError.message : null,
+    reviewingReset: resetDefaultsOpen,
   });
   const canExport = readiness.canExport;
   const currentMesh = !busy && !effectiveError ? mesh : null;
@@ -91,7 +97,7 @@ function StudioSession<P extends object>({ module }: { module: StudioModule<P> }
   }, [toast]);
 
   useEffect(() => {
-    if (!libraryOpen && !helpOpen && !pendingImport) return;
+    if (!libraryOpen && !helpOpen && !pendingImport && !resetDefaultsOpen) return;
     const previousFocus = document.activeElement;
     const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
@@ -99,7 +105,7 @@ function StudioSession<P extends object>({ module }: { module: StudioModule<P> }
     const getFocusable = () => dialog?.querySelectorAll<HTMLButtonElement>('button:not(:disabled), input, a[href]');
     getFocusable()?.[0]?.focus();
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') { setLibraryOpen(false); setHelpOpen(false); setPendingImport(null); }
+      if (event.key === 'Escape') { setLibraryOpen(false); setHelpOpen(false); setPendingImport(null); setResetDefaultsOpen(false); }
       if (event.key !== 'Tab') return;
       const elements = getFocusable();
       if (!elements?.length) return;
@@ -110,7 +116,7 @@ function StudioSession<P extends object>({ module }: { module: StudioModule<P> }
     };
     document.addEventListener('keydown', onKeyDown);
     return () => { document.removeEventListener('keydown', onKeyDown); document.body.style.overflow = previousOverflow; if (previousFocus instanceof HTMLElement) previousFocus.focus(); };
-  }, [libraryOpen, helpOpen, pendingImport]);
+  }, [libraryOpen, helpOpen, pendingImport, resetDefaultsOpen]);
 
   const updateValidity = (field: string, invalid: boolean) => setInvalidFields((current) => {
     if (current.has(field) === invalid) return current;
@@ -120,7 +126,7 @@ function StudioSession<P extends object>({ module }: { module: StudioModule<P> }
   });
 
   const save = () => {
-    if (effectiveError || busy || !mesh) return;
+    if (effectiveError || busy || !mesh || resetDefaultsOpen) return;
     const id = designId ?? (typeof crypto.randomUUID === 'function'
       ? crypto.randomUUID()
       : Array.from(crypto.getRandomValues(new Uint8Array(16)), (byte) => byte.toString(16).padStart(2, '0')).join(''));
@@ -160,7 +166,7 @@ function StudioSession<P extends object>({ module }: { module: StudioModule<P> }
   };
 
   const importDesign = async () => {
-    if (fileOperationBusy || pendingImport) return;
+    if (fileOperationBusy || pendingImport || resetDefaultsOpen) return;
     setImporting(true);
     try {
       const text = await chooseDesignFile();
@@ -230,35 +236,50 @@ function StudioSession<P extends object>({ module }: { module: StudioModule<P> }
     setResetToken((value) => value + 1);
   };
 
+  const restoreDefaults = () => {
+    setParameters(module.generator.createDefaultParameters());
+    // Keep the name, but detach the saved identity so a subsequent Save cannot
+    // overwrite a library design merely because its editor was reset.
+    setDesignId(null);
+    setInvalidFields(new Set());
+    setEditorReset((current) => ({ revision: current.revision + 1, reason: 'defaults' }));
+    setGeometryRevision((value) => value + 1);
+    setResetToken((value) => value + 1);
+    setExportError(null);
+    setSaved(false);
+    setResetDefaultsOpen(false);
+    setToast({ text: 'Default settings restored as an unsaved draft. Saved library designs were kept.' });
+  };
+
   return (
     <div className="app-shell">
       <header className="app-header">
-        <a className="brand" href="#" aria-label="Formbox home" onClick={(event) => event.preventDefault()}><span className="brand-mark"><Box size={23} strokeWidth={1.7} /></span><span>formbox<span className="brand-period">.</span></span></a>
-        <span className="header-divider" />
-        <span className="product-tagline">A little order, by design.</span>
-        <nav className="header-nav" aria-label="Main navigation"><button className="nav-button" onClick={() => setLibraryOpen(true)}><FolderOpen size={16} /> My designs{savedDesigns.length > 0 && <span className="count-badge">{savedDesigns.length}</span>}</button><span className="offline-pill"><span /> On-device CAD</span><button className="icon-button help-button" aria-label="How to use Formbox" onClick={() => setHelpOpen(true)}><CircleHelp size={19} /></button></nav>
+        <a className="brand" href="#" aria-label="Formbox home" onClick={(event) => event.preventDefault()}><span className="brand-mark"><Box size={24} strokeWidth={1.7} /></span><span>formbox<span className="brand-period">.</span></span></a>
+        <div className="document-heading">
+          <span className="panel-eyebrow">DESIGN STUDIO</span>
+          <label className="design-name"><input aria-label="Design name" value={name} maxLength={80} onChange={(event) => setName(event.target.value)} onBlur={() => { if (!name.trim()) setName(module.untitledName); }} /><Pencil size={13} aria-hidden="true" /></label>
+          <span className="draft-state">{draftSaved ? <CheckCheck size={14} /> : <span className="draft-dot" />}{draftSaved ? 'Saved on this device' : draftFailed ? 'Draft not saved' : busy ? 'Updating design…' : effectiveError ? 'Changes need attention' : 'Saving changes…'}</span>
+        </div>
+        <div className="document-actions" role="group" aria-label="Design actions">
+          <Button onClick={save} disabled={!mesh || busy || Boolean(effectiveError) || resetDefaultsOpen}>{saved ? <Check size={16} /> : <Save size={16} />}{saved ? 'Saved' : 'Save design'}</Button>
+          <Button aria-label="Import design" aria-busy={importing} disabled={fileOperationBusy || Boolean(pendingImport) || resetDefaultsOpen} onClick={importDesign}>{importing ? <LoaderCircle size={16} className="spin" /> : <Upload size={16} />}<span>Import design</span></Button>
+          {importing && <span className="sr-only" role="status">Opening and checking the design…</span>}
+        </div>
+        <nav className="header-nav" aria-label="Main navigation">
+          <button className="nav-button" onClick={() => setLibraryOpen(true)}><FolderOpen size={16} />My designs{savedDesigns.length > 0 && <span className="count-badge">{savedDesigns.length}</span>}</button>
+          <StatusBadge className="offline-pill"><WifiOff size={13} aria-hidden="true" />On-device CAD</StatusBadge>
+          <button className="icon-button help-button" aria-label="How to use Formbox" onClick={() => setHelpOpen(true)}><CircleHelp size={19} /></button>
+        </nav>
       </header>
 
       <main className="workspace">
-        <div className="workspace-heading">
-          <div className="design-heading">
-            <div className="eyebrow">YOUR SPACE. YOUR SPECS.</div>
-            <label className="design-name"><input aria-label="Design name" value={name} maxLength={80} onChange={(event) => setName(event.target.value)} onBlur={() => { if (!name.trim()) setName(module.untitledName); }} /><Pencil size={14} /></label>
-            <div className="design-subtitle">Make room for everything.</div>
-          </div>
-          <div className="heading-actions" role="group" aria-label="Design actions">
-            <span className="draft-state">{draftSaved ? <CheckCheck size={14} /> : <span className="draft-dot" />}{draftSaved ? 'Saved on this device' : draftFailed ? 'Draft not saved' : busy ? 'Updating design…' : effectiveError ? 'Changes need attention' : 'Saving changes…'}</span>
-            <button className="button button-secondary" onClick={save} disabled={!mesh || busy || Boolean(effectiveError)}>{saved ? <Check size={16} /> : <Save size={16} />}{saved ? 'Saved' : 'Save design'}</button>
-            <button className="button button-secondary" aria-label="Import design" aria-busy={importing} disabled={fileOperationBusy || Boolean(pendingImport)} onClick={importDesign}>{importing ? <LoaderCircle size={16} className="spin" /> : <Upload size={16} />}<span>Import design</span></button>
-            {importing && <span className="sr-only" role="status">Opening and checking the design…</span>}
-          </div>
-        </div>
+        <nav className="studio-mobile-nav" aria-label="Workspace sections"><a href="#design-preview"><Box size={15} />3D view</a><a href="#model-settings"><Settings2 size={15} />Model settings</a></nav>
         <div className="editor-layout">
-          <Editor parameters={parameters} onChange={setParameters} onValidity={updateValidity} invalidFields={invalidFields} reset={editorReset} error={effectiveError} busy={busy} hasMesh={Boolean(mesh)} />
+          <Editor parameters={parameters} onChange={setParameters} onValidity={updateValidity} invalidFields={invalidFields} reset={editorReset} error={effectiveError} busy={busy} hasMesh={Boolean(mesh)} onResetDefaults={() => setResetDefaultsOpen(true)} resetDisabled={fileOperationBusy || Boolean(pendingImport) || resetDefaultsOpen} />
 
-          <section className="preview-panel" aria-label="Design preview">
-            <div className="preview-topbar"><div><span className="preview-title">The shape of things to come.</span><span className="preview-tag">3D WORKSPACE</span></div><div className="preview-tools"><button className={gridVisible ? 'active' : ''} title="Toggle floor grid" aria-label="Toggle floor grid" aria-pressed={gridVisible} onClick={() => setGridVisible((value) => !value)}><Grid2X2 size={16} /></button><span /><button title="Reset view" aria-label="Reset view" onClick={() => setResetToken((value) => value + 1)}><RotateCcw size={16} /></button><button title="Fullscreen preview" aria-label="Fullscreen preview" onClick={toggleFullscreen}><Maximize2 size={16} /></button></div></div>
-            <div className="viewport" ref={viewportRef}><button className="fullscreen-exit" onClick={toggleFullscreen}><Minimize2 size={15} />Exit fullscreen</button><Viewport mesh={effectiveError ? null : mesh} busy={busy} error={effectiveError} gridVisible={gridVisible} resetToken={resetToken} ariaLabel={module.viewport.ariaLabel} loadingTitle={module.viewport.loadingTitle} /><div className="viewport-measurement">{formatNumber(dimensions[0])}<span>×</span>{formatNumber(dimensions[1])}<span>×</span>{formatNumber(dimensions[2])}<small>mm</small></div></div>
+          <section className="preview-panel" id="design-preview" tabIndex={-1} aria-label="Design preview">
+            <div className="preview-topbar"><div><span className="preview-title"><Box size={16} aria-hidden="true" />3D workspace</span><span className="preview-tag">MODEL VIEW</span></div><div className="preview-tools"><button className={gridVisible ? 'active' : ''} title="Toggle floor grid" aria-label="Toggle floor grid" aria-pressed={gridVisible} onClick={() => setGridVisible((value) => !value)}><Grid2X2 size={16} /></button><span /><button className="fit-model" title="Fit Model: frame the current object without changing the viewing angle" aria-label="Fit Model" disabled={!mesh || busy || Boolean(effectiveError)} onClick={() => setFitToken((value) => value + 1)}><Scan size={16} /><span className="fit-label-desktop">Fit Model</span><span className="fit-label-mobile">Fit</span></button><button title="Reset view" aria-label="Reset view" onClick={() => setResetToken((value) => value + 1)}><RotateCcw size={16} /></button><button title="Fullscreen preview" aria-label="Fullscreen preview" onClick={toggleFullscreen}><Maximize2 size={16} /></button></div></div>
+            <div className="viewport" ref={viewportRef}><button className="fullscreen-exit" onClick={toggleFullscreen}><Minimize2 size={15} />Exit fullscreen</button><Viewport mesh={effectiveError ? null : mesh} busy={busy} error={effectiveError} gridVisible={gridVisible} resetToken={resetToken} fitToken={fitToken} ariaLabel={module.viewport.ariaLabel} loadingTitle={module.viewport.loadingTitle} /><div className="viewport-measurement">{formatNumber(dimensions[0])}<span>×</span>{formatNumber(dimensions[1])}<span>×</span>{formatNumber(dimensions[2])}<small>mm</small></div></div>
             <ExportPanel readiness={readiness} currentMesh={currentMesh} summary={module.exportSummary(parameters)} operation={operation} onExportStl={exportStl} onExportJson={exportDesignJson} />
           </section>
         </div>
@@ -268,6 +289,15 @@ function StudioSession<P extends object>({ module }: { module: StudioModule<P> }
       {toast && <div role="status" className={`toast ${toast.error ? 'toast-error' : ''}`}><span>{toast.error ? <CircleHelp size={17} /> : <Check size={17} />}{toast.text}</span><button aria-label="Dismiss notification" onClick={() => setToast(null)}><X size={15} /></button></div>}
       {libraryOpen && <div className="modal-backdrop" onClick={() => setLibraryOpen(false)}><section className="modal library-modal" role="dialog" aria-modal="true" aria-labelledby="library-title" onClick={(event) => event.stopPropagation()}><div className="modal-heading"><div><span className="eyebrow">A LITTLE COLLECTION OF POSSIBILITIES</span><h2 id="library-title">My designs<span>.</span></h2></div><button className="icon-button" aria-label="Close design library" onClick={() => setLibraryOpen(false)}><X size={20} /></button></div><p className="modal-description">Saved in this browser, on this device.</p>{savedDesigns.length ? <div className="saved-designs">{savedDesigns.map((design) => <div className="saved-design" key={design.id}><button className="saved-design-open" onClick={() => load(design)}><span className="saved-shape"><Thumbnail parameters={design.parameters} /></span><span><strong>{design.name}</strong><small>{module.measurements(design.parameters).join(' × ')} mm<span> · {new Date(design.updatedAt).toLocaleDateString()}</span></small></span><ChevronRight size={17} /></button><button className="delete-design" title={`Delete ${design.name}`} aria-label={`Delete ${design.name}`} onClick={() => { try { module.storage.deleteDesign(design.id); setSavedDesigns(module.storage.loadDesigns()); if (designId === design.id) setDesignId(null); setToast({ text: 'Design removed from your library.' }); } catch { setToast({ text: 'Couldn’t remove this design.', error: true }); } }}><Trash2 size={16} /></button></div>)}</div> : <div className="empty-library"><PackageOpen size={42} strokeWidth={1.2} /><strong>A fresh start.</strong><p>Save a design and it will be waiting here.</p></div>}<div className="modal-actions"><button className="button button-secondary" onClick={() => setLibraryOpen(false)}>{module.backToEditorLabel}</button><button className="button button-primary" onClick={newDesign}><Plus size={16} />New design</button></div></section></div>}
       {helpOpen && <div className="modal-backdrop" onClick={() => setHelpOpen(false)}><section className="modal help-modal" role="dialog" aria-modal="true" aria-labelledby="help-title" onClick={(event) => event.stopPropagation()}><div className="modal-heading"><div><span className="eyebrow">{module.help.eyebrow}</span><h2 id="help-title">{module.help.title}<span>.</span></h2></div><button className="icon-button" aria-label="Close help" onClick={() => setHelpOpen(false)}><X size={20} /></button></div><HelpContent /><p className="help-note"><WifiOff size={16} />Offline web use requires the local app cache to finish loading. Designs are stored locally in this browser. Clearing browser data removes saved designs. Export design JSON to keep an editable backup, then use Import design to reopen it.</p><button className="button button-primary help-done" onClick={() => setHelpOpen(false)}>Let’s make something<ArrowRight size={16} /></button></section></div>}
+      {resetDefaultsOpen && <div className="modal-backdrop" onClick={() => setResetDefaultsOpen(false)}>
+        <section className="modal reset-modal" role="dialog" aria-modal="true" aria-labelledby="reset-defaults-title" aria-describedby="reset-defaults-note" onClick={(event) => event.stopPropagation()}>
+          <div className="modal-heading"><div><span className="eyebrow">A FRESH START</span><h2 id="reset-defaults-title">Reset to Defaults<span aria-hidden="true">?</span></h2></div><button className="icon-button" aria-label="Close reset confirmation" onClick={() => setResetDefaultsOpen(false)}><X size={20} /></button></div>
+          <p className="modal-description" id="reset-defaults-note">Replace the current dimensions, construction, outline and personalization with the generator’s defaults? Unsaved editor changes, including unfinished inputs, will be discarded.</p>
+          <dl className="import-summary">{module.summaryRows(module.generator.createDefaultParameters()).map((row) => <div key={row.label}><dt>{row.label}</dt><dd>{row.value}{row.detail && <small>{row.detail}</small>}</dd></div>)}</dl>
+          <p className="import-replace-note">Your design name stays the same. The reset starts a new unsaved draft. Saved designs in My designs and imported JSON files stay unchanged.</p>
+          <div className="modal-actions"><Button onClick={() => setResetDefaultsOpen(false)}>Cancel</Button><Button variant="primary" onClick={restoreDefaults}><RotateCcw size={16} />Reset to Defaults</Button></div>
+        </section>
+      </div>}
       {pendingImport && <div className="modal-backdrop" onClick={() => setPendingImport(null)}>
         <section className="modal import-modal" role="dialog" aria-modal="true" aria-labelledby="import-title" aria-describedby="import-review-note" onClick={(event) => event.stopPropagation()}>
           <div className="modal-heading"><div><span className="eyebrow">EDITABLE DESIGN FILE</span><h2 id="import-title">Review imported design<span aria-hidden="true">.</span></h2></div><button className="icon-button" aria-label="Close import review" onClick={() => setPendingImport(null)}><X size={20} /></button></div>

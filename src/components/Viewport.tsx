@@ -3,6 +3,7 @@ import { AlertCircle, Box, LoaderCircle, MousePointer2 } from 'lucide-react';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import type { GeometryMesh } from '../geometry/types';
+import { boundsAreInFrame, calculateCameraFrame, DEFAULT_VIEW_DIRECTION, significantSizeChange } from './camera-framing';
 
 interface ViewportProps {
   mesh: GeometryMesh | null;
@@ -10,6 +11,7 @@ interface ViewportProps {
   error: string | null;
   gridVisible: boolean;
   resetToken: number;
+  fitToken: number;
   ariaLabel: string;
   loadingTitle: string;
 }
@@ -22,37 +24,43 @@ interface SceneState {
   model: THREE.Mesh<THREE.BufferGeometry, THREE.MeshStandardMaterial>;
   grid: THREE.GridHelper;
   fitted: boolean;
-  lastSize: number;
+  lastSize: THREE.Vector3;
+  sourceMesh: GeometryMesh | null;
+  userAdjusted: boolean;
 }
 
-function fitView(state: SceneState) {
+function fitView(state: SceneState, resetDirection = true) {
   const geometry = state.model.geometry;
   if (!geometry.getAttribute('position')) return;
   geometry.computeBoundingBox();
   const bounds = geometry.boundingBox;
   if (!bounds) return;
-  const center = bounds.getCenter(new THREE.Vector3());
-  const size = bounds.getSize(new THREE.Vector3());
-  const radius = size.length() / 2;
-  const halfFov = THREE.MathUtils.degToRad(state.camera.fov / 2);
-  const horizontalHalfFov = Math.atan(Math.tan(halfFov) * state.camera.aspect);
-  const distance = radius / Math.sin(Math.min(halfFov, horizontalHalfFov)) * 1.24;
-  state.camera.near = Math.max(0.01, distance / 1000);
-  state.camera.far = Math.max(10000, distance * 100);
-  state.camera.position.copy(center).add(new THREE.Vector3(1.28, -1.6, 1.4).normalize().multiplyScalar(distance));
-  state.camera.updateProjectionMatrix();
-  state.controls.target.copy(center);
-  state.controls.minDistance = Math.max(1, radius * 0.15);
-  state.controls.maxDistance = Math.max(1000, radius * 20);
+  const direction = resetDirection ? DEFAULT_VIEW_DIRECTION : state.camera.position.clone().sub(state.controls.target);
+  const frame = calculateCameraFrame(bounds, state.camera.getEffectiveFOV(), state.camera.aspect, direction);
+  // Flush residual orbit/pan damping before setting a deliberate camera frame.
+  const damping = state.controls.enableDamping;
+  state.controls.enableDamping = false;
   state.controls.update();
+  state.camera.near = frame.near;
+  state.camera.far = frame.far;
+  state.camera.position.copy(frame.position);
+  state.camera.updateProjectionMatrix();
+  state.controls.target.copy(frame.center);
+  state.controls.minDistance = Math.max(1, frame.radius * 0.15);
+  state.controls.maxDistance = Math.max(1000, frame.radius * 20);
+  state.controls.update();
+  state.controls.enableDamping = damping;
   state.fitted = true;
-  state.lastSize = radius;
+  state.userAdjusted = false;
+  bounds.getSize(state.lastSize);
 }
 
-export function Viewport({ mesh, busy, error, gridVisible, resetToken, ariaLabel, loadingTitle }: ViewportProps) {
+export function Viewport({ mesh, busy, error, gridVisible, resetToken, fitToken, ariaLabel, loadingTitle }: ViewportProps) {
   const hostRef = useRef<HTMLDivElement>(null);
   const stateRef = useRef<SceneState | null>(null);
   const [renderError, setRenderError] = useState<string | null>(null);
+  const handledReset = useRef(resetToken);
+  const handledFit = useRef(fitToken);
 
   useEffect(() => {
     const host = hostRef.current;
@@ -108,10 +116,13 @@ export function Viewport({ mesh, busy, error, gridVisible, resetToken, ariaLabel
     grid.material.transparent = true;
     grid.material.opacity = 0.33;
     scene.add(grid);
-    const state: SceneState = { scene, camera, renderer, controls, model, grid, fitted: false, lastSize: 0 };
+    const state: SceneState = { scene, camera, renderer, controls, model, grid, fitted: false, lastSize: new THREE.Vector3(), sourceMesh: null, userAdjusted: false };
     stateRef.current = state;
+    const onStart = () => { state.userAdjusted = true; };
+    controls.addEventListener('start', onStart);
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Home') { event.preventDefault(); fitView(state); }
+      if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', '+', '=', '-'].includes(event.key)) state.userAdjusted = true;
       if (!['+', '=', '-'].includes(event.key)) return;
       event.preventDefault();
       const offset = camera.position.clone().sub(controls.target);
@@ -124,9 +135,11 @@ export function Viewport({ mesh, busy, error, gridVisible, resetToken, ariaLabel
     const resizeObserver = new ResizeObserver(() => {
       const { width, height } = host.getBoundingClientRect();
       if (!width || !height) return;
+      const oldAspect = camera.aspect;
       camera.aspect = width / height;
       camera.updateProjectionMatrix();
       renderer.setSize(width, height);
+      if (state.fitted && Math.abs(camera.aspect / oldAspect - 1) > .02) fitView(state, false);
     });
     resizeObserver.observe(host);
     const { width, height } = host.getBoundingClientRect();
@@ -151,6 +164,7 @@ export function Viewport({ mesh, busy, error, gridVisible, resetToken, ariaLabel
     return () => {
       cancelAnimationFrame(frame);
       resizeObserver.disconnect();
+      controls.removeEventListener('start', onStart);
       controls.dispose();
       model.geometry.dispose();
       material.dispose();
@@ -173,25 +187,37 @@ export function Viewport({ mesh, busy, error, gridVisible, resetToken, ariaLabel
     const state = stateRef.current;
     if (!state) return;
     state.model.visible = Boolean(mesh) && !error;
-    if (!mesh || error) return;
-    const geometry = new THREE.BufferGeometry();
-    geometry.setAttribute('position', new THREE.BufferAttribute(mesh.positions.slice(), 3));
-    geometry.setIndex(new THREE.BufferAttribute(mesh.indices.slice(), 1));
-    geometry.computeVertexNormals();
-    geometry.computeBoundingSphere();
-    state.model.geometry.dispose();
-    state.model.geometry = geometry;
-    const radius = geometry.boundingSphere?.radius ?? 1;
-    if (!state.fitted || radius > state.lastSize * 2 || radius < state.lastSize / 2) fitView(state);
-  }, [mesh, error]);
+    if (!mesh || error || busy) return;
+    const changed = mesh !== state.sourceMesh;
+    if (changed) {
+      const geometry = new THREE.BufferGeometry();
+      geometry.setAttribute('position', new THREE.BufferAttribute(mesh.positions.slice(), 3));
+      geometry.setIndex(new THREE.BufferAttribute(mesh.indices.slice(), 1));
+      geometry.computeVertexNormals();
+      geometry.computeBoundingBox();
+      state.model.geometry.dispose();
+      state.model.geometry = geometry;
+      state.sourceMesh = mesh;
+    }
+    const bounds = state.model.geometry.boundingBox;
+    if (!bounds) return;
+    const size = bounds.getSize(new THREE.Vector3());
+    if (handledReset.current !== resetToken) {
+      fitView(state);
+      handledReset.current = resetToken;
+      handledFit.current = fitToken;
+    } else if (handledFit.current !== fitToken) {
+      fitView(state, false);
+      handledFit.current = fitToken;
+    } else if (!state.fitted || (changed && (significantSizeChange(state.lastSize, size) || (!state.userAdjusted && !boundsAreInFrame(bounds, state.camera))))) {
+      fitView(state, !state.fitted);
+    }
+    state.lastSize.copy(size);
+  }, [mesh, error, busy, resetToken, fitToken]);
 
   useEffect(() => {
     if (stateRef.current) stateRef.current.grid.visible = gridVisible;
   }, [gridVisible]);
-
-  useEffect(() => {
-    if (stateRef.current) fitView(stateRef.current);
-  }, [resetToken]);
 
   const visibleError = error ?? renderError;
   return (

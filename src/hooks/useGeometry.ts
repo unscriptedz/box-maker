@@ -2,8 +2,8 @@ import { useEffect, useRef, useState } from 'react';
 import type { GeometryMesh } from '../geometry/types';
 import type { GeometryRequest, GeometryResponse } from '../geometry/protocol';
 
-export function useGeometry(generator: string, parameters: unknown) {
-  const key = JSON.stringify({ generator, parameters });
+export function useGeometry(generator: string, parameters: unknown, revision = 0) {
+  const key = JSON.stringify({ generator, parameters, revision });
   const worker = useRef<Worker | null>(null);
   const sequence = useRef(0);
   const [result, setResult] = useState<{ mesh: GeometryMesh | null; error: string | null; key: string }>({ mesh: null, error: null, key: '' });
@@ -37,7 +37,10 @@ export function useGeometry(generator: string, parameters: unknown) {
       setResult({ mesh: data.mesh ?? null, error: data.error ?? null, key });
     };
     const timer = window.setTimeout(() => {
-      try { instance.postMessage({ id, ...JSON.parse(key) } satisfies GeometryRequest); }
+      try {
+        const { generator: requestedGenerator, parameters: requestedParameters } = JSON.parse(key);
+        instance.postMessage({ id, generator: requestedGenerator, parameters: requestedParameters } satisfies GeometryRequest);
+      }
       catch { setFatalError('The local CAD engine stopped responding. Reload the app to try again.'); }
     }, 180);
     return () => window.clearTimeout(timer);

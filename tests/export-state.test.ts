@@ -30,6 +30,10 @@ describe('export readiness and existing export gates', () => {
     expect(getExportReadiness({ ...ready, reviewingImport: true })).toMatchObject({ phase: 'blocked', canExport: false, message: expect.stringMatching(/review/i) });
   });
 
+  it('blocks exports until reset confirmation is applied or cancelled', () => {
+    expect(getExportReadiness({ ...ready, reviewingReset: true })).toMatchObject({ phase: 'blocked', canExport: false, message: expect.stringMatching(/confirm or cancel reset/i) });
+  });
+
   it('shows download failure while allowing retry of valid geometry', () => {
     expect(getExportReadiness({ ...ready, exportError: 'STL not exported. Disk full.' }))
       .toMatchObject({ phase: 'error', canExport: true, message: 'STL not exported. Disk full.' });

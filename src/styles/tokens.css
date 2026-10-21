@@ -1,0 +1,29 @@
+:root {
+  color-scheme: dark;
+  --background: #111720;
+  --surface: #1b2533;
+  --surface-raised: #243143;
+  --input: #151e2a;
+  --border: #3b4a5e;
+  --border-soft: #2c394b;
+  --text: #f0f4f8;
+  --text-secondary: #c3cdd9;
+  --text-muted: #afbdcd;
+  --accent: #d96b43;
+  --accent-button: #b94f2b;
+  --accent-light: #f2a078;
+  --accent-wash: #d96b4317;
+  --ready: #c2e5d0;
+  --danger: #ffd0c3;
+  --danger-border: #ab746b;
+  --track: #435269;
+  --radius: 12px;
+  --radius-small: 8px;
+  --shadow-panel: 0 10px 28px #0003, 0 1px 0 #ffffff05 inset;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-6: 24px;
+  --font: 'Segoe UI', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+}
