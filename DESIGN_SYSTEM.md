@@ -49,6 +49,19 @@ direction; Reset View and Home return to the default perspective. Small edits
 preserve an adjusted camera. Large changes of proportions and viewport resizes
 reframe the current object. These actions never transform printable geometry.
 
+Viewport rendering runs on demand. Camera damping uses elapsed time to retain
+the same settling behaviour at low frame rates; idle scenes stop requesting
+frames. Controls, geometry, grid changes, resize and WebGL recovery invalidate
+the view. The canvas stays `aria-busy` until the final frame is drawn, and its
+`data-rendered-size` records that frame's drawing-buffer size. Browser checks
+wait for both settled motion and a completed frame at the current viewport size,
+including after fullscreen transitions, before comparing rendered model centres.
+
+Precision interaction checks run separately for each numeric control, including
+raised and engraved text depth. The full parameter-set JSON/STL regression is
+retained separately so one long series of browser actions cannot consume the
+entire test deadline. The normal timeout and pixel tolerances are unchanged.
+
 Reset to Defaults always asks for confirmation, including when a control contains
 an incomplete draft. Cancel and Escape preserve those drafts. Confirmation resets
 all generator parameters and control drafts, requests fresh geometry, and keeps

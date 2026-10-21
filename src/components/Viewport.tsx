@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import type { GeometryMesh } from '../geometry/types';
 import { boundsAreInFrame, calculateCameraFrame, DEFAULT_VIEW_DIRECTION, significantSizeChange } from './camera-framing';
+import { createViewportRendering } from './viewport-rendering';
 
 interface ViewportProps {
   mesh: GeometryMesh | null;
@@ -27,6 +28,7 @@ interface SceneState {
   lastSize: THREE.Vector3;
   sourceMesh: GeometryMesh | null;
   userAdjusted: boolean;
+  invalidate: () => void;
 }
 
 function fitView(state: SceneState, resetDirection = true) {
@@ -53,6 +55,7 @@ function fitView(state: SceneState, resetDirection = true) {
   state.fitted = true;
   state.userAdjusted = false;
   bounds.getSize(state.lastSize);
+  state.invalidate();
 }
 
 export function Viewport({ mesh, busy, error, gridVisible, resetToken, fitToken, ariaLabel, loadingTitle }: ViewportProps) {
@@ -116,7 +119,16 @@ export function Viewport({ mesh, busy, error, gridVisible, resetToken, fitToken,
     grid.material.transparent = true;
     grid.material.opacity = 0.33;
     scene.add(grid);
-    const state: SceneState = { scene, camera, renderer, controls, model, grid, fitted: false, lastSize: new THREE.Vector3(), sourceMesh: null, userAdjusted: false };
+    const rendering = createViewportRendering({
+      controls,
+      render: () => {
+        renderer.render(scene, camera);
+        renderer.domElement.dataset.renderedSize = `${renderer.domElement.width}x${renderer.domElement.height}`;
+      },
+      onBusy: (busy) => renderer.domElement.setAttribute('aria-busy', String(busy)),
+    });
+    controls.addEventListener('change', rendering.invalidate);
+    const state: SceneState = { scene, camera, renderer, controls, model, grid, fitted: false, lastSize: new THREE.Vector3(), sourceMesh: null, userAdjusted: false, invalidate: rendering.invalidate };
     stateRef.current = state;
     const onStart = () => { state.userAdjusted = true; };
     controls.addEventListener('start', onStart);
@@ -140,6 +152,7 @@ export function Viewport({ mesh, busy, error, gridVisible, resetToken, fitToken,
       camera.updateProjectionMatrix();
       renderer.setSize(width, height);
       if (state.fitted && Math.abs(camera.aspect / oldAspect - 1) > .02) fitView(state, false);
+      rendering.invalidate();
     });
     resizeObserver.observe(host);
     const { width, height } = host.getBoundingClientRect();
@@ -147,22 +160,17 @@ export function Viewport({ mesh, busy, error, gridVisible, resetToken, fitToken,
     camera.updateProjectionMatrix();
     renderer.setSize(width, height);
 
-    let frame = 0;
-    const animate = () => {
-      frame = requestAnimationFrame(animate);
-      controls.update();
-      renderer.render(scene, camera);
-    };
-    animate();
+    rendering.invalidate();
     const handleContextLost = (event: Event) => {
       event.preventDefault();
       setRenderError('The graphics connection was interrupted. The CAD geometry and STL export remain available. Reload if the preview does not recover.');
     };
-    const handleContextRestored = () => setRenderError(null);
+    const handleContextRestored = () => { setRenderError(null); rendering.invalidate(); };
     renderer.domElement.addEventListener('webglcontextlost', handleContextLost);
     renderer.domElement.addEventListener('webglcontextrestored', handleContextRestored);
     return () => {
-      cancelAnimationFrame(frame);
+      controls.removeEventListener('change', rendering.invalidate);
+      rendering.dispose();
       resizeObserver.disconnect();
       controls.removeEventListener('start', onStart);
       controls.dispose();
@@ -187,6 +195,7 @@ export function Viewport({ mesh, busy, error, gridVisible, resetToken, fitToken,
     const state = stateRef.current;
     if (!state) return;
     state.model.visible = Boolean(mesh) && !error;
+    state.invalidate();
     if (!mesh || error || busy) return;
     const changed = mesh !== state.sourceMesh;
     if (changed) {
@@ -216,7 +225,10 @@ export function Viewport({ mesh, busy, error, gridVisible, resetToken, fitToken,
   }, [mesh, error, busy, resetToken, fitToken]);
 
   useEffect(() => {
-    if (stateRef.current) stateRef.current.grid.visible = gridVisible;
+    if (stateRef.current) {
+      stateRef.current.grid.visible = gridVisible;
+      stateRef.current.invalidate();
+    }
   }, [gridVisible]);
 
   const visibleError = error ?? renderError;

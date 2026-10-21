@@ -144,36 +144,64 @@ test('resetting an imported design keeps the original editable file intact', asy
   expect(await page.evaluate(() => localStorage.getItem('formbox.designs.v1'))).toBeNull();
 });
 
-test('every decimal control retains sub-step precision across slider keys, nudges and JSON export', async ({ page }) => {
+const decimalControls = [
+  { label: 'Corner radius', field: 'cornerRadius', value: '12.123456', increased: '12.223456' },
+  { label: 'Width', field: 'width', value: '130.123456', increased: '130.223456' },
+  { label: 'Depth', field: 'depth', value: '95.123456', increased: '95.223456' },
+  { label: 'Height', field: 'height', value: '55.123456', increased: '55.223456' },
+  { label: 'Wall thickness', field: 'wallThickness', value: '2.456789', increased: '2.466789' },
+  { label: 'Floor thickness', field: 'floorThickness', value: '3.456789', increased: '3.466789' },
+  { label: 'Text size', field: 'labelSize', value: '10.123456', increased: '10.223456' },
+  { label: 'Engrave depth', field: 'labelDepth', value: '0.876543', increased: '0.886543' },
+] as const;
+
+// Each control gets the normal test budget. A single 48-edit workflow spent
+// nearly all 30 seconds in real browser actions on CI, despite correct values.
+for (const setting of [...decimalControls, { label: 'Raise height', field: 'labelDepth', value: '0.876543', increased: '0.886543' }] as const) {
+  test(`${setting.label} retains sub-step precision across slider keys, nudges and JSON export`, async ({ page }) => {
+    await open(page);
+    if (setting.field === 'cornerRadius') await page.getByRole('button', { name: 'Rounded', exact: true }).click();
+    if (['labelSize', 'labelDepth'].includes(setting.field)) {
+      await page.getByRole('tab', { name: 'Personalize' }).click();
+      await numberInput(page, 'Floor label').fill('BOX');
+      if (setting.label !== 'Raise height') await page.getByRole('button', { name: /Engraved/ }).click();
+    }
+    const input = numberInput(page, setting.label);
+    const slider = page.getByRole('slider', { name: `${setting.label} slider`, exact: true });
+    await input.fill(setting.value);
+    await expect(slider).toHaveValue(setting.value);
+    const before = await download(page, 'Export STL');
+    await slider.press('ArrowRight');
+    await expect(input).toHaveValue(setting.increased);
+    await expect(slider).toHaveValue(setting.increased);
+    await slider.press('ArrowLeft');
+    await expect(input).toHaveValue(setting.value);
+    await page.getByRole('button', { name: `Increase ${setting.label}`, exact: true }).click();
+    await expect(input).toHaveValue(setting.increased);
+    await page.getByRole('button', { name: `Decrease ${setting.label}`, exact: true }).click();
+    await expect(input).toHaveValue(setting.value);
+    await input.press('ArrowUp');
+    await expect(input).toHaveValue(setting.increased);
+    await input.press('ArrowDown');
+    await expect(input).toHaveValue(setting.value);
+    await expect(slider).toHaveValue(setting.value);
+    const json = JSON.parse((await download(page, 'Export design JSON')).toString());
+    expect(json.design.parameters[setting.field]).toBe(Number(setting.value));
+    expect(await download(page, 'Export STL')).toEqual(before);
+  });
+}
+
+test('the complete decimal parameter set retains exact JSON and STL output after section collapse', async ({ page }) => {
   await open(page);
   await page.getByRole('button', { name: 'Rounded', exact: true }).click();
-  const settings = [
-    ['Corner radius', 'cornerRadius', '12.123456'], ['Width', 'width', '130.123456'],
-    ['Depth', 'depth', '95.123456'], ['Height', 'height', '55.123456'],
-    ['Wall thickness', 'wallThickness', '2.456789'], ['Floor thickness', 'floorThickness', '3.456789'],
-  ];
-  const textSettings = [['Text size', 'labelSize', '10.123456'], ['Engrave depth', 'labelDepth', '0.876543']];
-  const checkControl = async ([label, , value]: string[]) => {
-    const input = numberInput(page, label);
-    const slider = page.getByRole('slider', { name: `${label} slider`, exact: true });
-    await input.fill(value);
-    await expect(slider).toHaveValue(value);
-    await slider.press('ArrowRight');
-    await slider.press('ArrowLeft');
-    await expect(input).toHaveValue(value);
-    await page.getByRole('button', { name: `Increase ${label}`, exact: true }).click();
-    await page.getByRole('button', { name: `Decrease ${label}`, exact: true }).click();
-    await expect(input).toHaveValue(value);
-    await expect(slider).toHaveValue(value);
-  };
-  for (const setting of settings) await checkControl(setting);
+  for (const setting of decimalControls.slice(0, 6)) await numberInput(page, setting.label).fill(setting.value);
   await page.getByRole('tab', { name: 'Personalize' }).click();
   await numberInput(page, 'Floor label').fill('BOX');
   await page.getByRole('button', { name: /Engraved/ }).click();
-  for (const setting of textSettings) await checkControl(setting);
+  for (const setting of decimalControls.slice(6)) await numberInput(page, setting.label).fill(setting.value);
   const before = await download(page, 'Export STL');
   const json = JSON.parse((await download(page, 'Export design JSON')).toString());
-  for (const [, field, value] of [...settings, ...textSettings]) expect(json.design.parameters[field]).toBe(Number(value));
+  for (const { field, value } of decimalControls) expect(json.design.parameters[field]).toBe(Number(value));
   await page.getByRole('button', { name: /^Floor label/ }).click();
   await page.getByRole('button', { name: /^Floor label/ }).click();
   await expect(numberInput(page, 'Text size')).toHaveValue('10.123456');
@@ -184,6 +212,20 @@ test('every decimal control retains sub-step precision across slider keys, nudge
 // The warm CAD material is distinct from the navy background and grey grid.
 async function renderedModel(page: Page) {
   const canvas = page.getByRole('img', { name: /Interactive 3D/ });
+  // Geometry readiness and camera/render readiness are different states. Wait
+  // for the final damping frame, rather than sampling a still-moving camera.
+  await expect(canvas).toHaveAttribute('aria-busy', 'false');
+  // Fullscreen/layout dimensions can change before ResizeObserver resizes the
+  // drawing buffer. Require a completed frame at the current host size as well.
+  await expect.poll(() => canvas.evaluate((element) => {
+    const canvas = element as HTMLCanvasElement;
+    const host = canvas.parentElement!;
+    const ratio = Math.min(devicePixelRatio, 2);
+    return canvas.getAttribute('aria-busy') === 'false'
+      && canvas.dataset.renderedSize === `${canvas.width}x${canvas.height}`
+      && Math.abs(canvas.width / ratio - host.clientWidth) <= 1
+      && Math.abs(canvas.height / ratio - host.clientHeight) <= 1;
+  })).toBe(true);
   const png = await canvas.screenshot({ style: '.viewport-topline, .viewport-help, .axis-key, .viewport-measurement, .fullscreen-exit { visibility: hidden !important; }' });
   return page.evaluate(async (url) => {
     const image = new Image(); image.src = url; await image.decode();
@@ -251,4 +293,69 @@ test('small edits preserve a panned view and camera actions never change precise
   expect(full.minX).toBeGreaterThan(5); expect(full.minY).toBeGreaterThan(5);
   await page.getByRole('button', { name: 'Exit fullscreen', exact: true }).click();
   expect(await download(page, 'Export STL')).toEqual(originalStl);
+});
+
+test('camera settling and view preservation remain reliable at low frame rates', async ({ page }) => {
+  await page.addInitScript(() => {
+    const request = window.requestAnimationFrame.bind(window);
+    const cancel = window.cancelAnimationFrame.bind(window);
+    let nextId = 0;
+    const pending = new Map<number, { timer: number; frame?: number }>();
+    window.requestAnimationFrame = (callback) => {
+      const id = ++nextId;
+      const entry = { timer: 0, frame: undefined as number | undefined };
+      pending.set(id, entry);
+      entry.timer = window.setTimeout(() => {
+        entry.frame = request((time) => { pending.delete(id); callback(time); });
+      }, 120);
+      return id;
+    };
+    window.cancelAnimationFrame = (id) => {
+      const entry = pending.get(id);
+      if (!entry) return;
+      clearTimeout(entry.timer);
+      if (entry.frame !== undefined) cancel(entry.frame);
+      pending.delete(id);
+    };
+  });
+  await open(page);
+  const initial = await renderedModel(page);
+  const canvas = page.getByRole('img', { name: /Interactive 3D/ });
+  for (let i = 0; i < 8; i++) await canvas.press('ArrowRight');
+  const panned = await renderedModel(page);
+  expect(Math.abs(panned.centerX - initial.centerX)).toBeGreaterThan(40);
+  const settled = await renderedModel(page);
+  expect(Math.abs(settled.centerX - panned.centerX)).toBeLessThan(1);
+  expect(Math.abs(settled.centerY - panned.centerY)).toBeLessThan(1);
+  await numberInput(page, 'Width').fill('120.1');
+  await expect(stlButton(page)).toBeEnabled();
+  const edited = await renderedModel(page);
+  expect(Math.abs(edited.centerX - panned.centerX)).toBeLessThan(3);
+  expect(Math.abs(edited.centerY - panned.centerY)).toBeLessThan(3);
+});
+
+test('rapid decimal edits use the existing CAD debounce and block stale exports', async ({ page }) => {
+  await page.clock.install();
+  await page.addInitScript(() => {
+    const original = Worker.prototype.postMessage;
+    Object.assign(window, { precisionRequests: 0 });
+    Worker.prototype.postMessage = function (...args: Parameters<Worker['postMessage']>) {
+      const probe = window as unknown as { precisionRequests: number };
+      probe.precisionRequests++;
+      return Reflect.apply(original, this, args);
+    };
+  });
+  await open(page);
+  await page.clock.pauseAt(new Date(Date.now() + 1000));
+  const requests = () => page.evaluate(() => (window as unknown as { precisionRequests: number }).precisionRequests);
+  const before = await requests();
+  for (let i = 0; i < 5; i++) await page.getByRole('slider', { name: 'Width slider', exact: true }).press('ArrowRight');
+  await expect(numberInput(page, 'Width')).toHaveValue('120.5');
+  await expect(stlButton(page)).toBeDisabled();
+  expect(await requests()).toBe(before);
+  await page.clock.runFor(179);
+  expect(await requests()).toBe(before);
+  await page.clock.runFor(1);
+  expect(await requests()).toBe(before + 1);
+  await expect(stlButton(page)).toBeEnabled();
 });

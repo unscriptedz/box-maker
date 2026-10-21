@@ -1,0 +1,54 @@
+interface DampedControls {
+  dampingFactor: number;
+  update: () => boolean;
+}
+
+/** OrbitControls damping is per update, even when update receives deltaTime.
+ * Preserve the existing 60 Hz feel while consuming inertia by elapsed time. */
+export function advanceCamera(controls: DampedControls, elapsedSeconds: number): boolean {
+  const factor = controls.dampingFactor;
+  controls.dampingFactor = 1 - Math.pow(1 - factor, Math.max(0, elapsedSeconds) * 60);
+  try { return controls.update(); }
+  finally { controls.dampingFactor = factor; }
+}
+
+interface ViewportRenderingOptions {
+  controls: DampedControls;
+  render: () => void;
+  onBusy: (busy: boolean) => void;
+  requestFrame?: (callback: FrameRequestCallback) => number;
+  cancelFrame?: (id: number) => void;
+  now?: () => number;
+}
+
+/** Draw changes and damping frames, then leave the idle GPU/CPU available to CAD
+ * and input. Busy becomes false only after the final frame has been rendered. */
+export function createViewportRendering({ controls, render, onBusy, requestFrame = requestAnimationFrame, cancelFrame = cancelAnimationFrame, now = () => performance.now() }: ViewportRenderingOptions) {
+  let pending: number | null = null;
+  let active = false;
+  let disposed = false;
+  let previousTime = 0;
+
+  const invalidate = () => {
+    if (disposed || pending !== null) return;
+    if (!active) { previousTime = now(); active = true; onBusy(true); }
+    pending = requestFrame(draw);
+  };
+  const draw: FrameRequestCallback = (time) => {
+    if (disposed) return;
+    pending = null;
+    const moving = advanceCamera(controls, (time - previousTime) / 1000);
+    previousTime = time;
+    render();
+    if (moving) invalidate();
+    if (pending === null) { active = false; onBusy(false); }
+  };
+  return {
+    invalidate,
+    dispose: () => {
+      disposed = true;
+      if (pending !== null) cancelFrame(pending);
+      pending = null;
+    },
+  };
+}

@@ -1,0 +1,112 @@
+import { describe, expect, it, vi } from 'vitest';
+import { PerspectiveCamera, Vector3 } from 'three';
+import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
+import { advanceCamera, createViewportRendering } from '../src/components/viewport-rendering';
+
+class ControlSurface extends EventTarget {
+  clientWidth = 868;
+  clientHeight = 480;
+  style = { touchAction: '' };
+  getRootNode() { return this; }
+}
+
+function panScenario() {
+  const surface = new ControlSurface();
+  const camera = new PerspectiveCamera(35, 868 / 480, .1, 10000);
+  camera.up.set(0, 0, 1);
+  camera.position.set(190, -240, 210);
+  const controls = new OrbitControls(camera, surface as unknown as HTMLElement);
+  controls.target.set(0, 0, 25);
+  controls.enableDamping = true;
+  controls.dampingFactor = .08;
+  controls.screenSpacePanning = true;
+  controls.update();
+  controls.listenToKeyEvents(surface as unknown as HTMLElement);
+  camera.updateMatrixWorld(true);
+  const startX = new Vector3(0, 0, 25).project(camera).x;
+  for (let i = 0; i < 8; i++) surface.dispatchEvent(Object.assign(new Event('keydown', { cancelable: true }), { code: 'ArrowRight', ctrlKey: false, metaKey: false, shiftKey: false }));
+  return { camera, controls, startX };
+}
+
+describe('elapsed-time camera damping', () => {
+  it.each([5, 10, 30, 60, 120])('settles the same real keyboard pan at %s fps', (fps) => {
+    const { camera, controls, startX } = panScenario();
+    for (let i = 0; i < fps * 2; i++) advanceCamera(controls, 1 / fps);
+    camera.updateMatrixWorld(true);
+    const center = new Vector3(0, 0, 25).project(camera);
+    const movement = (center.x - startX) * 868 / 2;
+    expect(Math.abs(movement)).toBeCloseTo(8 * controls.keyPanSpeed, 1);
+    const settled = camera.position.clone();
+    for (let i = 0; i < fps; i++) advanceCamera(controls, 1 / fps);
+    expect(camera.position.distanceTo(settled)).toBeLessThan(.01);
+    expect(controls.dampingFactor).toBe(.08);
+    controls.dispose();
+  });
+
+  it('keeps the normal damping factor for input-event updates, including after an update error', () => {
+    const controls = { dampingFactor: .08, update: vi.fn(() => { throw new Error('test'); }) };
+    expect(() => advanceCamera(controls, .1)).toThrow('test');
+    expect(controls.dampingFactor).toBe(.08);
+  });
+});
+
+describe('viewport rendering lifecycle', () => {
+  function scenario() {
+    let now = 0, nextId = 0;
+    const frames = new Map<number, FrameRequestCallback>();
+    const busy: boolean[] = [];
+    const controls = { dampingFactor: .08, update: vi.fn(() => false) };
+    const render = vi.fn();
+    const loop = createViewportRendering({ controls, render, onBusy: (value) => busy.push(value), now: () => now,
+      requestFrame: (callback) => { const id = ++nextId; frames.set(id, callback); return id; },
+      cancelFrame: (id) => { frames.delete(id); },
+    });
+    const step = () => { now += 100; const scheduled = [...frames.values()]; frames.clear(); scheduled.forEach((callback) => callback(now)); };
+    return { loop, frames, controls, render, busy, step };
+  }
+
+  it('coalesces invalidations and stops rendering an unchanged scene', () => {
+    const s = scenario();
+    s.loop.invalidate(); s.loop.invalidate(); s.loop.invalidate();
+    expect(s.frames.size).toBe(1);
+    expect(s.busy).toEqual([true]);
+    s.step();
+    expect(s.render).toHaveBeenCalledTimes(1);
+    expect(s.busy).toEqual([true, false]);
+    s.step(); s.step();
+    expect(s.render).toHaveBeenCalledTimes(1);
+    s.loop.invalidate(); s.step();
+    expect(s.render).toHaveBeenCalledTimes(2);
+  });
+
+  it('reports settled only after drawing the last damping frame', () => {
+    const s = scenario();
+    s.controls.update.mockReturnValueOnce(true).mockReturnValueOnce(true).mockReturnValue(false);
+    s.render.mockImplementation(() => { expect(s.busy.at(-1)).toBe(true); });
+    s.loop.invalidate(); s.step(); s.step();
+    expect(s.busy).toEqual([true]);
+    s.step();
+    expect(s.render).toHaveBeenCalledTimes(3);
+    expect(s.busy).toEqual([true, false]);
+    expect(s.frames.size).toBe(0);
+  });
+
+  it('handles an invalidation emitted during controls.update without duplicate loops', () => {
+    const s = scenario();
+    s.controls.update.mockImplementationOnce(() => { s.loop.invalidate(); return true; });
+    s.loop.invalidate(); s.step();
+    expect(s.frames.size).toBe(1);
+    s.step();
+    expect(s.render).toHaveBeenCalledTimes(2);
+    expect(s.frames.size).toBe(0);
+  });
+
+  it('cancels queued frames and ignores invalidations after disposal', () => {
+    const s = scenario();
+    s.loop.invalidate();
+    const delayed = [...s.frames.values()][0];
+    s.loop.dispose(); s.loop.invalidate(); s.step(); delayed(1000);
+    expect(s.frames.size).toBe(0);
+    expect(s.render).not.toHaveBeenCalled();
+  });
+});
