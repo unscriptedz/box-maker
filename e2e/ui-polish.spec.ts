@@ -226,7 +226,7 @@ async function renderedModel(page: Page) {
       && Math.abs(canvas.width / ratio - host.clientWidth) <= 1
       && Math.abs(canvas.height / ratio - host.clientHeight) <= 1;
   })).toBe(true);
-  const png = await canvas.screenshot({ style: '.viewport-topline, .viewport-help, .axis-key, .viewport-measurement, .fullscreen-exit { visibility: hidden !important; }' });
+  const png = await canvas.screenshot({ style: '.viewport-topline, .viewport-help, .axis-key, .viewport-measurement, .fullscreen-exit, .viewport-navigation, .viewport-wall-tools, .viewport-wall-actions { visibility: hidden !important; }' });
   return page.evaluate(async (url) => {
     const image = new Image(); image.src = url; await image.decode();
     const surface = document.createElement('canvas'); surface.width = image.width; surface.height = image.height;

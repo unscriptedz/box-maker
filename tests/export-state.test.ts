@@ -9,6 +9,10 @@ const ready: ExportReadinessInput = {
 };
 
 describe('export readiness and existing export gates', () => {
+  it('blocks exports until an active layout gesture is completed or cancelled', () => {
+    expect(getExportReadiness({ ...ready, editingLayout: true })).toMatchObject({ phase: 'blocked', canExport: false, message: expect.stringMatching(/Release the divider/) });
+    expect(getExportReadiness({ ...ready, editingLayout: false })).toMatchObject({ phase: 'ready', canExport: true });
+  });
   it('allows exports only after current geometry is available', () => {
     expect(getExportReadiness(ready)).toMatchObject({ phase: 'ready', canExport: true });
     expect(getExportReadiness({ ...ready, generating: true })).toMatchObject({ phase: 'generating', canExport: false });

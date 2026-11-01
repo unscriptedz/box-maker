@@ -5,6 +5,7 @@ import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import type { GeometryMesh } from '../geometry/types';
 import { boundsAreInFrame, calculateCameraFrame, DEFAULT_VIEW_DIRECTION, significantSizeChange } from './camera-framing';
 import { createViewportRendering } from './viewport-rendering';
+import { installViewportEditing, type ViewportInteraction } from './viewport-editing';
 
 interface ViewportProps {
   mesh: GeometryMesh | null;
@@ -15,6 +16,7 @@ interface ViewportProps {
   fitToken: number;
   ariaLabel: string;
   loadingTitle: string;
+  interaction?: ViewportInteraction;
 }
 
 interface SceneState {
@@ -29,9 +31,11 @@ interface SceneState {
   sourceMesh: GeometryMesh | null;
   userAdjusted: boolean;
   invalidate: () => void;
+  editor: ReturnType<typeof installViewportEditing> | null;
 }
 
 function fitView(state: SceneState, resetDirection = true) {
+  state.editor?.cancel();
   const geometry = state.model.geometry;
   if (!geometry.getAttribute('position')) return;
   geometry.computeBoundingBox();
@@ -58,10 +62,14 @@ function fitView(state: SceneState, resetDirection = true) {
   state.invalidate();
 }
 
-export function Viewport({ mesh, busy, error, gridVisible, resetToken, fitToken, ariaLabel, loadingTitle }: ViewportProps) {
+export function Viewport({ mesh, busy, error, gridVisible, resetToken, fitToken, ariaLabel, loadingTitle, interaction }: ViewportProps) {
   const hostRef = useRef<HTMLDivElement>(null);
   const stateRef = useRef<SceneState | null>(null);
+  const wallActionsRef = useRef<HTMLDivElement>(null);
   const [renderError, setRenderError] = useState<string | null>(null);
+  const [navigationMode, setNavigationMode] = useState<'rotate' | 'pan'>('rotate');
+  const interactionRef = useRef<ViewportInteraction | undefined>(undefined);
+  interactionRef.current = interaction ? { ...interaction, disabled: interaction.disabled || navigationMode === 'pan' || Boolean(renderError) } : undefined;
   const handledReset = useRef(resetToken);
   const handledFit = useRef(fitToken);
 
@@ -124,12 +132,26 @@ export function Viewport({ mesh, busy, error, gridVisible, resetToken, fitToken,
       render: () => {
         renderer.render(scene, camera);
         renderer.domElement.dataset.renderedSize = `${renderer.domElement.width}x${renderer.domElement.height}`;
+        const overlay = wallActionsRef.current;
+        if (overlay) {
+          const editing = interactionRef.current;
+          const surface = editing?.surfaces.find(({ id }) => id === editing.selectedId);
+          const point = surface?.anchor ? new THREE.Vector3(...surface.anchor).project(camera) : null;
+          overlay.style.visibility = point && model.visible && point.z > -1 && point.z < 1 && Math.abs(point.x) <= 1 && Math.abs(point.y) <= 1 ? 'visible' : 'hidden';
+          if (point) {
+            const { width, height } = host.getBoundingClientRect();
+            const halfWidth = overlay.offsetWidth / 2 + 8;
+            overlay.style.left = `${THREE.MathUtils.clamp((point.x + 1) * width / 2, halfWidth, width - halfWidth)}px`;
+            overlay.style.top = `${THREE.MathUtils.clamp((1 - point.y) * height / 2 - 16, 50, height - 90)}px`;
+          }
+        }
       },
       onBusy: (busy) => renderer.domElement.setAttribute('aria-busy', String(busy)),
     });
     controls.addEventListener('change', rendering.invalidate);
-    const state: SceneState = { scene, camera, renderer, controls, model, grid, fitted: false, lastSize: new THREE.Vector3(), sourceMesh: null, userAdjusted: false, invalidate: rendering.invalidate };
+    const state: SceneState = { scene, camera, renderer, controls, model, grid, fitted: false, lastSize: new THREE.Vector3(), sourceMesh: null, userAdjusted: false, invalidate: rendering.invalidate, editor: null };
     stateRef.current = state;
+    state.editor = installViewportEditing({ element: renderer.domElement, camera, model, controls, scene, invalidate: rendering.invalidate, getInteraction: () => interactionRef.current, onUserEdit: () => { state.userAdjusted = true; } });
     const onStart = () => { state.userAdjusted = true; };
     controls.addEventListener('start', onStart);
     const onKeyDown = (event: KeyboardEvent) => {
@@ -148,6 +170,7 @@ export function Viewport({ mesh, busy, error, gridVisible, resetToken, fitToken,
       const { width, height } = host.getBoundingClientRect();
       if (!width || !height) return;
       const oldAspect = camera.aspect;
+      if (Math.abs((width / height) / oldAspect - 1) > .02) state.editor?.cancel();
       camera.aspect = width / height;
       camera.updateProjectionMatrix();
       renderer.setSize(width, height);
@@ -163,12 +186,14 @@ export function Viewport({ mesh, busy, error, gridVisible, resetToken, fitToken,
     rendering.invalidate();
     const handleContextLost = (event: Event) => {
       event.preventDefault();
+      state.editor?.cancel();
       setRenderError('The graphics connection was interrupted. The CAD geometry and STL export remain available. Reload if the preview does not recover.');
     };
     const handleContextRestored = () => { setRenderError(null); rendering.invalidate(); };
     renderer.domElement.addEventListener('webglcontextlost', handleContextLost);
     renderer.domElement.addEventListener('webglcontextrestored', handleContextRestored);
     return () => {
+      state.editor?.dispose();
       controls.removeEventListener('change', rendering.invalidate);
       rendering.dispose();
       resizeObserver.disconnect();
@@ -218,7 +243,7 @@ export function Viewport({ mesh, busy, error, gridVisible, resetToken, fitToken,
     } else if (handledFit.current !== fitToken) {
       fitView(state, false);
       handledFit.current = fitToken;
-    } else if (!state.fitted || (changed && (significantSizeChange(state.lastSize, size) || (!state.userAdjusted && !boundsAreInFrame(bounds, state.camera))))) {
+    } else if (!state.fitted || (changed && ((!interaction && significantSizeChange(state.lastSize, size)) || (!state.userAdjusted && !boundsAreInFrame(bounds, state.camera))))) {
       fitView(state, !state.fitted);
     }
     state.lastSize.copy(size);
@@ -231,7 +256,27 @@ export function Viewport({ mesh, busy, error, gridVisible, resetToken, fitToken,
     }
   }, [gridVisible]);
 
+  useEffect(() => {
+    const state = stateRef.current;
+    if (!state) return;
+    state.controls.mouseButtons.LEFT = navigationMode === 'pan' ? THREE.MOUSE.PAN : THREE.MOUSE.ROTATE;
+    state.controls.touches.ONE = navigationMode === 'pan' ? THREE.TOUCH.PAN : THREE.TOUCH.ROTATE;
+    state.editor?.refresh();
+  }, [navigationMode, interaction, mesh, busy, error, renderError]);
+
+  const selected = interaction?.surfaces.find(({ id }) => id === interaction.selectedId);
+  const nudge = (direction: number, step: number) => {
+    if (!interaction || interaction.disabled || !selected || navigationMode === 'pan') return;
+    if (interaction.onStart(selected.id)) {
+      interaction.onMove(selected.id, THREE.MathUtils.clamp(selected.position + direction * step, selected.min, selected.max));
+      interaction.onEnd();
+    }
+  };
+
   const visibleError = error ?? renderError;
+  const editDisabled = interaction?.disabled || navigationMode === 'pan' || Boolean(renderError);
+  const lowerLabel = selected?.axis === 'z' ? 'Lower selected side' : selected?.kind === 'side' ? selected.axis === 'x' ? 'Make tray shorter' : 'Make tray narrower' : selected?.axis === 'x' ? 'Move divider left' : 'Move divider forward';
+  const raiseLabel = selected?.axis === 'z' ? 'Raise selected side' : selected?.kind === 'side' ? selected.axis === 'x' ? 'Make tray longer' : 'Make tray wider' : selected?.axis === 'x' ? 'Move divider right' : 'Move divider backward';
   return (
     <div className="viewport-content">
       <div className="three-host" ref={hostRef} />
@@ -239,7 +284,25 @@ export function Viewport({ mesh, busy, error, gridVisible, resetToken, fitToken,
       {!visibleError && busy && !mesh && <div className="viewport-message"><LoaderCircle className="spin" size={25} /><strong>{loadingTitle}</strong><span>Calculating printable geometry…</span></div>}
       {!visibleError && !busy && !mesh && <div className="viewport-message"><Box size={28} /><strong>Your design will appear here</strong></div>}
       <div className="viewport-topline"><span className="view-label"><span /> PERSPECTIVE</span><span className={`live-label ${busy ? 'is-busy' : ''}`}><span /> {visibleError ? error ? 'Check your settings' : 'Preview unavailable' : busy ? 'Updating geometry' : 'Live preview'}</span></div>
-      <div className="viewport-help"><MousePointer2 size={13} /><span className="gesture-desktop">Drag to orbit<span className="help-divider">·</span>Scroll to zoom<span className="help-divider">·</span>Right-drag to pan</span><span className="gesture-touch">Drag to orbit<span className="help-divider">·</span>Pinch to zoom</span></div>
+      {!visibleError && <div className="viewport-navigation" role="group" aria-label="3D view navigation"><button type="button" aria-pressed={navigationMode === 'rotate'} onClick={() => setNavigationMode('rotate')}>Rotate view</button><button type="button" aria-pressed={navigationMode === 'pan'} onClick={() => setNavigationMode('pan')}>Move view</button></div>}
+      {!visibleError && selected && <>
+        <div className="viewport-wall-tools" role="group" aria-label={selected.kind === 'side' ? 'Selected 3D side' : 'Selected 3D divider'}>
+          <strong>{selected.label}</strong>
+          <span>{new Intl.NumberFormat(undefined, { maximumFractionDigits: 3 }).format(selected.position - selected.displayOffset)} {selected.measurementLabel ?? `mm from inside ${selected.axis === 'x' ? 'left' : 'front'} edge`}</span>
+          <div>
+            <button type="button" disabled={editDisabled || selected.position <= selected.min} aria-label={lowerLabel} onClick={(event) => nudge(-1, event.altKey ? .1 : event.shiftKey ? 10 : 1)}>{selected.axis === 'x' ? '←' : '↓'} 1 mm</button>
+            <button type="button" disabled={editDisabled || selected.position >= selected.max} aria-label={raiseLabel} onClick={(event) => nudge(1, event.altKey ? .1 : event.shiftKey ? 10 : 1)}>{selected.axis === 'x' ? '→' : '↑'} 1 mm</button>
+            <button type="button" aria-label="Deselect divider" onClick={() => interaction?.onSelect(null)}>Done</button>
+          </div>
+          <small>{selected.guidance ?? 'Use + on the wall to add a divider, or − to remove it.'}</small>
+          {selected.actions?.some((action) => action.placement === 'panel') && <div>{selected.actions.filter((action) => action.placement === 'panel').map((action) => <button type="button" key={action.id} disabled={editDisabled || action.disabled} title={action.guidance} onClick={() => interaction?.onAction?.(selected.id, action.id)}>{action.text}</button>)}</div>}
+        </div>
+        <div ref={wallActionsRef} className="viewport-wall-actions" role="group" aria-label="Actions on selected wall">
+          {selected.handles?.map((handle) => <button type="button" key={handle.id} className={handle.id.startsWith('resize-') ? 'wall-resize-grip' : 'wall-height-grip'} aria-label={handle.label} title={handle.guidance} disabled={editDisabled} onPointerDown={(event) => stateRef.current?.editor?.beginSurface(event.nativeEvent, handle.id)}>{handle.text}</button>)}
+          {selected.actions?.filter((action) => action.placement !== 'panel').map((action) => <button type="button" key={action.id} disabled={editDisabled || action.disabled} aria-label={action.label} title={`${action.label}${action.guidance ? `. ${action.guidance}` : ''}${action.disabled ? ' — not enough space, or maximum count reached.' : ''}`} onClick={() => interaction?.onAction?.(selected.id, action.id)}>{action.text}</button>)}
+        </div>
+      </>}
+      <div className="viewport-help"><MousePointer2 size={13} /><span className="gesture-desktop">{navigationMode === 'pan' ? 'Drag to move view' : interaction ? 'Drag a divider to edit · Alt-drag to rotate' : 'Drag to orbit'}<span className="help-divider">·</span>Scroll to zoom<span className="help-divider">·</span>Right-drag to pan</span><span className="gesture-touch">{navigationMode === 'pan' ? 'Drag to move view' : interaction ? 'Drag a divider to edit · Empty space rotates' : 'Drag to orbit'}<span className="help-divider">·</span>Pinch to zoom</span></div>
       <div className="axis-key" aria-label="Z up coordinate system"><span className="axis axis-z">Z</span><span className="axis axis-y">Y</span><span className="axis axis-x">X</span><i className="axis-line z-line" /><i className="axis-line y-line" /><i className="axis-line x-line" /></div>
     </div>
   );

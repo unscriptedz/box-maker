@@ -1,6 +1,6 @@
 # Generator architecture
 
-The application currently implements and registers one generator: `storage-box`. It produces the existing storage box with the same controls, defaults, CAD validation, printable geometry and millimetre STL exports. This structure lets another generator supply different parameters and controls while reusing the studio, worker, viewport, persistence and export services. No additional generator or generator-selection interface is implemented.
+The application implements two generators: `storage-box` and `storage-organiser`, selected with the studio's Design type menu. Each owns its controls, validation, CAD construction and persistence namespace while reusing the studio, worker, viewport and exports. Existing box CAD algorithms, defaults and v1 files remain unchanged. [ORGANISERS.md](ORGANISERS.md) describes Basic mode and the wall model for future Advanced editing.
 
 ## Module boundaries
 
@@ -14,6 +14,8 @@ The application currently implements and registers one generator: `storage-box`.
 | `src/generators/storage-box/definition.ts` | Headless `storage-box` definition |
 | `src/generators/storage-box/persistence.ts` | Box storage namespace and JSON file codec |
 | `src/generators/storage-box/StorageBoxEditor.tsx`, `studio.tsx` | Box controls and React studio composition |
+| `src/generators/storage-organiser/` | Rectangular tray/grid parameters, resolved wall model, CAD, 2D layout, 3D editing adapter, controls and separate storage/file adapters |
+| `src/studio/history.ts` | Bounded, opt-in parameter history with grouped edits; geometry and camera state are excluded |
 | `src/studio/DesignStudio.tsx`, `types.ts` | Shared typed editor lifecycle, library, import review, export and presentation slots |
 | `src/designs/` | Parameter-independent design types, local storage, file envelope and schema helpers |
 | `src/geometry/` | Manifold initialization, generic mesh extraction, convex polygon helpers, worker protocol, text utilities and binary STL encoding |
@@ -24,7 +26,7 @@ The headless registry imports generator definitions, never React adapters, file 
 
 React code uses the pure `GeneratorDescriptor<P>` containing only `id` and `createDefaultParameters()`. The box React adapter imports `storageBoxDescriptor` from `parameters.ts`; it must not import `definition.ts` or the headless registry. This keeps CAD construction and Manifold loading out of the UI dependency graph. Types can be imported with `import type` without creating a runtime dependency.
 
-`DesignStudio` starts a fresh internal session when the generator ID changes, disposing the old worker and viewport and resetting draft/library identity, editor validity and notifications. A generator ID identifies one stable module and storage configuration. Ordinary library loads stay in the same session; the box editor therefore keeps the active tab while resetting raw field inputs. Parameters are plain JSON data and editors update them immutably; each schema parser reconstructs trusted parameter values.
+`DesignStudio` starts a fresh internal session when the generator ID changes, disposing the old worker and viewport. Switching waits for valid current geometry, flushes the draft to its module's storage, and retains a typed in-memory snapshot in App even if storage cannot be written. The destination restores its own identity and draft. History and editor validity start fresh; ordinary library loads keep the box's active tab while resetting raw field inputs. Parameters are plain JSON data and editors update them immutably; each schema parser reconstructs trusted values.
 
 ```mermaid
 flowchart LR

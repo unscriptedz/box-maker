@@ -1,0 +1,145 @@
+[
+  {
+    "file": "01-open-tray.stl",
+    "triangles": 28,
+    "sizeMm": [
+      180,
+      120,
+      35
+    ],
+    "signedMaterialVolumeMm3": 98032.92681591745,
+    "pairedOrientedEdges": true,
+    "connected": true,
+    "bambuStudioStatus": "Not tested"
+  },
+  {
+    "file": "02-grid-2x2.stl",
+    "triangles": 76,
+    "sizeMm": [
+      180,
+      120,
+      35
+    ],
+    "signedMaterialVolumeMm3": 111019.92595165971,
+    "pairedOrientedEdges": true,
+    "connected": true,
+    "bambuStudioStatus": "Not tested"
+  },
+  {
+    "file": "03-grid-3x4.stl",
+    "triangles": 204,
+    "sizeMm": [
+      180,
+      120,
+      35
+    ],
+    "signedMaterialVolumeMm3": 128866.9359595747,
+    "pairedOrientedEdges": true,
+    "connected": true,
+    "bambuStudioStatus": "Not tested"
+  },
+  {
+    "file": "04-low-dividers.stl",
+    "triangles": 204,
+    "sizeMm": [
+      180,
+      120,
+      35
+    ],
+    "signedMaterialVolumeMm3": 98772.9429318574,
+    "pairedOrientedEdges": true,
+    "connected": true,
+    "bambuStudioStatus": "Not tested"
+  },
+  {
+    "file": "05-full-height-dividers.stl",
+    "triangles": 204,
+    "sizeMm": [
+      180,
+      120,
+      35
+    ],
+    "signedMaterialVolumeMm3": 138240.4753885226,
+    "pairedOrientedEdges": true,
+    "connected": true,
+    "bambuStudioStatus": "Not tested"
+  },
+  {
+    "file": "06-precision.stl",
+    "triangles": 204,
+    "sizeMm": [
+      183.456787109375,
+      117.12345886230469,
+      37.55554962158203
+    ],
+    "signedMaterialVolumeMm3": 86071.46256248993,
+    "pairedOrientedEdges": true,
+    "connected": true,
+    "bambuStudioStatus": "Not tested"
+  },
+  {
+    "file": "07-thin-walls.stl",
+    "triangles": 204,
+    "sizeMm": [
+      40,
+      30,
+      10
+    ],
+    "signedMaterialVolumeMm3": 1977.264298603066,
+    "pairedOrientedEdges": true,
+    "connected": true,
+    "bambuStudioStatus": "Not tested"
+  },
+  {
+    "file": "08-arranged-walls.stl",
+    "triangles": 108,
+    "sizeMm": [
+      180,
+      120,
+      35
+    ],
+    "signedMaterialVolumeMm3": 116122.91846001416,
+    "pairedOrientedEdges": true,
+    "connected": true,
+    "bambuStudioStatus": "Not tested"
+  },
+  {
+    "file": "09-matched-height.stl",
+    "triangles": 108,
+    "sizeMm": [
+      180,
+      120,
+      80
+    ],
+    "signedMaterialVolumeMm3": 217947.51128601757,
+    "pairedOrientedEdges": true,
+    "connected": true,
+    "bambuStudioStatus": "Not tested"
+  },
+  {
+    "file": "10-stepped-sides.stl",
+    "triangles": 182,
+    "sizeMm": [
+      180,
+      120,
+      60
+    ],
+    "signedMaterialVolumeMm3": 108129.48504328521,
+    "pairedOrientedEdges": true,
+    "connected": true,
+    "bambuStudioStatus": "Not tested"
+  },
+  {
+    "file": "11-stepped-precision.stl",
+    "triangles": 168,
+    "sizeMm": [
+      183.456787109375,
+      117.12345886230469,
+      55.67891311645508
+    ],
+    "signedMaterialVolumeMm3": 81454.17569573536,
+    "pairedOrientedEdges": true,
+    "connected": true,
+    "bambuStudioStatus": "Not tested"
+  }
+]

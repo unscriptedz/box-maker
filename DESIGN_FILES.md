@@ -1,5 +1,9 @@
 # Editable design files — version 1
 
+Storage Box continues to use the exact `formbox-design` format below. Storage Organiser uses a separate `formbox-organiser` v1/mm envelope, with `length`, `width`, `height`, `wallThickness`, `floorThickness` and a nested `layout: { kind: "grid", rows, columns, dividerThickness, dividerHeight }`. Divider height is measured above the inside floor. Optional `sideHeights: { front, back, left, right }` holds exterior side heights from the tray underside; `height` must equal their maximum. Without this field the tray has uniform sides. Select the matching **Design type** before importing. Both formats share strict validation, the 64 KiB limit, geometry preflight and import review. See [ORGANISERS.md](ORGANISERS.md) for organiser details. Existing box files need no migration.
+
+Organiser layouts can also include optional `heightMode` (`"tray"` or `"custom"`), `columnPositions` and `rowPositions`. Positions are interior wall centreline coordinates in millimetres. Missing arrays preserve equal spacing; missing height mode preserves the earlier fixed-height behaviour. `"tray"` derives the divider height from the lowest side minus floor thickness. These optional fields survive local/JSON round trips and undergo schema and CAD validation. The storage box schema remains unchanged.
+
 Use **Export design JSON** to save the current valid editor as `name.formbox.json`. Use **Import design** to choose a file, validate its schema and actual CAD geometry, and review it before replacing the editor. STL remains the mesh export for a slicer; JSON preserves editable parameters.
 
 ## Format

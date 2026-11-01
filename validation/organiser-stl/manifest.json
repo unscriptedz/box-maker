@@ -1,0 +1,336 @@
+[
+  {
+    "file": "01-open-tray.stl",
+    "parameters": {
+      "length": 180,
+      "width": 120,
+      "height": 35,
+      "wallThickness": 2.4,
+      "floorThickness": 2.4,
+      "layout": {
+        "kind": "grid",
+        "rows": 1,
+        "columns": 1,
+        "dividerThickness": 1.8,
+        "dividerHeight": 25,
+        "heightMode": "custom"
+      }
+    },
+    "sizeMm": [
+      180,
+      120,
+      35
+    ],
+    "volumeMm3": 98032.89599999995,
+    "triangles": 28,
+    "bytes": 1484,
+    "sha256": "947b2a8b7db52dd7191fcdcb51519f79c86a19ab1a964f179266e9331e941ff3",
+    "bambuStudioStatus": "Not tested"
+  },
+  {
+    "file": "02-grid-2x2.stl",
+    "parameters": {
+      "length": 180,
+      "width": 120,
+      "height": 35,
+      "wallThickness": 2.4,
+      "floorThickness": 2.4,
+      "layout": {
+        "kind": "grid",
+        "rows": 2,
+        "columns": 2,
+        "dividerThickness": 1.8,
+        "dividerHeight": 25,
+        "heightMode": "custom"
+      }
+    },
+    "sizeMm": [
+      180,
+      120,
+      35
+    ],
+    "volumeMm3": 111019.89599999995,
+    "triangles": 76,
+    "bytes": 3884,
+    "sha256": "1906f16eb2e2ded9413cad09f89033b9c043cb68692b67d1c3af48c415cdbcf2",
+    "bambuStudioStatus": "Not tested"
+  },
+  {
+    "file": "03-grid-3x4.stl",
+    "parameters": {
+      "length": 180,
+      "width": 120,
+      "height": 35,
+      "wallThickness": 2.4,
+      "floorThickness": 2.4,
+      "layout": {
+        "kind": "grid",
+        "rows": 3,
+        "columns": 4,
+        "dividerThickness": 1.8,
+        "dividerHeight": 25,
+        "heightMode": "custom"
+      }
+    },
+    "sizeMm": [
+      180,
+      120,
+      35
+    ],
+    "volumeMm3": 128866.89599999995,
+    "triangles": 204,
+    "bytes": 10284,
+    "sha256": "dd9f8aeb9f51d185d69598e78edbd9efd9dd6ea6183f38a0f7d2af43201494a9",
+    "bambuStudioStatus": "Not tested"
+  },
+  {
+    "file": "04-low-dividers.stl",
+    "parameters": {
+      "length": 180,
+      "width": 120,
+      "height": 35,
+      "wallThickness": 2.4,
+      "floorThickness": 2.4,
+      "layout": {
+        "kind": "grid",
+        "rows": 3,
+        "columns": 4,
+        "dividerThickness": 1.8,
+        "dividerHeight": 0.6,
+        "heightMode": "custom"
+      }
+    },
+    "sizeMm": [
+      180,
+      120,
+      35
+    ],
+    "volumeMm3": 98772.91199999995,
+    "triangles": 204,
+    "bytes": 10284,
+    "sha256": "12461f8350a08b553aa2ad8e34e0f07713dd379649a6876acdb5bf57ffa4e2d9",
+    "bambuStudioStatus": "Not tested"
+  },
+  {
+    "file": "05-full-height-dividers.stl",
+    "parameters": {
+      "length": 180,
+      "width": 120,
+      "height": 35,
+      "wallThickness": 2.4,
+      "floorThickness": 2.4,
+      "layout": {
+        "kind": "grid",
+        "rows": 3,
+        "columns": 4,
+        "dividerThickness": 1.8,
+        "dividerHeight": 32.6,
+        "heightMode": "custom"
+      }
+    },
+    "sizeMm": [
+      180,
+      120,
+      35
+    ],
+    "volumeMm3": 138240.43199999997,
+    "triangles": 204,
+    "bytes": 10284,
+    "sha256": "e64418f7f8c9662a9f15e915684df7c9dbb965c28f7040f8d4cec72643775985",
+    "bambuStudioStatus": "Not tested"
+  },
+  {
+    "file": "06-precision.stl",
+    "parameters": {
+      "length": 183.456789,
+      "width": 117.123456,
+      "height": 37.55555,
+      "wallThickness": 1.23456,
+      "floorThickness": 2.34567,
+      "layout": {
+        "kind": "grid",
+        "rows": 3,
+        "columns": 4,
+        "dividerThickness": 1.01234,
+        "dividerHeight": 13.7654321,
+        "heightMode": "custom"
+      }
+    },
+    "sizeMm": [
+      183.456789,
+      117.123456,
+      37.55555
+    ],
+    "volumeMm3": 86071.45889010842,
+    "triangles": 204,
+    "bytes": 10284,
+    "sha256": "85cea872f852d48a8c0fa43281fd917241d0552754164f008333ff7f43a03602",
+    "bambuStudioStatus": "Not tested"
+  },
+  {
+    "file": "07-thin-walls.stl",
+    "parameters": {
+      "length": 40,
+      "width": 30,
+      "height": 10,
+      "wallThickness": 0.6,
+      "floorThickness": 0.6,
+      "layout": {
+        "kind": "grid",
+        "rows": 3,
+        "columns": 4,
+        "dividerThickness": 0.6,
+        "dividerHeight": 5,
+        "heightMode": "custom"
+      }
+    },
+    "sizeMm": [
+      40,
+      30,
+      10
+    ],
+    "volumeMm3": 1977.2639999999985,
+    "triangles": 204,
+    "bytes": 10284,
+    "sha256": "11cba09c9fc0e4dadcb6594febd1bfd7f64b2f2f59ff8044b09ecc60aabf2876",
+    "bambuStudioStatus": "Not tested"
+  },
+  {
+    "file": "08-arranged-walls.stl",
+    "parameters": {
+      "length": 180,
+      "width": 120,
+      "height": 35,
+      "wallThickness": 2.4,
+      "floorThickness": 2.4,
+      "layout": {
+        "kind": "grid",
+        "rows": 2,
+        "columns": 3,
+        "dividerThickness": 1.8,
+        "dividerHeight": 25,
+        "heightMode": "custom",
+        "columnPositions": [
+          40,
+          120
+        ],
+        "rowPositions": [
+          35
+        ]
+      }
+    },
+    "sizeMm": [
+      180,
+      120,
+      35
+    ],
+    "volumeMm3": 116122.89599999995,
+    "triangles": 108,
+    "bytes": 5484,
+    "sha256": "122af1747a23a38588afb5fa5d33d649e659b2a5a7ae5f8dcd07e81beee43941",
+    "bambuStudioStatus": "Not tested"
+  },
+  {
+    "file": "09-matched-height.stl",
+    "parameters": {
+      "length": 180,
+      "width": 120,
+      "height": 80,
+      "wallThickness": 2.4,
+      "floorThickness": 2.4,
+      "layout": {
+        "kind": "grid",
+        "rows": 2,
+        "columns": 3,
+        "dividerThickness": 1.8,
+        "dividerHeight": 25,
+        "heightMode": "tray"
+      }
+    },
+    "sizeMm": [
+      180,
+      120,
+      80
+    ],
+    "volumeMm3": 217947.45600000012,
+    "triangles": 108,
+    "bytes": 5484,
+    "sha256": "b4b80192e1ed11fb11c8c4d8f32a46077dab16f0af8a7bb015192ff943b99272",
+    "bambuStudioStatus": "Not tested"
+  },
+  {
+    "file": "10-stepped-sides.stl",
+    "parameters": {
+      "length": 180,
+      "width": 120,
+      "height": 60,
+      "wallThickness": 2.4,
+      "floorThickness": 2.4,
+      "layout": {
+        "kind": "grid",
+        "rows": 2,
+        "columns": 3,
+        "dividerThickness": 1.8,
+        "dividerHeight": 25,
+        "heightMode": "tray"
+      },
+      "sideHeights": {
+        "front": 15,
+        "back": 60,
+        "left": 40,
+        "right": 25
+      }
+    },
+    "sizeMm": [
+      180,
+      120,
+      60
+    ],
+    "volumeMm3": 108129.456,
+    "triangles": 182,
+    "bytes": 9184,
+    "sha256": "0020d92ff153507903d9ef8704a094b30a7e5e218d3eabdb24b8780b7f57d4b3",
+    "bambuStudioStatus": "Not tested"
+  },
+  {
+    "file": "11-stepped-precision.stl",
+    "parameters": {
+      "length": 183.456789,
+      "width": 117.123456,
+      "height": 55.678912,
+      "wallThickness": 1.23456,
+      "floorThickness": 2.34567,
+      "layout": {
+        "kind": "grid",
+        "rows": 2,
+        "columns": 3,
+        "dividerThickness": 1.8,
+        "dividerHeight": 10.765432,
+        "heightMode": "custom",
+        "columnPositions": [
+          40.123456,
+          120.456789
+        ],
+        "rowPositions": [
+          35.987654
+        ]
+      },
+      "sideHeights": {
+        "front": 18.123456,
+        "back": 55.678912,
+        "left": 35.234567,
+        "right": 22.345678
+      }
+    },
+    "sizeMm": [
+      183.456789,
+      117.123456,
+      55.678912
+    ],
+    "volumeMm3": 81454.16366675905,
+    "triangles": 168,
+    "bytes": 8484,
+    "sha256": "240463c2fd491d936e897adffacf90953941d5135f13d099236456e8b01dc65e",
+    "bambuStudioStatus": "Not tested"
+  }
+]

@@ -1,36 +1,51 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useReducer, useRef, useState } from 'react';
 import { version } from '../../package.json';
-import { ArrowRight, Box, Check, CheckCheck, ChevronRight, CircleHelp, FolderOpen, Grid2X2, LoaderCircle, Maximize2, Minimize2, PackageOpen, Pencil, Plus, RotateCcw, Save, Trash2, Upload, WifiOff, X, Settings2, Scan } from 'lucide-react';
+import { ArrowRight, Box, Check, CheckCheck, ChevronRight, CircleHelp, FolderOpen, Grid2X2, LoaderCircle, Maximize2, Minimize2, PackageOpen, Pencil, Plus, RotateCcw, Save, Trash2, Upload, WifiOff, X, Settings2, Scan, Undo2, Redo2 } from 'lucide-react';
 import { Viewport } from '../components/Viewport';
 import { useGeometry } from '../hooks/useGeometry';
 import { downloadStl } from '../export';
 import { chooseDesignFile, downloadDesignJson, validateDesignGeometry } from '../design-io';
-import type { EditableDesign, StoredDesign } from '../designs/types';
+import type { Draft, EditableDesign, StoredDesign } from '../designs/types';
 import type { EditorReset, StudioModule } from './types';
 import { ExportPanel } from './ExportPanel';
 import { getExportReadiness, type FileOperation } from './export-state';
 import { Button } from '../components/ui/Button';
 import { StatusBadge } from '../components/ui/StatusBadge';
+import { canUndo, createHistory, historyReducer } from './history';
+import type { ViewportInteraction } from '../components/viewport-editing';
 
 const formatNumber = (number: number, digits = 1) => new Intl.NumberFormat(undefined, { maximumFractionDigits: digits }).format(number);
 
-export function DesignStudio<P extends object>({ module }: { module: StudioModule<P> }) {
-  // A generator owns its draft, saved identity, editor state and worker. Changing
-  // generators starts a separate session; loading a design in one does not.
-  return <StudioSession key={module.generator.id} module={module} />;
+interface StudioNavigation<P> {
+  choices: readonly { id: string; label: string }[];
+  onChange: (id: string, draft: Draft<P>) => void;
 }
 
-function StudioSession<P extends object>({ module }: { module: StudioModule<P> }) {
+export function DesignStudio<P extends object>({ module, navigation, initialDraft }: { module: StudioModule<P>; navigation?: StudioNavigation<P>; initialDraft?: Draft<P> }) {
+  // A generator owns its draft, saved identity, editor state and worker. Changing
+  // generators starts a separate session; loading a design in one does not.
+  return <StudioSession key={module.generator.id} module={module} navigation={navigation} initialDraft={initialDraft} />;
+}
+
+function StudioSession<P extends object>({ module, navigation, initialDraft }: { module: StudioModule<P>; navigation?: StudioNavigation<P>; initialDraft?: Draft<P> }) {
   const Editor = module.Editor;
+  const Layout = module.Layout;
   const Thumbnail = module.Thumbnail;
   const HelpContent = module.help.Content;
-  const [initial] = useState(() => module.storage.loadDraft());
-  const [parameters, setParameters] = useState<P>(() => initial?.parameters ?? module.generator.createDefaultParameters());
+  const [initial] = useState(() => initialDraft ?? module.storage.loadDraft());
+  const [history, dispatchHistory] = useReducer(historyReducer<P>, initial?.parameters ?? module.generator.createDefaultParameters(), createHistory<P>);
+  const parameters = history.present;
+  const setParameters = (value: P) => dispatchHistory({ type: 'change', value, record: Boolean(module.history) });
+  const resetParameters = (value: P) => dispatchHistory({ type: 'reset', value });
   const [name, setName] = useState(initial?.name ?? module.defaultName);
   const [designId, setDesignId] = useState<string | null>(initial?.id ?? null);
   const [invalidFields, setInvalidFields] = useState<Set<string>>(new Set());
   const [editorReset, setEditorReset] = useState<EditorReset>({ revision: 0, reason: 'new' });
   const [gridVisible, setGridVisible] = useState(true);
+  const [editingLayout, setEditingLayout] = useState(false);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const editSource = useRef<'layout' | 'viewport' | null>(null);
+  const viewportEditBase = useRef<P | null>(null);
   const [resetToken, setResetToken] = useState(0);
   const [fitToken, setFitToken] = useState(0);
   const [geometryRevision, setGeometryRevision] = useState(0);
@@ -49,7 +64,7 @@ function StudioSession<P extends object>({ module }: { module: StudioModule<P> }
   const [draftFailed, setDraftFailed] = useState(false);
   const dimensions = module.measurements(parameters);
   const viewportRef = useRef<HTMLDivElement>(null);
-  const { mesh, busy, error } = useGeometry(module.generator.id, parameters, geometryRevision);
+  const { mesh, busy, error } = useGeometry(module.generator.id, parameters, geometryRevision, editingLayout);
   const fieldError = invalidFields.size ? module.formatFieldError(invalidFields) || 'Enter valid values in the highlighted fields.' : null;
   const effectiveError = fieldError ?? error;
   const fileOperationBusy = importing || exporting || exportingJson;
@@ -58,15 +73,79 @@ function StudioSession<P extends object>({ module }: { module: StudioModule<P> }
   const readiness = getExportReadiness({
     fieldError, geometryError: error, generating: busy, hasMesh: Boolean(mesh), operation,
     reviewingImport: Boolean(pendingImport), exportError: exportError?.key === exportKey ? exportError.message : null,
-    reviewingReset: resetDefaultsOpen,
+    reviewingReset: resetDefaultsOpen, editingLayout,
   });
   const canExport = readiness.canExport;
-  const currentMesh = !busy && !effectiveError ? mesh : null;
+  const currentMesh = !busy && !effectiveError && !editingLayout ? mesh : null;
+  const layoutBlocked = fileOperationBusy || Boolean(pendingImport) || resetDefaultsOpen || libraryOpen || helpOpen;
+  const historyBlocked = layoutBlocked || editingLayout;
+  const editTargets = module.viewportEditing?.surfaces(parameters) ?? [];
+  const viewportInteraction: ViewportInteraction | undefined = module.viewportEditing ? {
+    surfaces: editTargets, selectedId, onSelect: setSelectedId,
+    disabled: layoutBlocked || Boolean(effectiveError) || !mesh || (busy && editSource.current !== 'viewport') || editSource.current === 'layout',
+    onStart: (id) => {
+      if (historyBlocked || effectiveError || busy || !mesh || !editTargets.some((target) => target.id === id)) return false;
+      editSource.current = 'viewport'; viewportEditBase.current = parameters;
+      dispatchHistory({ type: 'begin' }); setEditingLayout(true); setSelectedId(id);
+      return true;
+    },
+    onMove: (id, position) => {
+      if (editSource.current !== 'viewport' || !viewportEditBase.current) return;
+      setParameters(module.viewportEditing!.move(viewportEditBase.current, id, position));
+    },
+    onEnd: () => { editSource.current = null; viewportEditBase.current = null; dispatchHistory({ type: 'end' }); setEditingLayout(false); },
+    onCancel: () => { editSource.current = null; viewportEditBase.current = null; dispatchHistory({ type: 'cancel' }); setEditingLayout(false); },
+    onAction: (id, action) => {
+      if (historyBlocked || effectiveError || busy || !mesh || !module.viewportEditing?.act) return;
+      const result = module.viewportEditing.act(parameters, id, action);
+      setParameters(result.parameters); setSelectedId(result.selectedId);
+    },
+  } : undefined;
+  useEffect(() => {
+    if (selectedId && !editTargets.some(({ id }) => id === selectedId)) setSelectedId(null);
+  }, [parameters, selectedId]);
+  const applyHistory = (type: 'undo' | 'redo') => {
+    if (historyBlocked) return;
+    dispatchHistory({ type });
+    setInvalidFields(new Set());
+    setEditorReset((current) => ({ revision: current.revision + 1, reason: 'history' }));
+    setExportError(null);
+  };
+
+  useEffect(() => {
+    if (!module.history || historyBlocked) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      const target = event.target;
+      // Preserve native text-field undo while someone is typing.
+      if (target instanceof HTMLElement && (target.closest('input, textarea, select') || target.isContentEditable)) return;
+      if (!(event.ctrlKey || event.metaKey) || event.altKey) return;
+      const key = event.key.toLowerCase();
+      if (key !== 'z' && key !== 'y') return;
+      event.preventDefault();
+      const redo = key === 'y' || event.shiftKey;
+      if (redo ? history.future.length > 0 : canUndo(history)) applyHistory(redo ? 'redo' : 'undo');
+    };
+    document.addEventListener('keydown', onKeyDown);
+    return () => document.removeEventListener('keydown', onKeyDown);
+  }, [module.history, historyBlocked, history]);
+
+  const switchGenerator = (id: string) => {
+    if (!navigation || id === module.generator.id || busy || effectiveError || historyBlocked || !mesh) return;
+    const draft = { name, parameters, id: designId };
+    try {
+      // Flush a valid draft before unmounting, including the autosave delay.
+      module.storage.saveDraft(draft);
+    } catch {
+      // App retains this snapshot in memory even when persistence is unavailable.
+      // The normal draft-status flow reports storage failures in either studio.
+    }
+    navigation.onChange(id, draft);
+  };
 
   useEffect(() => {
     setDraftSaved(false);
     setDraftFailed(false);
-    if (effectiveError || busy || !mesh) return;
+    if (effectiveError || busy || !mesh || editingLayout) return;
     const timeout = setTimeout(() => {
       try {
         module.storage.saveDraft({ name, parameters, id: designId });
@@ -86,7 +165,7 @@ function StudioSession<P extends object>({ module }: { module: StudioModule<P> }
       }
     }, 600);
     return () => clearTimeout(timeout);
-  }, [name, parameters, designId, effectiveError, busy, mesh]);
+  }, [name, parameters, designId, effectiveError, busy, mesh, editingLayout]);
 
   useEffect(() => { setSaved(false); }, [name, parameters, invalidFields]);
 
@@ -126,7 +205,7 @@ function StudioSession<P extends object>({ module }: { module: StudioModule<P> }
   });
 
   const save = () => {
-    if (effectiveError || busy || !mesh || resetDefaultsOpen) return;
+    if (effectiveError || busy || !mesh || resetDefaultsOpen || editingLayout) return;
     const id = designId ?? (typeof crypto.randomUUID === 'function'
       ? crypto.randomUUID()
       : Array.from(crypto.getRandomValues(new Uint8Array(16)), (byte) => byte.toString(16).padStart(2, '0')).join(''));
@@ -166,7 +245,7 @@ function StudioSession<P extends object>({ module }: { module: StudioModule<P> }
   };
 
   const importDesign = async () => {
-    if (fileOperationBusy || pendingImport || resetDefaultsOpen) return;
+    if (fileOperationBusy || pendingImport || resetDefaultsOpen || editingLayout) return;
     setImporting(true);
     try {
       const text = await chooseDesignFile();
@@ -184,7 +263,7 @@ function StudioSession<P extends object>({ module }: { module: StudioModule<P> }
   const confirmImport = () => {
     if (!pendingImport) return;
     setName(pendingImport.name);
-    setParameters({ ...pendingImport.parameters });
+    resetParameters({ ...pendingImport.parameters });
     setDesignId(null);
     setInvalidFields(new Set());
     setEditorReset((current) => ({ revision: current.revision + 1, reason: 'import' }));
@@ -216,7 +295,7 @@ function StudioSession<P extends object>({ module }: { module: StudioModule<P> }
   };
 
   const load = (design: StoredDesign<P>) => {
-    setParameters({ ...design.parameters });
+    resetParameters({ ...design.parameters });
     setName(design.name);
     setDesignId(design.id);
     setInvalidFields(new Set());
@@ -227,7 +306,7 @@ function StudioSession<P extends object>({ module }: { module: StudioModule<P> }
   };
 
   const newDesign = () => {
-    setParameters(module.generator.createDefaultParameters());
+    resetParameters(module.generator.createDefaultParameters());
     setName(module.untitledName);
     setDesignId(null);
     setInvalidFields(new Set());
@@ -237,7 +316,7 @@ function StudioSession<P extends object>({ module }: { module: StudioModule<P> }
   };
 
   const restoreDefaults = () => {
-    setParameters(module.generator.createDefaultParameters());
+    resetParameters(module.generator.createDefaultParameters());
     // Keep the name, but detach the saved identity so a subsequent Save cannot
     // overwrite a library design merely because its editor was reset.
     setDesignId(null);
@@ -261,8 +340,8 @@ function StudioSession<P extends object>({ module }: { module: StudioModule<P> }
           <span className="draft-state">{draftSaved ? <CheckCheck size={14} /> : <span className="draft-dot" />}{draftSaved ? 'Saved on this device' : draftFailed ? 'Draft not saved' : busy ? 'Updating design…' : effectiveError ? 'Changes need attention' : 'Saving changes…'}</span>
         </div>
         <div className="document-actions" role="group" aria-label="Design actions">
-          <Button onClick={save} disabled={!mesh || busy || Boolean(effectiveError) || resetDefaultsOpen}>{saved ? <Check size={16} /> : <Save size={16} />}{saved ? 'Saved' : 'Save design'}</Button>
-          <Button aria-label="Import design" aria-busy={importing} disabled={fileOperationBusy || Boolean(pendingImport) || resetDefaultsOpen} onClick={importDesign}>{importing ? <LoaderCircle size={16} className="spin" /> : <Upload size={16} />}<span>Import design</span></Button>
+          <Button onClick={save} disabled={!mesh || busy || Boolean(effectiveError) || resetDefaultsOpen || editingLayout}>{saved ? <Check size={16} /> : <Save size={16} />}{saved ? 'Saved' : 'Save design'}</Button>
+          <Button aria-label="Import design" aria-busy={importing} disabled={fileOperationBusy || Boolean(pendingImport) || resetDefaultsOpen || editingLayout} onClick={importDesign}>{importing ? <LoaderCircle size={16} className="spin" /> : <Upload size={16} />}<span>Import design</span></Button>
           {importing && <span className="sr-only" role="status">Opening and checking the design…</span>}
         </div>
         <nav className="header-nav" aria-label="Main navigation">
@@ -273,13 +352,23 @@ function StudioSession<P extends object>({ module }: { module: StudioModule<P> }
       </header>
 
       <main className="workspace">
+        {navigation && <div className="studio-mode-bar">
+          <label className="generator-picker"><span>Design type</span><select aria-label="Design type" value={module.generator.id} disabled={busy || Boolean(effectiveError) || historyBlocked || !mesh} onChange={(event) => switchGenerator(event.target.value)}>{navigation.choices.map(({ id, label }) => <option key={id} value={id}>{label}</option>)}</select></label>
+          {module.history && <div className="history-actions" role="group" aria-label="Edit history"><Button aria-label="Undo" title="Undo (Ctrl+Z)" disabled={historyBlocked || !canUndo(history)} onClick={() => applyHistory('undo')}><Undo2 size={15} />Undo</Button><Button aria-label="Redo" title="Redo (Ctrl+Shift+Z or Ctrl+Y)" disabled={historyBlocked || !history.future.length} onClick={() => applyHistory('redo')}><Redo2 size={15} />Redo</Button></div>}
+        </div>}
         <nav className="studio-mobile-nav" aria-label="Workspace sections"><a href="#design-preview"><Box size={15} />3D view</a><a href="#model-settings"><Settings2 size={15} />Model settings</a></nav>
         <div className="editor-layout">
-          <Editor parameters={parameters} onChange={setParameters} onValidity={updateValidity} invalidFields={invalidFields} reset={editorReset} error={effectiveError} busy={busy} hasMesh={Boolean(mesh)} onResetDefaults={() => setResetDefaultsOpen(true)} resetDisabled={fileOperationBusy || Boolean(pendingImport) || resetDefaultsOpen} />
+          <Editor selectedSurfaceId={selectedId} parameters={parameters} onChange={setParameters} onEditStart={module.history ? () => dispatchHistory({ type: 'begin' }) : undefined} onEditEnd={module.history ? () => dispatchHistory({ type: 'end' }) : undefined} onValidity={updateValidity} invalidFields={invalidFields} reset={editorReset} error={effectiveError} busy={busy} hasMesh={Boolean(mesh)} onResetDefaults={() => setResetDefaultsOpen(true)} resetDisabled={fileOperationBusy || Boolean(pendingImport) || resetDefaultsOpen || editingLayout} />
 
           <section className="preview-panel" id="design-preview" tabIndex={-1} aria-label="Design preview">
             <div className="preview-topbar"><div><span className="preview-title"><Box size={16} aria-hidden="true" />3D workspace</span><span className="preview-tag">MODEL VIEW</span></div><div className="preview-tools"><button className={gridVisible ? 'active' : ''} title="Toggle floor grid" aria-label="Toggle floor grid" aria-pressed={gridVisible} onClick={() => setGridVisible((value) => !value)}><Grid2X2 size={16} /></button><span /><button className="fit-model" title="Fit Model: frame the current object without changing the viewing angle" aria-label="Fit Model" disabled={!mesh || busy || Boolean(effectiveError)} onClick={() => setFitToken((value) => value + 1)}><Scan size={16} /><span className="fit-label-desktop">Fit Model</span><span className="fit-label-mobile">Fit</span></button><button title="Reset view" aria-label="Reset view" onClick={() => setResetToken((value) => value + 1)}><RotateCcw size={16} /></button><button title="Fullscreen preview" aria-label="Fullscreen preview" onClick={toggleFullscreen}><Maximize2 size={16} /></button></div></div>
-            <div className="viewport" ref={viewportRef}><button className="fullscreen-exit" onClick={toggleFullscreen}><Minimize2 size={15} />Exit fullscreen</button><Viewport mesh={effectiveError ? null : mesh} busy={busy} error={effectiveError} gridVisible={gridVisible} resetToken={resetToken} fitToken={fitToken} ariaLabel={module.viewport.ariaLabel} loadingTitle={module.viewport.loadingTitle} /><div className="viewport-measurement">{formatNumber(dimensions[0])}<span>×</span>{formatNumber(dimensions[1])}<span>×</span>{formatNumber(dimensions[2])}<small>mm</small></div></div>
+            <div className={Layout ? 'preview-views has-layout' : 'preview-views'}>
+              {Layout && <Layout parameters={parameters} error={fieldError} disabled={layoutBlocked || editSource.current === 'viewport'} onChange={setParameters} selectedId={selectedId} onSelect={setSelectedId}
+                onEditStart={() => { editSource.current = 'layout'; dispatchHistory({ type: 'begin' }); setEditingLayout(true); }}
+                onEditEnd={() => { editSource.current = null; dispatchHistory({ type: 'end' }); setEditingLayout(false); }}
+                onEditCancel={() => { editSource.current = null; dispatchHistory({ type: 'cancel' }); setEditingLayout(false); }} />}
+              <div className="viewport" ref={viewportRef}><button className="fullscreen-exit" onClick={toggleFullscreen}><Minimize2 size={15} />Exit fullscreen</button><Viewport mesh={effectiveError ? null : mesh} busy={busy} error={effectiveError} gridVisible={gridVisible} resetToken={resetToken} fitToken={fitToken} ariaLabel={module.viewport.ariaLabel} loadingTitle={module.viewport.loadingTitle} interaction={viewportInteraction} /><div className="viewport-measurement">{formatNumber(dimensions[0])}<span>×</span>{formatNumber(dimensions[1])}<span>×</span>{formatNumber(dimensions[2])}<small>mm</small></div></div>
+            </div>
             <ExportPanel readiness={readiness} currentMesh={currentMesh} summary={module.exportSummary(parameters)} operation={operation} onExportStl={exportStl} onExportJson={exportDesignJson} />
           </section>
         </div>

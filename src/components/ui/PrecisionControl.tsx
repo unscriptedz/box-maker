@@ -13,13 +13,17 @@ interface PrecisionControlProps {
   unit?: string;
   onChange: (value: number) => void;
   onValidity: (invalid: boolean) => void;
+  onEditStart?: () => void;
+  onEditEnd?: () => void;
 }
 
-function NudgeButton({ direction, label, unit, step, disabled, onNudge }: { direction: -1 | 1; label: string; unit: string; step: number; disabled: boolean; onNudge: (count: number) => void }) {
+function NudgeButton({ direction, label, unit, step, disabled, onNudge, onEditStart, onEditEnd }: { direction: -1 | 1; label: string; unit: string; step: number; disabled: boolean; onNudge: (count: number) => void; onEditStart?: () => void; onEditEnd?: () => void }) {
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const latest = useRef(onNudge);
   latest.current = onNudge;
-  const stop = () => { if (timer.current !== null) clearTimeout(timer.current); timer.current = null; };
+  const end = useRef(onEditEnd);
+  end.current = onEditEnd;
+  const stop = () => { if (timer.current !== null) { clearTimeout(timer.current); end.current?.(); } timer.current = null; };
   useEffect(() => {
     window.addEventListener('blur', stop);
     return () => { stop(); window.removeEventListener('blur', stop); };
@@ -31,6 +35,7 @@ function NudgeButton({ direction, label, unit, step, disabled, onNudge }: { dire
     onPointerDown={(event) => {
       if (event.button !== 0) return;
       stop();
+      onEditStart?.();
       event.currentTarget.setPointerCapture(event.pointerId);
       const count = direction * (event.shiftKey ? 10 : 1);
       latest.current(count);
@@ -38,10 +43,10 @@ function NudgeButton({ direction, label, unit, step, disabled, onNudge }: { dire
       timer.current = setTimeout(repeat, 320);
     }}
     onPointerUp={stop} onPointerCancel={stop} onLostPointerCapture={stop} onBlur={stop}
-    onClick={(event) => { if (event.detail === 0) latest.current(direction * (event.shiftKey ? 10 : 1)); }}><Icon size={14} aria-hidden="true" /></button>;
+    onClick={(event) => { if (event.detail === 0) { onEditStart?.(); latest.current(direction * (event.shiftKey ? 10 : 1)); onEditEnd?.(); } }}><Icon size={14} aria-hidden="true" /></button>;
 }
 
-export function PrecisionControl({ label, value, min, max, step, integer = false, unit = 'mm', onChange, onValidity }: PrecisionControlProps) {
+export function PrecisionControl({ label, value, min, max, step, integer = false, unit = 'mm', onChange, onValidity, onEditStart, onEditEnd }: PrecisionControlProps) {
   const id = useId();
   const [text, setText] = useState(String(value));
   const published = useRef(value);
@@ -57,6 +62,7 @@ export function PrecisionControl({ label, value, min, max, step, integer = false
   const parsed = parseNumericDraft(text, min, max, integer);
   const invalid = parsed === null;
   const updateText = (next: string) => {
+    onEditStart?.();
     setText(next);
     const number = parseNumericDraft(next, min, max, integer);
     onValidity(number === null);
@@ -72,17 +78,19 @@ export function PrecisionControl({ label, value, min, max, step, integer = false
       <div className="precision-heading">
         <label htmlFor={`${id}-input`} className="field-label">{label}</label>
         <div className="precision-value">
-          <NudgeButton direction={-1} label={label} unit={unit} step={step} disabled={!invalid && rangeValue <= min} onNudge={nudge} />
+          <NudgeButton direction={-1} label={label} unit={unit} step={step} disabled={!invalid && rangeValue <= min} onNudge={nudge} onEditStart={onEditStart} onEditEnd={onEditEnd} />
           <div className="number-input-wrap"><input id={`${id}-input`} aria-label={label} aria-invalid={invalid} aria-describedby={describedBy} inputMode={integer ? 'numeric' : 'decimal'} value={text}
-            onChange={(event) => updateText(event.target.value)} onKeyDown={(event) => {
+            onChange={(event) => updateText(event.target.value)} onBlur={onEditEnd} onKeyDown={(event) => {
+              if (event.key === 'Enter') onEditEnd?.();
               if (event.key !== 'ArrowUp' && event.key !== 'ArrowDown') return;
               event.preventDefault();
               nudge((event.key === 'ArrowUp' ? 1 : -1) * (event.shiftKey ? 10 : 1));
             }} /><span className="input-unit">{unit}</span></div>
-          <NudgeButton direction={1} label={label} unit={unit} step={step} disabled={!invalid && rangeValue >= max} onNudge={nudge} />
+          <NudgeButton direction={1} label={label} unit={unit} step={step} disabled={!invalid && rangeValue >= max} onNudge={nudge} onEditStart={onEditStart} onEditEnd={onEditEnd} />
         </div>
       </div>
       <input className="precision-slider" type="range" aria-label={`${label} slider`} min={min} max={max} step="any" value={rangeValue} aria-valuetext={`${value} ${unit}${invalid ? '. Numeric input needs attention.' : ''}`} aria-invalid={invalid} aria-describedby={describedBy}
+        onPointerDown={(event) => { if (onEditStart) { event.currentTarget.setPointerCapture(event.pointerId); onEditStart(); } }} onPointerUp={onEditEnd} onPointerCancel={onEditEnd} onLostPointerCapture={onEditEnd} onBlur={onEditEnd} onKeyUp={onEditEnd}
         style={{ '--slider-progress': `${progress}%` } as CSSProperties}
         onChange={(event) => publish(snapSliderValue(Number(event.target.value), min, max, step))}
         onKeyDown={(event) => {

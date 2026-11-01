@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { readFile, writeFile } from 'node:fs/promises';
 
-const directory = new URL('../validation/stl/', import.meta.url);
+const directory = new URL(process.argv.includes('--organiser') ? '../validation/organiser-stl/' : '../validation/stl/', import.meta.url);
 const fixtures = JSON.parse(await readFile(new URL('manifest.json', directory), 'utf8'));
 const results = [];
 

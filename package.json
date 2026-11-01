@@ -11,7 +11,8 @@
     "test:watch": "vitest",
     "test:e2e": "playwright test",
     "fixtures:stl": "node scripts/stl-fixtures.mjs",
-    "verify:stl": "node scripts/verify-stl.mjs",
+    "fixtures:organiser": "node scripts/organiser-fixtures.mjs",
+    "verify:stl": "node scripts/verify-stl.mjs && node scripts/verify-stl.mjs --organiser",
     "tauri": "tauri"
   },
   "dependencies": {

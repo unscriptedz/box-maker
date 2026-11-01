@@ -3,6 +3,7 @@ import { readFile } from 'node:fs/promises';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { generators, generateGeometry, getGenerator } from '../src/generators';
 import { storageBoxGenerator } from '../src/generators/storage-box/definition';
+import { storageOrganiserGenerator } from '../src/generators/storage-organiser/definition';
 import { initManifold, type ManifoldModule } from '../src/geometry/manifold';
 import { encodeBinaryStl } from '../src/geometry/stl';
 import fixtures from '../validation/stl/manifest.json';
@@ -13,8 +14,9 @@ describe('headless generator dispatch and preserved printable geometry', () => {
     module = await initManifold({ wasmBinary: await readFile(new URL('../node_modules/manifold-3d/manifold.wasm', import.meta.url)) });
   }, 20_000);
 
-  it('registers only the implemented storage box and creates independent defaults', () => {
-    expect(generators.map(({ id }) => id)).toEqual(['storage-box']);
+  it('registers the implemented box and organiser and creates independent defaults', () => {
+    expect(generators.map(({ id }) => id)).toEqual(['storage-box', 'storage-organiser']);
+    expect(getGenerator('storage-organiser')).toBe(storageOrganiserGenerator);
     expect(getGenerator('storage-box')).toBe(storageBoxGenerator);
     const first = storageBoxGenerator.createDefaultParameters();
     const second = storageBoxGenerator.createDefaultParameters();

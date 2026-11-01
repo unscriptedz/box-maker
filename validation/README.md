@@ -6,10 +6,11 @@ Regenerate and check the files from the project root:
 
 ```sh
 npm run fixtures:stl
+npm run fixtures:organiser
 npm run verify:stl
 ```
 
-On Windows PowerShell use `npm.cmd` if needed. Generation resets the generated Bambu status to “Not tested”; record manual results separately with the exact file hash and slicer/profile information.
+On Windows PowerShell use `npm.cmd` if needed. Generation resets the generated Bambu status to “Not tested”; record manual results separately with the exact file hash and slicer/profile information. `verify:stl` checks both the ten original box fixtures in `stl/` and the organiser fixtures listed in `organiser-stl/manifest.json`. Organiser cases cover grids, low/full-height walls, precision/thin/arranged/matched/stepped walls and live-sizing layouts. Expected volumes use analytical tray, floor, outer-wall and divider dimensions. Follow [the organiser checklist](../ORGANISERS.md#manual-formbox-and-bambu-studio-checks) for those files. Bambu results remain pending for both generators.
 
 ## Import and inspect each fixture
 
