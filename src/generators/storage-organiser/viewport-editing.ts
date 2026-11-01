@@ -1,5 +1,5 @@
 import type { EditableSurface } from '../../components/viewport-editing';
-import { addDivider, dividerBounds, dividerInsertion, editSideHeight, matchSideHeights, moveDivider, removeDivider, resizeTray, resolveGrid, sideHeight, trayResizeBounds, validateOrganiser } from './layout';
+import { addDivider, dividerBounds, dividerInsertion, editSideHeight, formatMm, matchSideHeights, moveDivider, removeDivider, resizeTray, resolveGrid, sideHeight, trayResizeBounds, validateOrganiser } from './layout';
 import { TRAY_SIDES, type OrganiserParameters } from './parameters';
 
 export function organiserSurfaces(p: OrganiserParameters): EditableSurface[] {
@@ -45,7 +45,7 @@ export function organiserSurfaces(p: OrganiserParameters): EditableSurface[] {
       ],
       actions: [
         { id: 'add', text: '+', label: alongX ? 'Add row divider' : 'Add column divider', disabled: !dividerInsertion(p, alongX ? 'row' : 'column'), guidance: 'Split the largest clear space with a parallel divider.' },
-        { id: 'equal-height', text: 'Make walls the same height', label: 'Make walls the same height', placement: 'panel', disabled: TRAY_SIDES.every((key) => sideHeight(p, key) === p.height), guidance: `Set all four outer sides to this side's height (${height} mm).` },
+        { id: 'equal-height', text: 'Make walls the same height', label: 'Make walls the same height', placement: 'panel', disabled: TRAY_SIDES.every((key) => sideHeight(p, key) === p.height), guidance: `Set all four outer sides to this side's height (${formatMm(height)} mm).` },
       ],
     };
     surfaces.push(sideSurface);

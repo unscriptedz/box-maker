@@ -4,7 +4,7 @@ import { storageOrganiserDescriptor, TRAY_SIDES, type OrganiserParameters } from
 import { storageOrganiserFiles, storageOrganiserStorage } from './persistence';
 import { OrganiserEditor } from './OrganiserEditor';
 import { OrganiserLayout } from './OrganiserLayout';
-import { clearSpaceSummary, effectiveDividerHeight, sideHeight, validateOrganiser } from './layout';
+import { clearSpaceSummary, effectiveDividerHeight, formatMm, sideHeight, validateOrganiser } from './layout';
 import './organiser.css';
 import { actOnOrganiserSurface, organiserSurfaces, moveOrganiserSurface } from './viewport-editing';
 
@@ -26,11 +26,11 @@ export const storageOrganiserStudioModule: StudioModule<OrganiserParameters> = {
   measurements: (p) => [p.length, p.width, p.height],
   summaryRows: (p) => [
     { label: 'Design type', value: 'Storage Organiser' },
-    { label: 'Outside length × width × height', value: `${p.length} × ${p.width} × ${p.height} mm` },
+    { label: 'Outside length × width × height', value: `${formatMm(p.length)} × ${formatMm(p.width)} × ${formatMm(p.height)} mm` },
     { label: 'Layout', value: `${p.layout.rows} rows × ${p.layout.columns} columns` },
-    { label: 'Wall / floor thickness', value: `${p.wallThickness} / ${p.floorThickness} mm` },
-    ...(p.sideHeights ? [{ label: 'Side heights', value: TRAY_SIDES.map((side) => `${side}: ${sideHeight(p, side)} mm`).join(' · '), detail: 'Measured from the tray underside; overall height is the tallest side.' }] : []),
-    { label: 'Dividers', value: p.layout.rows + p.layout.columns === 2 ? 'None (open tray)' : `${p.layout.dividerThickness} mm thick · ${effectiveDividerHeight(p)} mm above floor${p.layout.heightMode === 'tray' ? ' · follows tray height' : ''}` },
+    { label: 'Wall / floor thickness', value: `${formatMm(p.wallThickness)} / ${formatMm(p.floorThickness)} mm` },
+    ...(p.sideHeights ? [{ label: 'Side heights', value: TRAY_SIDES.map((side) => `${side}: ${formatMm(sideHeight(p, side))} mm`).join(' · '), detail: 'Measured from the tray underside; overall height is the tallest side.' }] : []),
+    { label: 'Dividers', value: p.layout.rows + p.layout.columns === 2 ? 'None (open tray)' : `${formatMm(p.layout.dividerThickness)} mm thick · ${formatMm(effectiveDividerHeight(p))} mm above floor${p.layout.heightMode === 'tray' ? ' · follows tray height' : ''}` },
     { label: 'Clear spaces', value: clearSpaceSummary(p) },
   ],
   exportSummary: (p) => ({ partCount: 1, properties: [

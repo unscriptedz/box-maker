@@ -185,7 +185,7 @@ export function validateTray(p: TrayDimensions): string[] {
   if (p.sideHeights) {
     for (const side of TRAY_SIDES) {
       const height = p.sideHeights[side];
-      if (!Number.isFinite(height) || height < 5 || height > 500 || height - p.floorThickness < MIN_CLEARANCE - 1e-9) errors.push(`${side} side height must be between ${Math.max(5, p.floorThickness + MIN_CLEARANCE)} and 500 mm.`);
+      if (!Number.isFinite(height) || height < 5 || height > 500 || height - p.floorThickness < MIN_CLEARANCE - 1e-9) errors.push(`${side} side height must be between ${formatMm(Math.max(5, p.floorThickness + MIN_CLEARANCE))} and 500 mm.`);
     }
     if (Math.abs(Math.max(...TRAY_SIDES.map((side) => p.sideHeights![side])) - p.height) > 1e-9) errors.push('Overall height must match the tallest side.');
   }
