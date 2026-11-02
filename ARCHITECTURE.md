@@ -118,6 +118,16 @@ No `generatorId`, library ID, timestamp or mesh field is added to existing files
 
 Existing imports from `src/storage.ts`, `src/design-file.ts`, `src/types.ts` and the old box geometry entry points remain compatibility adapters. New shared code should import parameter-independent contracts directly, while box code should import its own module's parameters.
 
+## Unified container model (headless foundation)
+
+`src/generators/container/` is the foundation for one designer covering boxes and organisers. It is not yet used by the studio, worker, storage or file import/export; the two existing generators, their editors, libraries and formats are unchanged.
+
+- `parameters.ts` defines `ContainerParameters` with Width = X (left to right), Depth = Y (front to back) and Height = Z: shape (outline, corner radius, polygon sides), exterior size, wall/floor thickness, optional per-side heights, optional `GridCompartments`, one floor label, and `origin`, the proven builder a design came from. Future layouts (partial walls, per-wall heights) add another compartment `kind`; future label placements, wall profiles and lids are separate additions rather than changes to these fields.
+- `convert.ts` provides `fromBox`, `fromOrganiser`, `toBox` and `toOrganiser`. Organiser `length`/`width` map to `width`/`depth`; wall positions keep their X/Y axes. Values and optional-field presence are copied exactly. A `to…` conversion succeeds only when converting its result back reproduces the design exactly; otherwise it throws `ContainerConversionError` naming every field that would be lost. Its `geometryOnly` option ignores settings that cannot change the solid (corner radius on a rectangle, label style without visible text, divider settings of a 1 × 1 layout) and is used only to choose a builder, never to write files.
+- `builders.ts` selects a builder: the design's original builder first, so existing and ambiguous designs (an empty rectangular tray fits both) keep identical STL bytes, then the other proven builder when it represents the same solid. Combinations neither can build exactly (for example rounded or polygon compartments, or a labelled organiser) return `builder: null` for the composed builder planned later. `generateContainer` builds through the unchanged legacy generators and their validation.
+
+`tests/container.test.ts` round-trips every fixture and 1,000 seeded random designs per generator, compares JSON output and stored-record parsing, checks rejections and builder choice, and confirms all 21 STL fixtures and random samples build byte-identically through the container path.
+
 ## Adding a generator later
 
 1. Add an independent folder under `src/generators/` with its parameter type/defaults, pure descriptor, schemas, CAD builder and a headless definition created with `defineGenerator`. Reuse the shared Manifold, mesh and STL utilities.
