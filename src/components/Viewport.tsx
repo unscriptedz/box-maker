@@ -6,6 +6,7 @@ import type { GeometryMesh } from '../geometry/types';
 import { boundsAreInFrame, calculateCameraFrame, DEFAULT_VIEW_DIRECTION, significantSizeChange } from './camera-framing';
 import { createViewportRendering } from './viewport-rendering';
 import { installViewportEditing, type ViewportInteraction } from './viewport-editing';
+import { nudgeNumber } from './ui/precision';
 
 interface ViewportProps {
   mesh: GeometryMesh | null;
@@ -268,7 +269,7 @@ export function Viewport({ mesh, busy, error, gridVisible, resetToken, fitToken,
   const nudge = (direction: number, step: number) => {
     if (!interaction || interaction.disabled || !selected || navigationMode === 'pan') return;
     if (interaction.onStart(selected.id)) {
-      interaction.onMove(selected.id, THREE.MathUtils.clamp(selected.position + direction * step, selected.min, selected.max));
+      interaction.onMove(selected.id, nudgeNumber(selected.position, step, direction, selected.min, selected.max));
       interaction.onEnd();
     }
   };

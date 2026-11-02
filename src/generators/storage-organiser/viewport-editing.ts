@@ -1,4 +1,5 @@
 import type { EditableSurface } from '../../components/viewport-editing';
+import { sumDecimal } from '../../components/ui/precision';
 import { addDivider, dividerBounds, dividerInsertion, editSideHeight, formatMm, matchSideHeights, moveDivider, removeDivider, resizeTray, resolveGrid, sideHeight, trayResizeBounds, validateOrganiser } from './layout';
 import { TRAY_SIDES, type OrganiserParameters } from './parameters';
 
@@ -12,8 +13,8 @@ export function organiserSurfaces(p: OrganiserParameters): EditableSurface[] {
     const offset = column ? ox : oy;
     return {
       id: wall.id, label: `${column ? 'Column' : 'Row'} divider ${index + 1}`, axis,
-      position: (column ? wall.start.x : wall.start.y) + offset,
-      min: limits.min + offset, max: limits.max + offset, displayOffset: offset,
+      position: sumDecimal(column ? wall.start.x : wall.start.y, offset),
+      min: sumDecimal(limits.min, offset), max: sumDecimal(limits.max, offset), displayOffset: offset,
       anchor: [column ? ox + wall.start.x : 0, column ? 0 : oy + wall.start.y, p.floorThickness + wall.heightAboveFloor],
       actions: [
         { id: 'add', text: '+', label: 'Add parallel divider', disabled: !dividerInsertion(p, column ? 'column' : 'row', index), guidance: 'Split the larger neighbouring space; existing walls stay in place.' },
@@ -35,7 +36,7 @@ export function organiserSurfaces(p: OrganiserParameters): EditableSurface[] {
     const sideSurface: EditableSurface = {
       id: `side-${side}`, label: `${side[0].toUpperCase()}${side.slice(1)} side`, axis: 'z', position: height,
       kind: 'side', guidance: 'Drag ↕ to change this side’s height, or ↔ to resize the tray around its centre.',
-      min: Math.max(5, p.floorThickness + (p.layout.rows + p.layout.columns > 2 && p.layout.heightMode !== 'tray' ? p.layout.dividerHeight : .6)), max: 500,
+      min: Math.max(5, sumDecimal(p.floorThickness, p.layout.rows + p.layout.columns > 2 && p.layout.heightMode !== 'tray' ? p.layout.dividerHeight : .6)), max: 500,
       displayOffset: 0, measurementLabel: 'mm tall · from tray underside',
       bounds: { min: [x0, y0, p.floorThickness], max: [x1, y1, height] },
       anchor: [(x0 + x1) / 2, (y0 + y1) / 2, height],
@@ -64,7 +65,9 @@ export function moveOrganiserSurface(p: OrganiserParameters, id: string, positio
   const surface = organiserSurfaces(p).find((surface) => surface.id === id);
   if (id.startsWith('resize-') && surface) return resizeTray(p, surface.axis === 'x' ? 'length' : 'width', position);
   if (surface?.axis === 'z') return editSideHeight(p, TRAY_SIDES.find((side) => id === `side-${side}`)!, position);
-  return surface ? moveDivider(p, surface.axis === 'x' ? 'column' : 'row', Number(id.split('-')[1]) - 1, position - surface.displayOffset) : p;
+  // World and stored wall positions differ by a centring offset; convert with
+  // exact decimals so 0.1 mm gesture steps stay free of binary noise.
+  return surface ? moveDivider(p, surface.axis === 'x' ? 'column' : 'row', Number(id.split('-')[1]) - 1, sumDecimal(position, -surface.displayOffset)) : p;
 }
 
 export function actOnOrganiserSurface(p: OrganiserParameters, id: string, action: string) {

@@ -290,6 +290,27 @@ test('make walls the same height copies the selected outer side in one undoable 
   expect(await download(page)).toEqual(original);
 });
 
+test('3D side steps store exact decimals: 43.7 + 0.1 shows 43.8, not 43.800000000000004', async ({ page }) => {
+  await open(page);
+  const height = page.getByRole('textbox', { name: 'Height', exact: true });
+  await height.fill('43.7'); await height.press('Enter');
+  await expect(stl(page)).toBeEnabled();
+  expect(43.7 + 0.1).toBe(43.800000000000004);
+  const front = await project(page, new Vector3(0, -60, 20));
+  await page.mouse.click(front.x, front.y);
+  await expect(page.getByRole('group', { name: 'Selected 3D side' })).toContainText('Front side');
+  await page.getByRole('button', { name: 'Raise selected side', exact: true }).click({ modifiers: ['Alt'] });
+  await expect(height).toHaveValue('43.8');
+  const json = JSON.parse((await download(page, 'Export design JSON')).toString());
+  expect(json.design.parameters.sideHeights.front).toBe(43.8);
+  expect(json.design.parameters.height).toBe(43.8);
+  inspectStl(await download(page));
+  // Typed precision is never rounded.
+  await height.fill('43.456789'); await height.press('Enter');
+  await expect(stl(page)).toBeEnabled();
+  expect(JSON.parse((await download(page, 'Export design JSON')).toString()).design.parameters.height).toBe(43.456789);
+});
+
 test('live width and length handles resize the footprint, preserve heights, and undo exact STL geometry', async ({ page }) => {
   await open(page);
   const original = await download(page);

@@ -1,7 +1,7 @@
 import { Grid2X2 } from 'lucide-react';
 import { useEffect, useId, useRef, useState, type PointerEvent } from 'react';
 import type { GeneratorLayoutProps } from '../../studio/types';
-import { nudgeNumber } from '../../components/ui/precision';
+import { nudgeNumber, snapTravel } from '../../components/ui/precision';
 import type { OrganiserParameters } from './parameters';
 import { compartmentSpans, dividerBounds, dividerPositions, equaliseCompartments, formatMm, gridMeasurements, moveDivider, resolveGrid, validateOrganiser, type DividerAxis } from './layout';
 
@@ -82,8 +82,8 @@ export function OrganiserLayout({ parameters: p, error, disabled, onChange, onEd
     if (!active || active.pointer !== event.pointerId) return;
     const position = coordinate(event, active.axis);
     if (position === null) return;
-    const delta = Math.round((position - active.pointerStart) * 10) / 10;
-    callbacks.current.onChange(moveDivider(active.parameters, active.axis, active.index, active.positionStart + delta));
+    // 0.1 mm travel added with exact decimals to the stored wall position.
+    callbacks.current.onChange(moveDivider(active.parameters, active.axis, active.index, snapTravel(active.positionStart, position - active.pointerStart)));
   };
 
   return <section className="organiser-layout" aria-label="Top-down compartment layout">

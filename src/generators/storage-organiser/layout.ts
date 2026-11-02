@@ -1,3 +1,4 @@
+import { sumDecimal } from '../../components/ui/precision';
 import { TRAY_SIDES, type DividerWall, type OrganiserParameters, type TrayDimensions, type TraySide } from './parameters';
 
 export const MIN_CLEARANCE = 0.6;
@@ -21,7 +22,9 @@ export function trayResizeBounds(p: OrganiserParameters, dimension: 'length' | '
     const material = (i > 0 ? t / 2 : 0) + (i < positions.length ? t / 2 : 0);
     return inside * (MIN_CLEARANCE + material) / (end - distances[i]);
   }));
-  return { min: Math.max(10, 2 * p.wallThickness + minimumInside), max: 500 };
+  // A computed ratio, not a typed value: round the limit up to 0.001 mm so a
+  // clamped resize stores a short, still-valid measurement.
+  return { min: Math.max(10, Math.ceil((2 * p.wallThickness + minimumInside) * 1000 - 1e-6) / 1000), max: 500 };
 }
 
 export function resizeTray(p: OrganiserParameters, dimension: 'length' | 'width', value: number): OrganiserParameters {
@@ -34,7 +37,7 @@ export function resizeTray(p: OrganiserParameters, dimension: 'length' | 'width'
 export function editSideHeight(p: OrganiserParameters, side: TraySide, height: number): OrganiserParameters {
   if (!Number.isFinite(height) || validateOrganiser(p).length) return p;
   const hasDividers = p.layout.rows + p.layout.columns > 2;
-  const min = Math.max(5, p.floorThickness + (hasDividers && p.layout.heightMode !== 'tray' ? p.layout.dividerHeight : MIN_CLEARANCE));
+  const min = Math.max(5, sumDecimal(p.floorThickness, hasDividers && p.layout.heightMode !== 'tray' ? p.layout.dividerHeight : MIN_CLEARANCE));
   const sideHeights = Object.fromEntries(TRAY_SIDES.map((key) => [key, sideHeight(p, key)])) as Record<TraySide, number>;
   sideHeights[side] = Math.min(500, Math.max(min, height));
   return { ...p, height: Math.max(...Object.values(sideHeights)), sideHeights };
@@ -70,11 +73,12 @@ export function compartmentSpans(p: OrganiserParameters, axis: DividerAxis) {
 
 export function dividerBounds(p: OrganiserParameters, axis: DividerAxis, index: number) {
   const positions = dividerPositions(p, axis);
-  const inside = (axis === 'column' ? p.length : p.width) - 2 * p.wallThickness;
+  const size = axis === 'column' ? p.length : p.width;
   const t = p.layout.dividerThickness;
+  // Exact decimal sums keep a wall dragged to its limit free of binary noise.
   return {
-    min: index === 0 ? MIN_CLEARANCE + t / 2 : positions[index - 1] + t + MIN_CLEARANCE,
-    max: index === positions.length - 1 ? inside - MIN_CLEARANCE - t / 2 : positions[index + 1] - t - MIN_CLEARANCE,
+    min: index === 0 ? sumDecimal(MIN_CLEARANCE, t / 2) : sumDecimal(positions[index - 1], t, MIN_CLEARANCE),
+    max: index === positions.length - 1 ? sumDecimal(size, -2 * p.wallThickness, -MIN_CLEARANCE, -t / 2) : sumDecimal(positions[index + 1], -t, -MIN_CLEARANCE),
   };
 }
 

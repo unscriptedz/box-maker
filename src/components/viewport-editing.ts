@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import type { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
+import { nudgeNumber, snapTravel } from './ui/precision';
 
 /** Generator-neutral, world-millimetre edit targets; never part of STL geometry. */
 export interface EditableSurface {
@@ -143,8 +144,9 @@ export function installViewportEditing({ element, camera, model, controls, scene
       const point = raycaster.ray.intersectPlane(active.plane, new THREE.Vector3());
       if (!point) return;
       const { surface } = active;
-      const delta = Math.round((point[surface.axis] - active.anchor[surface.axis]) * (surface.movementScale ?? 1) * 10) / 10;
-      active.callbacks.onMove(surface.id, Math.min(surface.max, Math.max(surface.min, surface.position + delta)));
+      // 0.1 mm steps added with exact decimals (no 44.800000000000004).
+      const travel = (point[surface.axis] - active.anchor[surface.axis]) * (surface.movementScale ?? 1);
+      active.callbacks.onMove(surface.id, Math.min(surface.max, Math.max(surface.min, snapTravel(surface.position, travel))));
       refresh();
       return;
     }
@@ -167,7 +169,7 @@ export function installViewportEditing({ element, camera, model, controls, scene
     const direction = ['ArrowLeft', 'ArrowDown'].includes(event.key) ? -1 : 1;
     const step = event.altKey ? .1 : event.shiftKey ? 10 : 1;
     if (interaction.onStart(surface.id)) {
-      interaction.onMove(surface.id, Math.min(surface.max, Math.max(surface.min, surface.position + direction * step)));
+      interaction.onMove(surface.id, nudgeNumber(surface.position, step, direction, surface.min, surface.max));
       interaction.onEnd();
     }
   };
