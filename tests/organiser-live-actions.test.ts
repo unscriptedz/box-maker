@@ -4,7 +4,7 @@ import { initManifold, type ManifoldModule } from '../src/geometry/manifold';
 import { encodeBinaryStl } from '../src/geometry/stl';
 import { generateGeometry } from '../src/generators';
 import { storageOrganiserDescriptor, TRAY_SIDES, type OrganiserParameters } from '../src/generators/storage-organiser/parameters';
-import { addDivider, compartmentSpans, dividerInsertion, dividerPositions, editOrganiserNumber, editSideHeight, effectiveDividerHeight, matchSideHeights, moveDivider, removeDivider, resizeTray, sideHeight, trayResizeBounds, validateOrganiser } from '../src/generators/storage-organiser/layout';
+import { addDivider, compartmentSpans, dividerInsertion, dividerPositions, editablePositions, editOrganiserNumber, editSideHeight, effectiveDividerHeight, matchSideHeights, moveDivider, removeDivider, resizeTray, sideHeight, trayResizeBounds, validateOrganiser } from '../src/generators/storage-organiser/layout';
 import { actOnOrganiserSurface, moveOrganiserSurface, organiserSurfaces } from '../src/generators/storage-organiser/viewport-editing';
 import { parseOrganiserParameters } from '../src/generators/storage-organiser/schema';
 import { storageOrganiserFiles } from '../src/generators/storage-organiser/persistence';
@@ -17,7 +17,10 @@ const defaults = () => storageOrganiserDescriptor.createDefaultParameters();
 describe('wall add/remove and independent outer side heights', () => {
   it.each(['column', 'row'] as const)('adds/removes a %s wall while preserving all existing coordinates and the other axis', (axis) => {
     const p = defaults(), other = axis === 'column' ? 'row' : 'column';
-    const original = dividerPositions(p, axis), insertion = dividerInsertion(p, axis, 0)!;
+    // Edits store the exact equal-spacing centrelines (58.1, not the CAD formula's
+    // 58.099999999999994); they are the same walls to well within 1e-9 mm.
+    const original = editablePositions(p, axis), insertion = dividerInsertion(p, axis, 0)!;
+    original.forEach((position, i) => expect(position).toBeCloseTo(dividerPositions(p, axis)[i], 9));
     const added = addDivider(p, axis, 0);
     const coordinates = [...dividerPositions(added, axis)]; coordinates.splice(insertion.index, 1);
     expect(coordinates).toEqual(original);

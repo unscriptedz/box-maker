@@ -3,7 +3,7 @@ import { useEffect, useId, useRef, useState, type PointerEvent } from 'react';
 import type { GeneratorLayoutProps } from '../../studio/types';
 import { nudgeNumber, snapTravel } from '../../components/ui/precision';
 import type { OrganiserParameters } from './parameters';
-import { compartmentSpans, dividerBounds, dividerPositions, equaliseCompartments, formatMm, gridMeasurements, moveDivider, resolveGrid, validateOrganiser, type DividerAxis } from './layout';
+import { compartmentSpans, dividerBounds, editablePositions, equaliseCompartments, formatMm, gridMeasurements, moveDivider, resolveGrid, validateOrganiser, type DividerAxis } from './layout';
 
 interface WallSelection { axis: DividerAxis; index: number }
 interface Drag extends WallSelection { pointer: number; parameters: OrganiserParameters; pointerStart: number; positionStart: number }
@@ -73,7 +73,7 @@ export function OrganiserLayout({ parameters: p, error, disabled, onChange, onEd
     event.currentTarget.focus();
     event.currentTarget.setPointerCapture(event.pointerId);
     setSelected(selection);
-    drag.current = { ...selection, pointer: event.pointerId, parameters: p, pointerStart, positionStart: dividerPositions(p, selection.axis)[selection.index] };
+    drag.current = { ...selection, pointer: event.pointerId, parameters: p, pointerStart, positionStart: editablePositions(p, selection.axis)[selection.index] };
     callbacks.current.onEditStart();
     setDragging(true);
   };
@@ -102,7 +102,7 @@ export function OrganiserLayout({ parameters: p, error, disabled, onChange, onEd
         {walls.map((wall) => {
           const axis: DividerAxis = wall.id.startsWith('column') ? 'column' : 'row';
           const index = Number(wall.id.split('-')[1]) - 1;
-          const position = dividerPositions(p, axis)[index];
+          const position = editablePositions(p, axis)[index];
           const bounds = dividerBounds(p, axis, index);
           const x1 = p.wallThickness + wall.start.x, y1 = p.width - p.wallThickness - wall.start.y;
           const x2 = p.wallThickness + wall.end.x, y2 = p.width - p.wallThickness - wall.end.y;
@@ -132,7 +132,7 @@ export function OrganiserLayout({ parameters: p, error, disabled, onChange, onEd
       </svg>
       <dl className="layout-measurements">
         <div><dt>{customSpacing ? `Space ${cell?.id}` : 'Each clear space'} <small>length × width</small></dt><dd data-testid="compartment-clearance">{formatMm(cell?.length ?? m.clearLength)} × {formatMm(cell?.width ?? m.clearWidth)} <small>mm</small></dd></div>
-        <div><dt>Wall centre <small>from inside edge</small></dt><dd data-testid="wall-position">{selectedValid ? <>{formatMm(dividerPositions(p, selectedValid.axis)[selectedValid.index])} <small>mm</small></> : 'Select a wall'}</dd></div>
+        <div><dt>Wall centre <small>from inside edge</small></dt><dd data-testid="wall-position">{selectedValid ? <>{formatMm(editablePositions(p, selectedValid.axis)[selectedValid.index])} <small>mm</small></> : 'Select a wall'}</dd></div>
         <div><dt>Inside the tray <small>length × width</small></dt><dd>{formatMm(m.innerLength)} × {formatMm(m.innerWidth)} <small>mm</small></dd></div>
         <div><dt>{p.sideHeights ? 'Lowest inside height' : 'Inside height'}</dt><dd>{formatMm(m.insideHeight)} <small>mm</small></dd></div>
         {m.wallCount > 0 && <><div><dt>Dividers above floor</dt><dd>{formatMm(m.dividerHeight)} <small>mm</small></dd></div><div><dt>Rim above dividers</dt><dd>{formatMm(Math.max(0, m.rimClearance))} <small>mm</small></dd></div></>}

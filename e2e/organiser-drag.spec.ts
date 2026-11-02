@@ -146,3 +146,35 @@ test('touch dragging works in the narrow layout and keyboard nudges respect exac
   inspectStl(await bytes(page));
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
+
+test('equal-spacing walls commit clean positions from keyboard, drag, undo and add, while unchanged STL stays identical', async ({ page }) => {
+  await open(page);
+  const original = await bytes(page);
+  const json = async () => JSON.parse((await bytes(page, 'Export design JSON')).toString()).design.parameters.layout;
+  const clean = (values: number[]) => values.every((value) => /^\d+(\.\d{1,9})?$/.test(String(value)));
+  // The CAD formula gives 58.099999999999994; the accessible value is the exact centreline.
+  await expect(wall(page, 'Column divider 1')).toHaveAttribute('aria-valuenow', '58.1');
+  await expect(wall(page, 'Column divider 2')).toHaveAttribute('aria-valuenow', '117.1');
+  await wall(page, 'Column divider 1').focus();
+  await page.keyboard.press('ArrowRight');
+  await expect(wall(page, 'Column divider 1')).toHaveAttribute('aria-valuenow', '59.1');
+  expect((await json()).columnPositions).toEqual([59.1, 117.1]);
+  await page.getByRole('button', { name: 'Undo', exact: true }).click();
+  await expect(wall(page, 'Column divider 1')).toHaveAttribute('aria-valuenow', '58.1');
+  expect((await json()).columnPositions).toBeUndefined();
+  expect(await bytes(page)).toEqual(original);
+  await drag(page, 'Row divider 1', 0, -17);
+  const rows = (await json()).rowPositions as number[];
+  expect(rows).toHaveLength(1);
+  expect(clean(rows)).toBe(true);
+  await expect(wall(page, 'Row divider 1')).toHaveAttribute('aria-valuenow', String(rows[0]));
+  inspectStl(await bytes(page));
+  await page.getByRole('button', { name: 'Undo', exact: true }).click();
+  expect(await bytes(page)).toEqual(original);
+  await number(page, 'Columns').fill('4'); await number(page, 'Columns').press('Enter');
+  await wall(page, 'Column divider 2').focus();
+  await page.keyboard.press('Shift+ArrowLeft');
+  const columns = (await json()).columnPositions as number[];
+  expect(columns).toHaveLength(3);
+  expect(clean(columns)).toBe(true);
+});

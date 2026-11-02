@@ -1,4 +1,4 @@
-import { sumDecimal } from '../../components/ui/precision';
+import { exact, exactToNumber, minus, over, plus, sumDecimal, times } from '../../components/ui/precision';
 import { TRAY_SIDES, type DividerWall, type OrganiserParameters, type TrayDimensions, type TraySide } from './parameters';
 
 export const MIN_CLEARANCE = 0.6;
@@ -60,6 +60,21 @@ export function dividerPositions(p: OrganiserParameters, axis: DividerAxis): num
   return Array.from({ length: count - 1 }, (_, i) => (i + 1) * clear + (i + 0.5) * thickness);
 }
 
+const insideExact = (p: OrganiserParameters, axis: DividerAxis) => minus(exact(axis === 'column' ? p.length : p.width), times(exact(2), exact(p.wallThickness)));
+
+/** Wall positions as an edit stores them: arranged values unchanged, or the
+ * equal-spacing centrelines as exact fractions. dividerPositions() keeps the
+ * original float formula for CAD, so unchanged designs stay byte-identical;
+ * its binary noise (58.099999999999994 for 58.1) must not be committed. */
+export function editablePositions(p: OrganiserParameters, axis: DividerAxis): number[] {
+  const count = axis === 'column' ? p.layout.columns : p.layout.rows;
+  const stored = axis === 'column' ? p.layout.columnPositions : p.layout.rowPositions;
+  if (stored) return stored;
+  const t = exact(p.layout.dividerThickness), c = exact(count);
+  const clear = over(minus(insideExact(p, axis), times(exact(count - 1), t)), c);
+  return Array.from({ length: count - 1 }, (_, i) => exactToNumber(plus(times(exact(i + 1), clear), times(exact(i + 0.5), t))));
+}
+
 export function compartmentSpans(p: OrganiserParameters, axis: DividerAxis) {
   const size = (axis === 'column' ? p.length : p.width) - 2 * p.wallThickness;
   const positions = dividerPositions(p, axis);
@@ -72,7 +87,7 @@ export function compartmentSpans(p: OrganiserParameters, axis: DividerAxis) {
 }
 
 export function dividerBounds(p: OrganiserParameters, axis: DividerAxis, index: number) {
-  const positions = dividerPositions(p, axis);
+  const positions = editablePositions(p, axis);
   const size = axis === 'column' ? p.length : p.width;
   const t = p.layout.dividerThickness;
   // Exact decimal sums keep a wall dragged to its limit free of binary noise.
@@ -84,11 +99,11 @@ export function dividerBounds(p: OrganiserParameters, axis: DividerAxis, index: 
 
 export function moveDivider(p: OrganiserParameters, axis: DividerAxis, index: number, position: number): OrganiserParameters {
   if (!Number.isFinite(position) || validateOrganiser(p).length) return p;
-  const positions = [...dividerPositions(p, axis)];
+  const current = editablePositions(p, axis), positions = [...current];
   if (!Number.isInteger(index) || index < 0 || index >= positions.length) return p;
   const { min, max } = dividerBounds(p, axis, index);
   positions[index] = Math.min(max, Math.max(min, position));
-  if (positions[index] === dividerPositions(p, axis)[index]) return p;
+  if (positions[index] === current[index]) return p;
   return { ...p, layout: { ...p.layout, [axis === 'column' ? 'columnPositions' : 'rowPositions']: positions } };
 }
 
@@ -102,13 +117,18 @@ export function dividerInsertion(p: OrganiserParameters, axis: DividerAxis, inde
       && space.size >= 2 * MIN_CLEARANCE + p.layout.dividerThickness - 1e-9)
     .sort((a, b) => b.size - a.size || a.index - b.index);
   const space = candidates[0];
-  return space ? { index: space.index, position: space.start + space.size / 2 } : null;
+  if (!space) return null;
+  // Centre of the chosen space between its wall faces, as an exact fraction.
+  const positions = editablePositions(p, axis), halfT = over(exact(p.layout.dividerThickness), exact(2));
+  const start = space.index === 0 ? exact(0) : plus(exact(positions[space.index - 1]), halfT);
+  const end = space.index === positions.length ? insideExact(p, axis) : minus(exact(positions[space.index]), halfT);
+  return { index: space.index, position: exactToNumber(over(plus(start, end), exact(2))) };
 }
 
 export function addDivider(p: OrganiserParameters, axis: DividerAxis, index?: number): OrganiserParameters {
   const insertion = dividerInsertion(p, axis, index);
   if (!insertion) return p;
-  const positions = [...dividerPositions(p, axis)];
+  const positions = [...editablePositions(p, axis)];
   positions.splice(insertion.index, 0, insertion.position);
   const next = { ...p, layout: { ...p.layout,
     [axis === 'column' ? 'columns' : 'rows']: positions.length + 1,
@@ -119,7 +139,7 @@ export function addDivider(p: OrganiserParameters, axis: DividerAxis, index?: nu
 
 export function removeDivider(p: OrganiserParameters, axis: DividerAxis, index: number): OrganiserParameters {
   if (validateOrganiser(p).length) return p;
-  const positions = [...dividerPositions(p, axis)];
+  const positions = [...editablePositions(p, axis)];
   if (!Number.isInteger(index) || index < 0 || index >= positions.length) return p;
   positions.splice(index, 1);
   return { ...p, layout: { ...p.layout,
@@ -144,8 +164,11 @@ export function editOrganiserNumber(p: OrganiserParameters, key: 'length' | 'wid
   if (key === 'columns') delete next.layout.columnPositions;
   for (const [sizeKey, positionsKey] of [['length', 'columnPositions'], ['width', 'rowPositions']] as const) {
     if ((key === sizeKey || key === 'wallThickness') && p.layout[positionsKey]) {
-      const before = p[sizeKey] - 2 * p.wallThickness, after = next[sizeKey] - 2 * next.wallThickness;
-      next.layout[positionsKey] = p.layout[positionsKey].map((position) => position * after / before);
+      // Exact proportional scaling: terminating results stay clean decimals;
+      // repeating ones keep their correctly rounded value.
+      const axis = sizeKey === 'length' ? 'column' : 'row';
+      const before = insideExact(p, axis), after = insideExact(next, axis);
+      next.layout[positionsKey] = p.layout[positionsKey].map((position) => exactToNumber(over(times(exact(position), after), before)));
     }
   }
   return next;

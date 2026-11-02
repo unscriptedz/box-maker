@@ -36,6 +36,37 @@ export function sumDecimal(...values: number[]): number {
   return values.reduce((total, value) => addSteps(total, value, 1));
 }
 
+/** An exact fraction of decimal measurements, for derived values such as equal spacing. */
+export interface Exact { n: bigint; d: bigint }
+
+export function exact(value: number): Exact {
+  const { coefficient, scale } = decimal(value);
+  return { n: coefficient, d: 10n ** BigInt(scale) };
+}
+export const plus = (a: Exact, b: Exact): Exact => ({ n: a.n * b.d + b.n * a.d, d: a.d * b.d });
+export const minus = (a: Exact, b: Exact): Exact => ({ n: a.n * b.d - b.n * a.d, d: a.d * b.d });
+export const times = (a: Exact, b: Exact): Exact => ({ n: a.n * b.n, d: a.d * b.d });
+export const over = (a: Exact, b: Exact): Exact => ({ n: b.n < 0n ? -a.n * b.d : a.n * b.d, d: b.n < 0n ? -a.d * b.n : a.d * b.n });
+
+/** A terminating fraction becomes its exact decimal (58.1, not 58.099999999999994);
+ * a repeating one (100 / 3) becomes the correctly rounded double, never a shortened value. */
+export function exactToNumber({ n, d }: Exact): number {
+  if (!d) return NaN;
+  let twos = 0, fives = 0, rest = d / gcd(n < 0n ? -n : n, d);
+  while (rest % 2n === 0n) { rest /= 2n; twos++; }
+  while (rest % 5n === 0n) { rest /= 5n; fives++; }
+  // 60 fractional digits exceed double precision for any millimetre measurement.
+  const places = rest === 1n ? Math.max(twos, fives) : 60;
+  const scaled = n * 10n ** BigInt(places) / d;
+  const digits = (scaled < 0n ? -scaled : scaled).toString().padStart(places + 1, '0');
+  return Number(`${scaled < 0n ? '-' : ''}${places ? `${digits.slice(0, -places)}.${digits.slice(-places)}` : digits}`);
+}
+
+function gcd(a: bigint, b: bigint): bigint {
+  while (b) [a, b] = [b, a % b];
+  return a || 1n;
+}
+
 export function snapSliderValue(value: number, min: number, max: number, step: number): number {
   return Math.min(max, Math.max(min, addSteps(min, step, Math.round((value - min) / step))));
 }

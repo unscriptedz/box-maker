@@ -1,6 +1,6 @@
 import type { EditableSurface } from '../../components/viewport-editing';
 import { sumDecimal } from '../../components/ui/precision';
-import { addDivider, dividerBounds, dividerInsertion, editSideHeight, formatMm, matchSideHeights, moveDivider, removeDivider, resizeTray, resolveGrid, sideHeight, trayResizeBounds, validateOrganiser } from './layout';
+import { addDivider, dividerBounds, dividerInsertion, editablePositions, editSideHeight, formatMm, matchSideHeights, moveDivider, removeDivider, resizeTray, resolveGrid, sideHeight, trayResizeBounds, validateOrganiser } from './layout';
 import { TRAY_SIDES, type OrganiserParameters } from './parameters';
 
 export function organiserSurfaces(p: OrganiserParameters): EditableSurface[] {
@@ -13,7 +13,7 @@ export function organiserSurfaces(p: OrganiserParameters): EditableSurface[] {
     const offset = column ? ox : oy;
     return {
       id: wall.id, label: `${column ? 'Column' : 'Row'} divider ${index + 1}`, axis,
-      position: sumDecimal(column ? wall.start.x : wall.start.y, offset),
+      position: sumDecimal(editablePositions(p, column ? 'column' : 'row')[index], offset),
       min: sumDecimal(limits.min, offset), max: sumDecimal(limits.max, offset), displayOffset: offset,
       anchor: [column ? ox + wall.start.x : 0, column ? 0 : oy + wall.start.y, p.floorThickness + wall.heightAboveFloor],
       actions: [
