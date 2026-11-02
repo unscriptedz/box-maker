@@ -3,9 +3,6 @@
 .generator-picker select { min-height: 40px; padding: 8px 30px 8px 12px; border: 1px solid var(--border); border-radius: var(--radius-small); color: var(--text); background: var(--surface); font: inherit; }
 .generator-picker select:focus-visible { outline: 3px solid var(--accent-light); outline-offset: 3px; }
 .history-actions { display: flex; gap: 6px; }
-.organiser-intro { padding: 12px 16px; background: var(--accent-wash); border-bottom: 1px solid var(--border-soft); }
-.organiser-intro p { margin: 8px 0 0; color: var(--text-secondary); font-size: 12px; line-height: 1.7; }
-.organiser-mode { display: flex; gap: 8px; align-items: center; color: var(--accent-light); font-size: 12px; font-weight: 600; }
 .organiser-divider-controls { margin-top: 20px; }
 .has-layout { display: grid; grid-template-columns: minmax(255px, .8fr) minmax(0, 1.6fr); }
 .has-layout .viewport { border-left: 0; height: 100%; min-height: var(--view-height); }
@@ -14,7 +11,6 @@
 .layout-heading > svg { color: var(--accent-light); }
 .layout-heading h2 { margin: 0; font-size: 13px; font-weight: 600; }
 .layout-heading div > span { display: block; margin-top: 5px; font-size: 11px; color: var(--text-secondary); }
-.layout-live { margin-left: auto; color: var(--ready); font-size: 9px; letter-spacing: 1px; }
 .organiser-plan { display: block; width: 100%; height: clamp(180px, 25vh, 280px); padding: 6px 14px; }
 .plan-shell { fill: #ddab89; }
 .plan-cell { fill: #233448; stroke: #9eb3c1; stroke-width: .15; }

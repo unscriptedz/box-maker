@@ -87,7 +87,7 @@ export function OrganiserLayout({ parameters: p, error, disabled, onChange, onEd
   };
 
   return <section className="organiser-layout" aria-label="Top-down compartment layout">
-    <div className="layout-heading"><Grid2X2 size={16} /><div><h2>Top-down layout</h2><span>{issue ? 'Check your measurements' : `${m.compartmentCount} ${m.compartmentCount === 1 ? 'space' : customSpacing ? 'spaces' : 'equal spaces'}`}</span></div><span className="layout-live">LIVE</span></div>
+    <div className="layout-heading"><Grid2X2 size={16} /><div><h2>Top-down layout</h2><span>{issue ? 'Check your measurements' : `${m.compartmentCount} ${m.compartmentCount === 1 ? 'space' : customSpacing ? 'spaces' : 'equal spaces'}`}</span></div></div>
     <div className="layout-edit-tools"><p>{dragging ? 'Release to place · Escape to cancel' : 'Drag a wall to resize the spaces. Click a space to measure it.'}</p><button type="button" disabled={disabled || dragging || !customSpacing} onClick={() => onChange(equaliseCompartments(p))}>Make spaces equal</button></div>
     {issue ? <div className="layout-invalid"><Grid2X2 size={30} aria-hidden="true" /><p>Adjust your measurements to see the current layout.</p></div> : <>
       <svg ref={svgRef} className="organiser-plan" viewBox={`${-pad} ${-pad} ${p.length + 2 * pad} ${p.width + 2 * pad}`} role="group" aria-labelledby={titleId} aria-describedby={descriptionId}>
@@ -137,7 +137,7 @@ export function OrganiserLayout({ parameters: p, error, disabled, onChange, onEd
         <div><dt>{p.sideHeights ? 'Lowest inside height' : 'Inside height'}</dt><dd>{formatMm(m.insideHeight)} <small>mm</small></dd></div>
         {m.wallCount > 0 && <><div><dt>Dividers above floor</dt><dd>{formatMm(m.dividerHeight)} <small>mm</small></dd></div><div><dt>Rim above dividers</dt><dd>{formatMm(Math.max(0, m.rimClearance))} <small>mm</small></dd></div></>}
       </dl>
-      <p className="layout-note">{m.wallCount ? 'Clear sizes measure the usable space between the wall faces.' : 'An open tray: no internal dividers.'} Measurements shown to 0.001 mm; entered values are kept.</p>
+      <p className="layout-note">{m.wallCount ? 'Clear sizes are the usable space between wall faces.' : 'An open tray: no internal dividers.'} Shown to 0.001 mm.</p>
     </>}
   </section>;
 }

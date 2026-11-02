@@ -10,9 +10,9 @@ import { actOnOrganiserSurface, organiserSurfaces, moveOrganiserSurface } from '
 
 function OrganiserHelp() {
   return <ol className="help-steps">
-    <li><span>01</span><div><strong>Size your tray and sides</strong><p>Enter outside measurements in millimetres. Select an outer side in 3D: ↔ resizes the length or width around the centre; ↕ changes that side's height. Height sets all four sides together. Make walls the same height restores shorter sides to the tallest rim. Matched dividers follow the lowest side; uncheck matching for a fixed lower height.</p></div></li>
-    <li><span>02</span><div><strong>Arrange your spaces</strong><p>Choose rows and columns, then drag a divider in either view. Select a divider to show + and − on the wall: add a parallel divider or remove the selected one while keeping other walls in place. An outer side's + adds a row or column to an open tray. Click a top-down space to see its measurements. Escape cancels a drag; Undo restores completed edits.</p></div></li>
-    <li><span>03</span><div><strong>Move, check and print</strong><p>Move view lets you pan with a drag; Rotate view returns to editing. Drag empty space or Alt-drag to rotate; scroll to zoom. Fit Model frames large height changes. Export STL for your slicer and design JSON for an editable backup. Choose the matching design type before importing a file.</p></div></li>
+    <li><span>01</span><div><strong>Size your tray</strong><p>Enter the outside length, width and height in millimetres. Click an outer side in 3D to drag ↕ for that side's height or ↔ to resize the tray.</p></div></li>
+    <li><span>02</span><div><strong>Arrange your spaces</strong><p>Choose rows and columns, then drag a divider in either view. Select a divider for + (add) and − (remove). Click a space in the top-down layout to measure it. Escape cancels a drag; Undo reverses an edit.</p></div></li>
+    <li><span>03</span><div><strong>Look around and export</strong><p>Drag empty space to rotate, scroll to zoom, or choose Move view to pan. Export STL for your slicer and design JSON as an editable backup. Choose the matching design type before importing a file.</p></div></li>
   </ol>;
 }
 

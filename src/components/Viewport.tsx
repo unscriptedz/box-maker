@@ -283,8 +283,9 @@ export function Viewport({ mesh, busy, error, gridVisible, resetToken, fitToken,
       {visibleError && <div className="viewport-message" role="alert"><AlertCircle size={26} /><strong>{error ? 'Let’s adjust your design' : '3D preview unavailable'}</strong><span>{visibleError}</span></div>}
       {!visibleError && busy && !mesh && <div className="viewport-message"><LoaderCircle className="spin" size={25} /><strong>{loadingTitle}</strong><span>Calculating printable geometry…</span></div>}
       {!visibleError && !busy && !mesh && <div className="viewport-message"><Box size={28} /><strong>Your design will appear here</strong></div>}
-      <div className="viewport-topline"><span className="view-label"><span /> PERSPECTIVE</span><span className={`live-label ${busy ? 'is-busy' : ''}`}><span /> {visibleError ? error ? 'Check your settings' : 'Preview unavailable' : busy ? 'Updating geometry' : 'Live preview'}</span></div>
-      {!visibleError && <div className="viewport-navigation" role="group" aria-label="3D view navigation"><button type="button" aria-pressed={navigationMode === 'rotate'} onClick={() => setNavigationMode('rotate')}>Rotate view</button><button type="button" aria-pressed={navigationMode === 'pan'} onClick={() => setNavigationMode('pan')}>Move view</button></div>}
+      {/* The error overlay and export panel report problems; only show transient progress here. */}
+      {!visibleError && busy && mesh && <div className="viewport-topline"><span className="live-label is-busy"><span /> Updating geometry</span></div>}
+      {!visibleError && interaction && <div className="viewport-navigation" role="group" aria-label="3D view navigation"><button type="button" aria-pressed={navigationMode === 'rotate'} onClick={() => setNavigationMode('rotate')}>Rotate view</button><button type="button" aria-pressed={navigationMode === 'pan'} onClick={() => setNavigationMode('pan')}>Move view</button></div>}
       {!visibleError && selected && <>
         <div className="viewport-wall-tools" role="group" aria-label={selected.kind === 'side' ? 'Selected 3D side' : 'Selected 3D divider'}>
           <strong>{selected.label}</strong>

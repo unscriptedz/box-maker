@@ -19,6 +19,40 @@ async function download(page: Page, name: string) {
   return readFile((await (await pending).path())!);
 }
 
+test('status is reported once: no decorative labels, no duplicate footnote, export panel stays authoritative', async ({ page }) => {
+  await open(page);
+  for (const text of ['PERSPECTIVE', 'Live preview', 'MODEL VIEW', 'On-device CAD', 'LESS CLUTTER. MORE POSSIBILITY.', 'DESIGN STUDIO', 'PARAMETRIC DESIGN', 'Geometry generated locally.']) {
+    await expect(page.getByText(text, { exact: true })).toHaveCount(0);
+  }
+  // Box left-drag already orbits and right-drag pans, so no Rotate/Move toggle.
+  await expect(page.getByRole('group', { name: '3D view navigation' })).toHaveCount(0);
+  const panel = page.getByRole('region', { name: 'Export' });
+  await expect(panel.getByText('Geometry ready')).toBeVisible();
+  await expect(panel.getByText('Review the STL in your slicer before printing.')).toBeVisible();
+  await expect(page.getByText('Your ideas stay on your device.')).toBeVisible();
+
+  await numberInput(page, 'Width').fill('5');
+  await expect(page.getByText('Enter 10–500 mm. Your unfinished value has been kept.')).toBeVisible();
+  await expect(panel.locator('#export-message')).toContainText('Width');
+  await expect(page.getByRole('alert')).toContainText('Width');
+  await expect(page.getByText('Unsaved changes', { exact: true })).toBeVisible();
+  await expect(page.getByRole('complementary', { name: 'Box settings' }).getByText(/Enter valid values for/)).toHaveCount(0);
+  await expect(stlButton(page)).toBeDisabled();
+  await numberInput(page, 'Width').fill('120');
+  await expect(stlButton(page)).toBeEnabled();
+  await expect(page.getByText('Saved on this device', { exact: true })).toBeVisible();
+
+  await page.getByRole('combobox', { name: 'Design type' }).selectOption('storage-organiser');
+  await expect(stlButton(page)).toBeEnabled();
+  // Organiser left-drag edits walls, so the camera toggle is still offered there.
+  await expect(page.getByRole('group', { name: '3D view navigation' })).toBeVisible();
+  for (const text of ['STORAGE ORGANISER', 'LIVE', 'One connected tray, generated locally.']) {
+    await expect(page.getByText(text, { exact: true })).toHaveCount(0);
+  }
+  await expect(page.getByRole('button', { name: 'Make walls the same height', exact: true })).toHaveCount(0);
+  await expect(page.getByText('Select a side in the 3D view', { exact: false })).toBeVisible();
+});
+
 test('reset cancellation keeps unfinished inputs, validation, focus and the saved library', async ({ page }) => {
   await open(page);
   await numberInput(page, 'Width').fill('123.456789');

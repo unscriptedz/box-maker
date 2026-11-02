@@ -77,7 +77,9 @@ test('Escape cancels dragging, preserves redo, and active gestures block exports
   const before = await bytes(page, 'Export design JSON');
   const { x, y } = await beginDrag(page, 'Row divider 1');
   await page.mouse.move(x, y - 20, { steps: 8 });
-  await expect(page.locator('.live-label')).toContainText('Live preview');
+  // The model stays visible with no error while a drag is in progress.
+  await expect(page.locator('.viewport-message[role="alert"]')).toHaveCount(0);
+  await expect(page.locator('.three-host canvas')).toBeVisible();
   await expect(stl(page)).toBeDisabled();
   await expect(page.locator('#export-message')).toContainText('Release the divider');
   await page.keyboard.press('Escape');

@@ -250,7 +250,8 @@ test('make walls the same height copies the selected outer side in one undoable 
   await open(page);
   const original = await download(page);
   const settingsButton = page.getByRole('complementary', { name: 'Organiser settings' }).getByRole('button', { name: 'Make walls the same height', exact: true });
-  await expect(settingsButton).toBeDisabled();
+  // Not offered until an outer side is selected, rather than shown disabled.
+  await expect(settingsButton).toBeHidden();
   const front = await project(page, new Vector3(0, -60, 20));
   await page.mouse.click(front.x, front.y);
   await page.getByRole('button', { name: 'Lower selected side', exact: true }).click({ modifiers: ['Shift'] });

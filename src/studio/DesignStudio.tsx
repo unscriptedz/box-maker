@@ -10,7 +10,6 @@ import type { EditorReset, StudioModule } from './types';
 import { ExportPanel } from './ExportPanel';
 import { getExportReadiness, type FileOperation } from './export-state';
 import { Button } from '../components/ui/Button';
-import { StatusBadge } from '../components/ui/StatusBadge';
 import { canUndo, createHistory, historyReducer } from './history';
 import type { ViewportInteraction } from '../components/viewport-editing';
 
@@ -335,9 +334,8 @@ function StudioSession<P extends object>({ module, navigation, initialDraft }: {
       <header className="app-header">
         <a className="brand" href="#" aria-label="Formbox home" onClick={(event) => event.preventDefault()}><span className="brand-mark"><Box size={24} strokeWidth={1.7} /></span><span>formbox<span className="brand-period">.</span></span></a>
         <div className="document-heading">
-          <span className="panel-eyebrow">DESIGN STUDIO</span>
           <label className="design-name"><input aria-label="Design name" value={name} maxLength={80} onChange={(event) => setName(event.target.value)} onBlur={() => { if (!name.trim()) setName(module.untitledName); }} /><Pencil size={13} aria-hidden="true" /></label>
-          <span className="draft-state">{draftSaved ? <CheckCheck size={14} /> : <span className="draft-dot" />}{draftSaved ? 'Saved on this device' : draftFailed ? 'Draft not saved' : busy ? 'Updating design…' : effectiveError ? 'Changes need attention' : 'Saving changes…'}</span>
+          <span className="draft-state">{draftSaved ? <CheckCheck size={14} /> : <span className="draft-dot" />}{draftSaved ? 'Saved on this device' : draftFailed ? 'Draft not saved' : 'Unsaved changes'}</span>
         </div>
         <div className="document-actions" role="group" aria-label="Design actions">
           <Button onClick={save} disabled={!mesh || busy || Boolean(effectiveError) || resetDefaultsOpen || editingLayout}>{saved ? <Check size={16} /> : <Save size={16} />}{saved ? 'Saved' : 'Save design'}</Button>
@@ -346,7 +344,6 @@ function StudioSession<P extends object>({ module, navigation, initialDraft }: {
         </div>
         <nav className="header-nav" aria-label="Main navigation">
           <button className="nav-button" onClick={() => setLibraryOpen(true)}><FolderOpen size={16} />My designs{savedDesigns.length > 0 && <span className="count-badge">{savedDesigns.length}</span>}</button>
-          <StatusBadge className="offline-pill"><WifiOff size={13} aria-hidden="true" />On-device CAD</StatusBadge>
           <button className="icon-button help-button" aria-label="How to use Formbox" onClick={() => setHelpOpen(true)}><CircleHelp size={19} /></button>
         </nav>
       </header>
@@ -361,7 +358,7 @@ function StudioSession<P extends object>({ module, navigation, initialDraft }: {
           <Editor selectedSurfaceId={selectedId} parameters={parameters} onChange={setParameters} onEditStart={module.history ? () => dispatchHistory({ type: 'begin' }) : undefined} onEditEnd={module.history ? () => dispatchHistory({ type: 'end' }) : undefined} onValidity={updateValidity} invalidFields={invalidFields} reset={editorReset} error={effectiveError} busy={busy} hasMesh={Boolean(mesh)} onResetDefaults={() => setResetDefaultsOpen(true)} resetDisabled={fileOperationBusy || Boolean(pendingImport) || resetDefaultsOpen || editingLayout} />
 
           <section className="preview-panel" id="design-preview" tabIndex={-1} aria-label="Design preview">
-            <div className="preview-topbar"><div><span className="preview-title"><Box size={16} aria-hidden="true" />3D workspace</span><span className="preview-tag">MODEL VIEW</span></div><div className="preview-tools"><button className={gridVisible ? 'active' : ''} title="Toggle floor grid" aria-label="Toggle floor grid" aria-pressed={gridVisible} onClick={() => setGridVisible((value) => !value)}><Grid2X2 size={16} /></button><span /><button className="fit-model" title="Fit Model: frame the current object without changing the viewing angle" aria-label="Fit Model" disabled={!mesh || busy || Boolean(effectiveError)} onClick={() => setFitToken((value) => value + 1)}><Scan size={16} /><span className="fit-label-desktop">Fit Model</span><span className="fit-label-mobile">Fit</span></button><button title="Reset view" aria-label="Reset view" onClick={() => setResetToken((value) => value + 1)}><RotateCcw size={16} /></button><button title="Fullscreen preview" aria-label="Fullscreen preview" onClick={toggleFullscreen}><Maximize2 size={16} /></button></div></div>
+            <div className="preview-topbar"><div><span className="preview-title"><Box size={16} aria-hidden="true" />3D workspace</span></div><div className="preview-tools"><button className={gridVisible ? 'active' : ''} title="Toggle floor grid" aria-label="Toggle floor grid" aria-pressed={gridVisible} onClick={() => setGridVisible((value) => !value)}><Grid2X2 size={16} /></button><span /><button className="fit-model" title="Fit Model: frame the current object without changing the viewing angle" aria-label="Fit Model" disabled={!mesh || busy || Boolean(effectiveError)} onClick={() => setFitToken((value) => value + 1)}><Scan size={16} /><span className="fit-label-desktop">Fit Model</span><span className="fit-label-mobile">Fit</span></button><button title="Reset view" aria-label="Reset view" onClick={() => setResetToken((value) => value + 1)}><RotateCcw size={16} /></button><button title="Fullscreen preview" aria-label="Fullscreen preview" onClick={toggleFullscreen}><Maximize2 size={16} /></button></div></div>
             <div className={Layout ? 'preview-views has-layout' : 'preview-views'}>
               {Layout && <Layout parameters={parameters} error={fieldError} disabled={layoutBlocked || editSource.current === 'viewport'} onChange={setParameters} selectedId={selectedId} onSelect={setSelectedId}
                 onEditStart={() => { editSource.current = 'layout'; dispatchHistory({ type: 'begin' }); setEditingLayout(true); }}
@@ -372,7 +369,7 @@ function StudioSession<P extends object>({ module, navigation, initialDraft }: {
             <ExportPanel readiness={readiness} currentMesh={currentMesh} summary={module.exportSummary(parameters)} operation={operation} onExportStl={exportStl} onExportJson={exportDesignJson} />
           </section>
         </div>
-        <footer className="app-footer"><span>LESS CLUTTER. MORE POSSIBILITY.</span><span><WifiOff size={12} /> Your ideas stay on your device.</span><span>formbox <small>v{version}</small></span></footer>
+        <footer className="app-footer"><span><WifiOff size={12} /> Your ideas stay on your device.</span><span>formbox <small>v{version}</small></span></footer>
       </main>
 
       {toast && <div role="status" className={`toast ${toast.error ? 'toast-error' : ''}`}><span>{toast.error ? <CircleHelp size={17} /> : <Check size={17} />}{toast.text}</span><button aria-label="Dismiss notification" onClick={() => setToast(null)}><X size={15} /></button></div>}
