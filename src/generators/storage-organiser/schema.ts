@@ -1,25 +1,30 @@
 import { enumChoice, finiteNumber, plainRecord } from '../../designs/validation';
-import { TRAY_SIDES, type OrganiserParameters, type TraySide } from './parameters';
+import { TRAY_SIDES, type GridLayout, type OrganiserParameters, type TraySide } from './parameters';
 
 export function parseOrganiserParameters(value: unknown): OrganiserParameters {
   const hasSides = value && typeof value === 'object' && Object.hasOwn(value, 'sideHeights');
   const p = plainRecord(value, 'design.parameters', ['length', 'width', 'height', 'wallThickness', 'floorThickness', 'layout', ...(hasSides ? ['sideHeights'] : [])]);
-  const optional = ['heightMode', 'columnPositions', 'rowPositions'].filter((key) => p.layout && typeof p.layout === 'object' && Object.hasOwn(p.layout, key));
-  const layout = plainRecord(p.layout, 'design.parameters.layout', ['kind', 'rows', 'columns', 'dividerThickness', 'dividerHeight', ...optional]);
-  const rows = finiteNumber(layout.rows, 'Rows');
-  const columns = finiteNumber(layout.columns, 'Columns');
-  if (!Number.isInteger(rows) || !Number.isInteger(columns)) throw new Error('Rows and columns must be whole numbers.');
   return {
     length: finiteNumber(p.length, 'Length'), width: finiteNumber(p.width, 'Width'), height: finiteNumber(p.height, 'Height'),
     wallThickness: finiteNumber(p.wallThickness, 'Wall thickness'), floorThickness: finiteNumber(p.floorThickness, 'Floor thickness'),
     ...(hasSides ? { sideHeights: parseSideHeights(p.sideHeights) } : {}),
-    layout: {
-      kind: enumChoice(layout.kind, 'Layout', ['grid']), rows, columns,
-      dividerThickness: finiteNumber(layout.dividerThickness, 'Divider thickness'), dividerHeight: finiteNumber(layout.dividerHeight, 'Divider height'),
-      ...(Object.hasOwn(layout, 'heightMode') ? { heightMode: enumChoice(layout.heightMode, 'Divider height mode', ['tray', 'custom']) } : {}),
-      ...(Object.hasOwn(layout, 'columnPositions') ? { columnPositions: parsePositions(layout.columnPositions, columns - 1) } : {}),
-      ...(Object.hasOwn(layout, 'rowPositions') ? { rowPositions: parsePositions(layout.rowPositions, rows - 1) } : {}),
-    },
+    layout: parseGridLayout(p.layout),
+  };
+}
+
+/** Strict grid layout parser shared by every tray-based design type. */
+export function parseGridLayout(value: unknown): GridLayout {
+  const optional = ['heightMode', 'columnPositions', 'rowPositions'].filter((key) => value && typeof value === 'object' && Object.hasOwn(value, key));
+  const layout = plainRecord(value, 'design.parameters.layout', ['kind', 'rows', 'columns', 'dividerThickness', 'dividerHeight', ...optional]);
+  const rows = finiteNumber(layout.rows, 'Rows');
+  const columns = finiteNumber(layout.columns, 'Columns');
+  if (!Number.isInteger(rows) || !Number.isInteger(columns)) throw new Error('Rows and columns must be whole numbers.');
+  return {
+    kind: enumChoice(layout.kind, 'Layout', ['grid']), rows, columns,
+    dividerThickness: finiteNumber(layout.dividerThickness, 'Divider thickness'), dividerHeight: finiteNumber(layout.dividerHeight, 'Divider height'),
+    ...(Object.hasOwn(layout, 'heightMode') ? { heightMode: enumChoice(layout.heightMode, 'Divider height mode', ['tray', 'custom']) } : {}),
+    ...(Object.hasOwn(layout, 'columnPositions') ? { columnPositions: parsePositions(layout.columnPositions, columns - 1) } : {}),
+    ...(Object.hasOwn(layout, 'rowPositions') ? { rowPositions: parsePositions(layout.rowPositions, rows - 1) } : {}),
   };
 }
 
