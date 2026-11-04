@@ -6,6 +6,8 @@ import { FONT_IDS, FONT_LABELS, isFontId } from '../../fonts';
 import type { GeneratorEditorProps } from '../../studio/types';
 import { formatMm, gridMeasurements, MAX_GRID_COUNT } from '../storage-organiser/layout';
 import type { NameOrganiserParameters } from './parameters';
+import { InfoTip } from '../../components/ui/InfoTip';
+import { NAME_HELP } from './help';
 import { editNameOrganiserNumber, NAME_MAX_LENGTH, NAME_RANGES, nameMetrics, nameOrganiserWarnings, toTray, trayLength, withRescaledLayout, type NameNumericKey } from './layout';
 
 export const PRINT_INSTRUCTIONS = 'Print the tray upright and the letters face down, each in its own colour. Glue the letters into their pockets.';
@@ -21,7 +23,7 @@ export function NameOrganiserEditor(props: GeneratorEditorProps<NameOrganiserPar
     const [min, max] = key in NAME_RANGES ? NAME_RANGES[key as keyof typeof NAME_RANGES].slice(1) as [number, number]
       : key === 'rows' || key === 'columns' ? [1, MAX_GRID_COUNT] : key === 'dividerThickness' ? [0.6, 100] : [0.6, 500];
     const value = key === 'rows' || key === 'columns' || key === 'dividerThickness' || key === 'dividerHeight' ? p.layout[key] : key === 'trayLength' ? p.trayLength ?? trayLength(p) : p[key];
-    return <PrecisionControl label={label} value={value} min={min} max={max} step={integer ? 1 : 0.1} integer={integer} unit={integer ? key : 'mm'}
+    return <PrecisionControl label={label} value={value} min={min} max={max} step={integer ? 1 : 0.1} integer={integer} unit={integer ? key : 'mm'} info={NAME_HELP[key]}
       onEditStart={onEditStart} onEditEnd={onEditEnd}
       onChange={(number) => onChange(editNameOrganiserNumber(p, key, number))}
       onValidity={(invalid) => onValidity(key, invalid)} />;
@@ -38,15 +40,18 @@ export function NameOrganiserEditor(props: GeneratorEditorProps<NameOrganiserPar
     <div className="inspector-heading"><div><Settings2 size={17} /><div><h1>Model settings</h1></div></div><Button variant="ghost" className="inspector-reset" disabled={resetDisabled} onClick={onResetDefaults}><RotateCcw size={14} />Reset to Defaults</Button></div>
     <div className="inspector-scroll" key={reset.revision}>
       <ControlSection title="Name" icon={Type} issues={issues('letterHeight', 'letterDepth', 'letterSpacing')}>
-        <label className="text-field"><span className="field-label">Name</span><input aria-label="Name" maxLength={NAME_MAX_LENGTH} placeholder="e.g. CHLOE" value={p.name} onChange={(event) => change({ ...p, name: event.target.value.toUpperCase() })} /><span className="text-counter">{p.name.length}/{NAME_MAX_LENGTH}</span></label>
-        <label className="text-field"><span className="field-label">Font</span><select aria-label="Font" className="font-select" value={p.font} onChange={(event) => { if (isFontId(event.target.value)) change({ ...p, font: event.target.value }); }}>{FONT_IDS.map((id) => <option key={id} value={id}>{FONT_LABELS[id]}</option>)}</select></label>
+        <label className="text-field"><span className="field-label"><InfoTip id="name-organiser-name-info" text={NAME_HELP.name} placement="below">Name</InfoTip></span><input aria-label="Name" aria-describedby="name-organiser-name-info" maxLength={NAME_MAX_LENGTH} placeholder="e.g. CHLOE" value={p.name} onChange={(event) => change({ ...p, name: event.target.value.toUpperCase() })} /><span className="text-counter">{p.name.length}/{NAME_MAX_LENGTH}</span></label>
+        <label className="text-field has-info"><span className="field-label"><InfoTip id="name-organiser-font-info" text={NAME_HELP.font}>Font</InfoTip></span><select aria-label="Font" aria-describedby="name-organiser-font-info" className="font-select" value={p.font} onChange={(event) => { if (isFontId(event.target.value)) change({ ...p, font: event.target.value }); }}>{FONT_IDS.map((id) => <option key={id} value={id}>{FONT_LABELS[id]}</option>)}</select></label>
         <div className="precision-stack">{field('letterHeight', 'Letter height')}{field('letterDepth', 'Letter depth')}{field('letterSpacing', 'Letter spacing')}{field('letterLift', 'Letter lift')}</div>
         <p className="field-hint" data-testid="name-width">{metrics ? `Name width × height: ${formatMm(metrics.width)} × ${formatMm(metrics.height)} mm` : 'Type a name to see its size.'}</p>
       </ControlSection>
       <ControlSection title="Tray" icon={Ruler} issues={issues('trayLength', 'endMargin', 'trayDepth', 'trayHeight')}>
-        <div className="length-mode" role="radiogroup" aria-label="Tray length">
+        <div className="has-info">
+        <span className="field-label length-mode-label"><InfoTip id="name-organiser-length-info" text={NAME_HELP.lengthMode}>Tray length</InfoTip></span>
+        <div className="length-mode" role="radiogroup" aria-label="Tray length" aria-describedby="name-organiser-length-info">
           <label><input type="radio" name="length-mode" checked={p.lengthMode === 'fit'} onChange={() => setLengthMode('fit')} />Fit the name</label>
           <label><input type="radio" name="length-mode" checked={p.lengthMode === 'custom'} onChange={() => setLengthMode('custom')} />Custom</label>
+        </div>
         </div>
         <div className="precision-stack">{p.lengthMode === 'custom' ? field('trayLength', 'Tray length') : field('endMargin', 'End margin')}{field('trayDepth', 'Tray depth')}{field('trayHeight', 'Tray height')}</div>
         <p className="field-hint" data-testid="overall-size">{metrics ? `Overall ${formatMm(metrics.length)} × ${formatMm(metrics.overallDepth)} × ${formatMm(metrics.overallHeight)} mm (length × depth × height).` : 'The tray follows the name once it has letters.'}</p>

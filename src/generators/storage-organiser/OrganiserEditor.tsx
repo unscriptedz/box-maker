@@ -4,6 +4,7 @@ import { PrecisionControl } from '../../components/ui/PrecisionControl';
 import { Button } from '../../components/ui/Button';
 import type { GeneratorEditorProps } from '../../studio/types';
 import { TRAY_SIDES, type OrganiserParameters } from './parameters';
+import { ORGANISER_HELP } from './help';
 import { editOrganiserNumber, formatMm, gridMeasurements, matchSideHeights, MAX_GRID_COUNT, sideHeight } from './layout';
 
 export function OrganiserEditor(props: GeneratorEditorProps<OrganiserParameters>) {
@@ -15,7 +16,7 @@ export function OrganiserEditor(props: GeneratorEditorProps<OrganiserParameters>
   const field = (key: 'length' | 'width' | 'height' | 'wallThickness' | 'floorThickness' | 'rows' | 'columns' | 'dividerThickness' | 'dividerHeight', label: string, min: number, max: number, integer = false) => {
     const inLayout = key === 'rows' || key === 'columns' || key === 'dividerThickness' || key === 'dividerHeight';
     const value = inLayout ? p.layout[key] : p[key];
-    return <PrecisionControl label={label} value={value} min={min} max={max} step={integer ? 1 : 0.1} integer={integer} unit={integer ? (key === 'rows' ? 'rows' : 'columns') : 'mm'} onEditStart={onEditStart} onEditEnd={onEditEnd}
+    return <PrecisionControl label={label} value={value} min={min} max={max} step={integer ? 1 : 0.1} integer={integer} unit={integer ? (key === 'rows' ? 'rows' : 'columns') : 'mm'} info={ORGANISER_HELP[key]} onEditStart={onEditStart} onEditEnd={onEditEnd}
       onChange={(number) => onChange(editOrganiserNumber(p, key, number))}
       onValidity={(invalid) => onValidity(key, invalid)} />;
   };

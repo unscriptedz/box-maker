@@ -2,6 +2,7 @@ import { useEffect, useId, useRef, useState, type CSSProperties } from 'react';
 import { Minus, Plus } from 'lucide-react';
 import { nudgeNumber, parseNumericDraft, snapSliderValue } from './precision';
 import './PrecisionControl.css';
+import { InfoTip } from './InfoTip';
 
 interface PrecisionControlProps {
   label: string;
@@ -15,6 +16,8 @@ interface PrecisionControlProps {
   onValidity: (invalid: boolean) => void;
   onEditStart?: () => void;
   onEditEnd?: () => void;
+  /** Plain-language explanation shown when the label is hovered or the field has focus. */
+  info?: string;
 }
 
 function NudgeButton({ direction, label, unit, step, disabled, onNudge, onEditStart, onEditEnd }: { direction: -1 | 1; label: string; unit: string; step: number; disabled: boolean; onNudge: (count: number) => void; onEditStart?: () => void; onEditEnd?: () => void }) {
@@ -46,7 +49,7 @@ function NudgeButton({ direction, label, unit, step, disabled, onNudge, onEditSt
     onClick={(event) => { if (event.detail === 0) { onEditStart?.(); latest.current(direction * (event.shiftKey ? 10 : 1)); onEditEnd?.(); } }}><Icon size={14} aria-hidden="true" /></button>;
 }
 
-export function PrecisionControl({ label, value, min, max, step, integer = false, unit = 'mm', onChange, onValidity, onEditStart, onEditEnd }: PrecisionControlProps) {
+export function PrecisionControl({ label, value, min, max, step, integer = false, unit = 'mm', onChange, onValidity, onEditStart, onEditEnd, info }: PrecisionControlProps) {
   const id = useId();
   const [text, setText] = useState(String(value));
   const published = useRef(value);
@@ -72,11 +75,11 @@ export function PrecisionControl({ label, value, min, max, step, integer = false
   const rangeValue = Math.min(max, Math.max(min, value));
   const progress = (rangeValue - min) / (max - min) * 100;
   const nudge = (count: number) => publish(nudgeNumber(parsed ?? value, step, count, min, max));
-  const describedBy = invalid ? `${id}-error` : `${id}-range`;
+  const describedBy = [info ? `${id}-info` : '', invalid ? `${id}-error` : `${id}-range`].filter(Boolean).join(' ');
   return (
-    <div className={`precision-control ${invalid ? 'invalid' : ''}`}>
+    <div className={`precision-control ${invalid ? 'invalid' : ''} ${info ? 'has-info' : ''}`}>
       <div className="precision-heading">
-        <label htmlFor={`${id}-input`} className="field-label">{label}</label>
+        <label htmlFor={`${id}-input`} className="field-label">{info ? <InfoTip id={`${id}-info`} text={info}>{label}</InfoTip> : label}</label>
         <div className="precision-value">
           <NudgeButton direction={-1} label={label} unit={unit} step={step} disabled={!invalid && rangeValue <= min} onNudge={nudge} onEditStart={onEditStart} onEditEnd={onEditEnd} />
           <div className="number-input-wrap"><input id={`${id}-input`} aria-label={label} aria-invalid={invalid} aria-describedby={describedBy} inputMode={integer ? 'numeric' : 'decimal'} value={text}
