@@ -1,3 +1,5 @@
+import type { GeometryMesh } from '../geometry/types';
+
 interface DampedControls {
   dampingFactor: number;
   update: () => boolean;
@@ -51,4 +53,24 @@ export function createViewportRendering({ controls, render, onBusy, requestFrame
       pending = null;
     },
   };
+}
+
+/** RGB (0–1) per part, cycled: tray/body first, then letters, then a third accent. */
+export const PART_PALETTE: readonly (readonly [number, number, number])[] = [[0.902, 0.722, 0.604], [0.882, 0.478, 0.573], [0.6, 0.72, 0.86]];
+
+/** One RGB triple per preview vertex, by the part whose triangles use it; null for single meshes. */
+export function partColours(mesh: GeometryMesh): Float32Array | null {
+  if (!mesh.parts) return null;
+  const colours = new Float32Array(mesh.positions.length);
+  let triangle = 0;
+  mesh.parts.forEach((part, index) => {
+    const [r, g, b] = PART_PALETTE[index % PART_PALETTE.length];
+    for (let end = triangle + part.previewTriangles; triangle < end; triangle++) {
+      for (let corner = 0; corner < 3; corner++) {
+        const vertex = mesh.indices[triangle * 3 + corner] * 3;
+        colours[vertex] = r; colours[vertex + 1] = g; colours[vertex + 2] = b;
+      }
+    }
+  });
+  return colours;
 }

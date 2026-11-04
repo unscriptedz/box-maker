@@ -1,7 +1,8 @@
 import { describe, expect, it, vi } from 'vitest';
 import { PerspectiveCamera, Vector3 } from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
-import { advanceCamera, createViewportRendering } from '../src/components/viewport-rendering';
+import { advanceCamera, createViewportRendering, PART_PALETTE, partColours } from '../src/components/viewport-rendering';
+import type { GeometryMesh } from '../src/geometry/types';
 
 class ControlSurface extends EventTarget {
   clientWidth = 868;
@@ -108,5 +109,22 @@ describe('viewport rendering lifecycle', () => {
     s.loop.dispose(); s.loop.invalidate(); s.step(); delayed(1000);
     expect(s.frames.size).toBe(0);
     expect(s.render).not.toHaveBeenCalled();
+  });
+});
+
+describe('partColours', () => {
+  const single: GeometryMesh = { positions: new Float32Array(9), indices: new Uint32Array([0, 1, 2]), volume: 1, surfaceArea: 1, triangleCount: 1, bounds: { min: [0, 0, 0], max: [1, 1, 1] } };
+  it('returns null for single meshes', () => {
+    expect(partColours(single)).toBeNull();
+  });
+  it('colours the vertices of each part from the palette in part order', () => {
+    const two: GeometryMesh = { ...single, positions: new Float32Array(18), indices: new Uint32Array([0, 1, 2, 3, 4, 5]), triangleCount: 2, parts: [
+      { id: 'a', label: 'A', filename: 'a', mesh: single, previewTriangles: 1 },
+      { id: 'b', label: 'B', filename: 'b', mesh: single, previewTriangles: 1 },
+    ] };
+    const colours = partColours(two)!;
+    expect(colours).toHaveLength(18);
+    expect(Array.from(colours.slice(0, 3))).toEqual(Array.from(new Float32Array(PART_PALETTE[0])));
+    expect(Array.from(colours.slice(9, 12))).toEqual(Array.from(new Float32Array(PART_PALETTE[1])));
   });
 });

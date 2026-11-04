@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import type { GeometryMesh } from '../geometry/types';
 import { boundsAreInFrame, calculateCameraFrame, DEFAULT_VIEW_DIRECTION, significantSizeChange } from './camera-framing';
-import { createViewportRendering } from './viewport-rendering';
+import { createViewportRendering, partColours } from './viewport-rendering';
 import { installViewportEditing, type ViewportInteraction } from './viewport-editing';
 import { nudgeNumber } from './ui/precision';
 
@@ -228,6 +228,15 @@ export function Viewport({ mesh, busy, error, gridVisible, resetToken, fitToken,
       const geometry = new THREE.BufferGeometry();
       geometry.setAttribute('position', new THREE.BufferAttribute(mesh.positions.slice(), 3));
       geometry.setIndex(new THREE.BufferAttribute(mesh.indices.slice(), 1));
+      // Multi-part designs tint each printable part; single meshes keep the plain material colour.
+      const colours = partColours(mesh);
+      if (colours) geometry.setAttribute('color', new THREE.BufferAttribute(colours, 3));
+      const material = state.model.material;
+      if (material.vertexColors !== Boolean(colours)) {
+        material.vertexColors = Boolean(colours);
+        material.color.set(colours ? 0xffffff : 0xe6b89a);
+        material.needsUpdate = true;
+      }
       geometry.computeVertexNormals();
       geometry.computeBoundingBox();
       state.model.geometry.dispose();
