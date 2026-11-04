@@ -1,104 +1,104 @@
 [
   {
     "file": "01-default-tray.stl",
-    "triangles": 3452,
+    "triangles": 2496,
     "sizeMm": [
-      254.7571258544922,
+      248.55714416503906,
       80,
-      60
+      50
     ],
-    "signedMaterialVolumeMm3": 182531.98947265287,
+    "signedMaterialVolumeMm3": 158044.03738210961,
     "pairedOrientedEdges": true,
     "components": 1,
     "bambuStudioStatus": "Not tested"
   },
   {
     "file": "01-default-letters.stl",
-    "triangles": 3336,
+    "triangles": 2096,
     "sizeMm": [
-      254.7571258544922,
-      60,
+      248.55714416503906,
+      45,
       20
     ],
-    "signedMaterialVolumeMm3": 154803.92135541327,
+    "signedMaterialVolumeMm3": 126279.65254512832,
     "pairedOrientedEdges": true,
     "components": 5,
     "bambuStudioStatus": "Not tested"
   },
   {
-    "file": "02-sniglet-lowercase-tray.stl",
-    "triangles": 15680,
+    "file": "02-sniglet-accented-tray.stl",
+    "triangles": 9964,
     "sizeMm": [
-      343.7413024902344,
+      148.13726806640625,
       80,
-      60
+      50
     ],
-    "signedMaterialVolumeMm3": 230429.18759015232,
+    "signedMaterialVolumeMm3": 108603.80263079278,
     "pairedOrientedEdges": true,
     "components": 1,
     "bambuStudioStatus": "Not tested"
   },
   {
-    "file": "02-sniglet-lowercase-letters.stl",
-    "triangles": 17516,
+    "file": "02-sniglet-accented-letters.stl",
+    "triangles": 11724,
     "sizeMm": [
-      343.7413024902344,
-      60,
+      148.13726806640625,
+      45,
       20
     ],
-    "signedMaterialVolumeMm3": 231888.9289264369,
+    "signedMaterialVolumeMm3": 68193.66571537673,
     "pairedOrientedEdges": true,
-    "components": 8,
+    "components": 6,
     "bambuStudioStatus": "Not tested"
   },
   {
     "file": "03-lilita-tall-letters-tray.stl",
-    "triangles": 2696,
+    "triangles": 1788,
     "sizeMm": [
-      238.11111450195312,
+      292.9393615722656,
       80,
       50
     ],
-    "signedMaterialVolumeMm3": 150491.7410194224,
+    "signedMaterialVolumeMm3": 177842.7389361721,
     "pairedOrientedEdges": true,
     "components": 1,
     "bambuStudioStatus": "Not tested"
   },
   {
     "file": "03-lilita-tall-letters-letters.stl",
-    "triangles": 3580,
+    "triangles": 2664,
     "sizeMm": [
-      238.11111450195312,
+      292.9393615722656,
       80,
       20
     ],
-    "signedMaterialVolumeMm3": 220266.7021895442,
+    "signedMaterialVolumeMm3": 309360.40032845706,
     "pairedOrientedEdges": true,
     "components": 4,
     "bambuStudioStatus": "Not tested"
   },
   {
     "file": "04-custom-length-arranged-tray.stl",
-    "triangles": 3580,
+    "triangles": 2636,
     "sizeMm": [
       300,
       80,
-      60
+      50
     ],
-    "signedMaterialVolumeMm3": 241924.5588414312,
+    "signedMaterialVolumeMm3": 212159.68875291664,
     "pairedOrientedEdges": true,
     "components": 1,
     "bambuStudioStatus": "Not tested"
   },
   {
     "file": "04-custom-length-arranged-letters.stl",
-    "triangles": 3336,
+    "triangles": 2096,
     "sizeMm": [
-      254.7571258544922,
-      60,
+      248.55714416503906,
+      45,
       20
     ],
-    "signedMaterialVolumeMm3": 154803.92135541327,
+    "signedMaterialVolumeMm3": 126279.65254512832,
     "pairedOrientedEdges": true,
     "components": 5,
     "bambuStudioStatus": "Not tested"
@@ -107,50 +107,50 @@
     "file": "05-no-pockets-tray.stl",
     "triangles": 60,
     "sizeMm": [
-      254.7571258544922,
+      248.55714416503906,
       80,
-      60
+      50
     ],
-    "signedMaterialVolumeMm3": 190448.64724731445,
+    "signedMaterialVolumeMm3": 164526.82925415054,
     "pairedOrientedEdges": true,
     "components": 1,
     "bambuStudioStatus": "Not tested"
   },
   {
     "file": "05-no-pockets-letters.stl",
-    "triangles": 3336,
+    "triangles": 2096,
     "sizeMm": [
-      254.7571258544922,
-      60,
+      248.55714416503906,
+      45,
       20
     ],
-    "signedMaterialVolumeMm3": 154803.92135541327,
+    "signedMaterialVolumeMm3": 126279.65254512832,
     "pairedOrientedEdges": true,
     "components": 5,
     "bambuStudioStatus": "Not tested"
   },
   {
     "file": "06-precision-tray.stl",
-    "triangles": 1846,
+    "triangles": 428,
     "sizeMm": [
-      163.19337463378906,
+      187.949951171875,
       83.456787109375,
       61.23456573486328
     ],
-    "signedMaterialVolumeMm3": 114643.62310121811,
+    "signedMaterialVolumeMm3": 125523.9321786303,
     "pairedOrientedEdges": true,
     "components": 1,
     "bambuStudioStatus": "Not tested"
   },
   {
     "file": "06-precision-letters.stl",
-    "triangles": 1832,
+    "triangles": 124,
     "sizeMm": [
-      163.19337463378906,
+      187.949951171875,
       55.12345504760742,
       17.654321670532227
     ],
-    "signedMaterialVolumeMm3": 80107.01799791983,
+    "signedMaterialVolumeMm3": 100552.4216217922,
     "pairedOrientedEdges": true,
     "components": 3,
     "bambuStudioStatus": "Not tested"

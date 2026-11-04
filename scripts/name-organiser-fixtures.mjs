@@ -17,11 +17,11 @@ try {
   const defaults = nameOrganiserGenerator.createDefaultParameters();
   const cases = [
     ['01-default', {}],
-    ['02-sniglet-lowercase', { font: 'sniglet', name: 'Melanie' }],
-    ['03-lilita-tall-letters', { font: 'lilita-one', name: 'Noah', letterHeight: 80, trayHeight: 50 }],
+    ['02-sniglet-accented', { font: 'sniglet', name: 'ÉLISE' }],
+    ['03-lilita-tall-letters', { font: 'lilita-one', name: 'NOAH', letterHeight: 80, trayHeight: 50 }],
     ['04-custom-length-arranged', { lengthMode: 'custom', trayLength: 300, layout: { rows: 2, columns: 3, columnPositions: [90, 200], rowPositions: [30] } }],
     ['05-no-pockets', { pocketDepth: 0 }],
-    ['06-precision', { name: 'Ava', letterHeight: 55.123456, letterDepth: 17.654321, letterSpacing: 1.234567, trayDepth: 83.456789, trayHeight: 61.234567, wallThickness: 2.345678, floorThickness: 2.456789, pocketDepth: 0.876543, pocketClearance: 0.123456 }],
+    ['06-precision', { name: 'AVA', letterHeight: 55.123456, letterLift: 1.234567, letterDepth: 17.654321, letterSpacing: 1.234567, trayDepth: 83.456789, trayHeight: 61.234567, wallThickness: 2.345678, floorThickness: 2.456789, pocketDepth: 0.876543, pocketClearance: 0.123456 }],
   ];
   await mkdir(destination, { recursive: true });
   const manifest = [];

@@ -29,13 +29,21 @@ type CrossSection = InstanceType<ManifoldModule['CrossSection']>;
 function skirtedPocket(module: ManifoldModule, pocket: CrossSection, length: number, height: number, own: Own): CrossSection {
   const far = length / 2 + height + 10;
   const rectangle = (x0: number, z0: number, x1: number, z1: number) => own(new module.CrossSection([[[x0, z0], [x1, z0], [x1, z1], [x0, z1]]], 'Positive'));
+  // A skirt edge within SKIRT_BAND of any other face is pushed past that face too,
+  // so no skirt edge can land on a face (for example a stem flush with a tray end
+  // that also crosses the rim, at the corner).
+  const skirtRectangle = (x0: number, z0: number, x1: number, z1: number) => rectangle(
+    x0 < -length / 2 + SKIRT_BAND ? Math.min(x0, -length / 2 - SKIRT_REACH) : x0,
+    z0 < SKIRT_BAND ? Math.min(z0, -SKIRT_REACH) : z0,
+    x1 > length / 2 - SKIRT_BAND ? Math.max(x1, length / 2 + SKIRT_REACH) : x1,
+    z1 > height - SKIRT_BAND ? Math.max(z1, height + SKIRT_REACH) : z1);
   const bands = [
     // Each band is a strip SKIRT_BAND either side of the face, so a skirt spans only
     // the strokes that actually cross the face, never the gaps between them.
-    { band: rectangle(-far, -SKIRT_BAND, far, SKIRT_BAND), skirt: (b: { min: number[]; max: number[] }) => rectangle(b.min[0], -SKIRT_REACH, b.max[0], SKIRT_BAND) },
-    { band: rectangle(-far, height - SKIRT_BAND, far, height + SKIRT_BAND), skirt: (b: { min: number[]; max: number[] }) => rectangle(b.min[0], height - SKIRT_BAND, b.max[0], height + SKIRT_REACH) },
-    { band: rectangle(-length / 2 - SKIRT_BAND, -far, -length / 2 + SKIRT_BAND, far), skirt: (b: { min: number[]; max: number[] }) => rectangle(-length / 2 - SKIRT_REACH, b.min[1], -length / 2 + SKIRT_BAND, b.max[1]) },
-    { band: rectangle(length / 2 - SKIRT_BAND, -far, length / 2 + SKIRT_BAND, far), skirt: (b: { min: number[]; max: number[] }) => rectangle(length / 2 - SKIRT_BAND, b.min[1], length / 2 + SKIRT_REACH, b.max[1]) },
+    { band: rectangle(-far, -SKIRT_BAND, far, SKIRT_BAND), skirt: (b: { min: number[]; max: number[] }) => skirtRectangle(b.min[0], -SKIRT_REACH, b.max[0], SKIRT_BAND) },
+    { band: rectangle(-far, height - SKIRT_BAND, far, height + SKIRT_BAND), skirt: (b: { min: number[]; max: number[] }) => skirtRectangle(b.min[0], height - SKIRT_BAND, b.max[0], height + SKIRT_REACH) },
+    { band: rectangle(-length / 2 - SKIRT_BAND, -far, -length / 2 + SKIRT_BAND, far), skirt: (b: { min: number[]; max: number[] }) => skirtRectangle(-length / 2 - SKIRT_REACH, b.min[1], -length / 2 + SKIRT_BAND, b.max[1]) },
+    { band: rectangle(length / 2 - SKIRT_BAND, -far, length / 2 + SKIRT_BAND, far), skirt: (b: { min: number[]; max: number[] }) => skirtRectangle(length / 2 - SKIRT_BAND, b.min[1], length / 2 + SKIRT_REACH, b.max[1]) },
   ];
   const skirts: CrossSection[] = [];
   for (const { band, skirt } of bands) {
@@ -58,7 +66,13 @@ export function buildNameOrganiserSolids(module: ManifoldModule, p: NameOrganise
   const trayParameters = toTray(p);
   let tray = trayWithWallsSolid(module, trayParameters, resolveGrid(trayParameters), own);
   const rendered = renderedName(p)!;
-  const letters2D = own(new module.CrossSection(rendered.polygons, 'Positive'));
+  // The font baseline is the desk. Trim round overshoot below it so every
+  // letter stands flat on its whole foot instead of rocking on a curve.
+  const outlines = own(new module.CrossSection(rendered.polygons, 'Positive'));
+  const span = rendered.width + rendered.height + 10;
+  const aboveDesk = own(new module.CrossSection([[[-span, 0], [span, 0], [span, span], [-span, span]]], 'Positive'));
+  // Lift the flat bottoms clear of the desk: only the tray's underside touches it.
+  const letters2D = own(own(outlines.intersect(aboveDesk)).translate([0, p.letterLift]));
   // The tray is centred on the origin, so its front face lies at -trayDepth / 2.
   const frontY = -p.trayDepth / 2;
   // Extruding along +Z then rotating +90° about X turns the 2D outline's Y into

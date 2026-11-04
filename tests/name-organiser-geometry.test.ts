@@ -27,11 +27,11 @@ describe('name organiser CAD', () => {
     expect(flat.volume).toBeCloseTo(letters.mesh.volume, 1);
     expect(letters.mesh.bounds.min[2]).toBeCloseTo(0, 5);
     expect(letters.mesh.bounds.max[2]).toBeCloseTo(20, 5);
-    expect(letters.mesh.bounds.max[1] - letters.mesh.bounds.min[1]).toBeCloseTo(60, 4);
+    expect(letters.mesh.bounds.max[1] - letters.mesh.bounds.min[1]).toBeCloseTo(45, 4);
     expect(letters.mesh.bounds.max[1] + letters.mesh.bounds.min[1]).toBeCloseTo(0, 4);
     const plain = generateGeometry(module, 'storage-organiser', toTray(DEFAULT_NAME_ORGANISER));
     expect(tray.mesh.volume).toBeLessThan(plain.volume);
-    expect(plain.volume - tray.mesh.volume).toBeLessThan(renderName('Chloe', 'archivo-black', 60, 2)!.width * 60 * 1 * 1.2);
+    expect(plain.volume - tray.mesh.volume).toBeLessThan(renderName('CHLOE', 'archivo-black', 45, 2)!.width * 45 * 1 * 1.2);
     expect(tray.mesh.bounds).toEqual(plain.bounds);
     expect(mesh.triangleCount).toBe(tray.previewTriangles + letters.previewTriangles);
     expect(mesh.bounds.min[1]).toBeCloseTo(-40 - 19, 5);
@@ -55,12 +55,12 @@ describe('name organiser CAD', () => {
   });
 
   it('island count follows the name and merged letters', () => {
-    expect(inspectStl(encodeBinaryStl(build({ name: 'io', font: 'sniglet' }).parts![1].mesh), { components: 3 }).components).toBe(3);
+    expect(inspectStl(encodeBinaryStl(build({ name: 'ÉO', font: 'sniglet' }).parts![1].mesh), { components: 3 }).components).toBe(3);
     expect(inspectStl(encodeBinaryStl(build({ name: 'HH', letterSpacing: -15 }).parts![1].mesh), { components: 1 }).components).toBe(1);
   });
 
-  it.each(FONT_IDS)('builds every font with lowercase, dots and descenders (%s)', (font) => {
-    const mesh = build({ font, name: 'Jiggly pj', letterHeight: 50, trayHeight: 50 });
+  it.each(FONT_IDS)('builds every font with accented capitals and J (%s)', (font) => {
+    const mesh = build({ font, name: 'ÉLISE JO', letterHeight: 50, trayHeight: 50 });
     expect(mesh.parts).toHaveLength(2);
     expect(inspectStl(encodeBinaryStl(mesh.parts![0].mesh)).volume).toBeGreaterThan(0);
   });
@@ -68,8 +68,8 @@ describe('name organiser CAD', () => {
   // Regression: pockets grazing the tray's underside, rim or fitted ends left
   // slivers that collapsed at Float32 STL precision.
   it.each(FONT_IDS)('builds closed trays when letters touch the tray faces (%s)', (font) => {
-    for (const name of ['Jiggly pj', 'Chloe', 'Melanie', 'Noah', 'Olivia', 'Wyatt'])
-      for (const [letterHeight, trayHeight] of [[40, 40], [60, 60], [83.7, 83.7], [60, 67]])
+    for (const name of ['JODI', 'CHLOE', 'MIA', 'NOAH', 'ZOË', 'WYATT'])
+      for (const [letterHeight, trayHeight] of [[40, 40], [60, 60], [75, 75], [60, 67]])
         for (const pocketClearance of [0, 0.15])
           for (const endMargin of [0, 1]) {
             const label = `${name} ${letterHeight}/${trayHeight} clearance ${pocketClearance} margin ${endMargin}`;
@@ -83,29 +83,50 @@ describe('name organiser CAD', () => {
   // Regression: a skirt spanned the whole piece above the rim, notching the
   // rim across the gap between the stems of an arch.
   it('keeps the rim intact between letter strokes that cross it', () => {
-    const p = { ...DEFAULT_NAME_ORGANISER, name: 'n', letterHeight: 60, trayHeight: 20 };
-    const rendered = renderName('n', 'archivo-black', 60, 2)!;
+    // The legs of an A cross the rim and join above it at the apex.
+    const p = { ...DEFAULT_NAME_ORGANISER, name: 'A', letterHeight: 60, trayHeight: 40 };
+    const rendered = renderName('A', 'archivo-black', 60, 2)!;
+    const rim = p.trayHeight - 0.25 - p.letterLift;
     const inside = (x: number, y: number) => rendered.polygons.reduce((count, polygon) => count + polygon.filter((a, i) => {
       const b = polygon[(i + 1) % polygon.length];
       return (a[1] > y) !== (b[1] > y) && x < a[0] + (b[0] - a[0]) * (y - a[1]) / (b[1] - a[1]);
     }).length, 0) % 2 === 1;
     const xs = Array.from({ length: 400 }, (_, i) => -rendered.width / 2 + rendered.width * (i + 0.5) / 400);
-    const gap = xs.filter((x) => !inside(x, 19.75) && xs.some((left) => left < x - 2 && inside(left, 19.75)) && xs.some((right) => right > x + 2 && inside(right, 19.75)));
+    const gap = xs.filter((x) => !inside(x, rim) && xs.some((left) => left < x - 2 && inside(left, rim)) && xs.some((right) => right > x + 2 && inside(right, rim)));
     expect(gap.length).toBeGreaterThan(10);
     const middle = gap[Math.floor(gap.length / 2)];
     const allocated: { delete(): void }[] = [];
     const own = <T extends { delete(): void }>(value: T): T => { allocated.push(value); return value; };
     try {
       const { tray } = buildNameOrganiserSolids(module, p, own);
-      const probe = own(own(module.Manifold.cube([0.2, 0.2, 0.2], true)).translate([middle, -40 + 0.5, 19.75]));
+      const probe = own(own(module.Manifold.cube([0.2, 0.2, 0.2], true)).translate([middle, -40 + 0.5, p.trayHeight - 0.25]));
       expect(own(tray.intersect(probe)).volume()).toBeCloseTo(0.008, 6);
     } finally { for (const value of allocated.reverse()) value.delete(); }
   });
 
+  // Regression: letters reached the desk, and round ones dipped below the box.
+  // Only the box's flat bottom may touch the desk; letters stand flat, lifted.
+  it.each(FONT_IDS)('lifts every letter flat above the desk so only the tray touches it (%s)', (font) => {
+    for (const name of ['CHLOE', 'GUS', 'NOAH', 'ÉVA']) {
+      const allocated: { delete(): void }[] = [];
+      const own = <T extends { delete(): void }>(value: T): T => { allocated.push(value); return value; };
+      try {
+        const { tray, letters } = buildNameOrganiserSolids(module, { ...DEFAULT_NAME_ORGANISER, font, name }, own);
+        expect(tray.boundingBox().min[2]).toBe(0);
+        const bottoms = letters.decompose().map((piece) => { own(piece); return piece.boundingBox().min[2]; });
+        expect(Math.min(...bottoms), name).toBeCloseTo(DEFAULT_NAME_ORGANISER.letterLift, 9);
+        // Every piece shares one flat bottom except an accent, which sits in its pocket above its letter.
+        expect(bottoms.filter((bottom) => Math.abs(bottom - DEFAULT_NAME_ORGANISER.letterLift) > 1e-9).length, name).toBe((name.match(/É/g) ?? []).length);
+      } finally { for (const value of allocated.reverse()) value.delete(); }
+    }
+  });
+
   it('rejects floating marks and unsupported characters through the worker contract', () => {
-    expect(() => build({ name: 'i', trayHeight: 20 })).toThrow(/above the tray/);
+    expect(() => build({ name: 'É', trayHeight: 20 })).toThrow(/above the tray/);
     expect(() => build({ name: '★' })).toThrow(/does not contain/);
     expect(() => build({ name: '  ' })).toThrow(/at least one letter/);
+    expect(() => build({ name: 'Jiggly' })).toThrow(/capitals only/);
+    expect(() => build({ name: 'QUINN', font: 'lilita-one' })).toThrow(/hang below the others/);
     expect(() => build({ lengthMode: 'custom', trayLength: 60 })).toThrow(/beyond the tray ends/);
   });
 
@@ -114,6 +135,7 @@ describe('name organiser CAD', () => {
     expect(noPockets.parts![0].mesh.volume).toBeCloseTo(generateGeometry(module, 'storage-organiser', toTray({ ...DEFAULT_NAME_ORGANISER, pocketDepth: 0 })).volume, 6);
     expect(noPockets.bounds.min[1]).toBeCloseTo(-60, 5);
     expect(build({ lengthMode: 'custom', trayLength: 300 }).parts![0].mesh.bounds.max[0]).toBeCloseTo(150, 5);
-    expect(build({ lengthMode: 'custom', trayLength: trayLength(DEFAULT_NAME_ORGANISER) - 10 }).parts).toHaveLength(2);
+    // A tray shorter than the name would let letters overhang its ends.
+    expect(() => build({ lengthMode: 'custom', trayLength: trayLength(DEFAULT_NAME_ORGANISER) - 10 })).toThrow(/wider than the tray/);
   });
 });

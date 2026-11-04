@@ -38,9 +38,9 @@ export function NameOrganiserEditor(props: GeneratorEditorProps<NameOrganiserPar
     <div className="inspector-heading"><div><Settings2 size={17} /><div><h1>Model settings</h1></div></div><Button variant="ghost" className="inspector-reset" disabled={resetDisabled} onClick={onResetDefaults}><RotateCcw size={14} />Reset to Defaults</Button></div>
     <div className="inspector-scroll" key={reset.revision}>
       <ControlSection title="Name" icon={Type} issues={issues('letterHeight', 'letterDepth', 'letterSpacing')}>
-        <label className="text-field"><span className="field-label">Name</span><input aria-label="Name" maxLength={NAME_MAX_LENGTH} placeholder="e.g. Chloe" value={p.name} onChange={(event) => change({ ...p, name: event.target.value })} /><span className="text-counter">{p.name.length}/{NAME_MAX_LENGTH}</span></label>
+        <label className="text-field"><span className="field-label">Name</span><input aria-label="Name" maxLength={NAME_MAX_LENGTH} placeholder="e.g. CHLOE" value={p.name} onChange={(event) => change({ ...p, name: event.target.value.toUpperCase() })} /><span className="text-counter">{p.name.length}/{NAME_MAX_LENGTH}</span></label>
         <label className="text-field"><span className="field-label">Font</span><select aria-label="Font" className="font-select" value={p.font} onChange={(event) => { if (isFontId(event.target.value)) change({ ...p, font: event.target.value }); }}>{FONT_IDS.map((id) => <option key={id} value={id}>{FONT_LABELS[id]}</option>)}</select></label>
-        <div className="precision-stack">{field('letterHeight', 'Letter height')}{field('letterDepth', 'Letter depth')}{field('letterSpacing', 'Letter spacing')}</div>
+        <div className="precision-stack">{field('letterHeight', 'Letter height')}{field('letterDepth', 'Letter depth')}{field('letterSpacing', 'Letter spacing')}{field('letterLift', 'Letter lift')}</div>
         <p className="field-hint" data-testid="name-width">{metrics ? `Name width × height: ${formatMm(metrics.width)} × ${formatMm(metrics.height)} mm` : 'Type a name to see its size.'}</p>
       </ControlSection>
       <ControlSection title="Tray" icon={Ruler} issues={issues('trayLength', 'endMargin', 'trayDepth', 'trayHeight')}>

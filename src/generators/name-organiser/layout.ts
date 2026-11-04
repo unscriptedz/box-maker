@@ -42,7 +42,7 @@ export const NAME_MAX_LENGTH = 24;
 export const BUILD_PLATES: readonly { size: number; label: string }[] = [{ size: 180, label: 'A1 mini' }, { size: 256, label: 'P1, X1, A1' }];
 
 export const NAME_RANGES = {
-  letterHeight: ['Letter height', 10, 200], letterDepth: ['Letter depth', 2, 100], letterSpacing: ['Letter spacing', -20, 100],
+  letterHeight: ['Letter height', 10, 200], letterDepth: ['Letter depth', 2, 100], letterSpacing: ['Letter spacing', -20, 100], letterLift: ['Letter lift', 0, 20],
   trayDepth: ['Tray depth', 10, 500], trayHeight: ['Tray height', 5, 500], wallThickness: ['Wall thickness', 0.6, 100], floorThickness: ['Floor thickness', 0.6, 100],
   trayLength: ['Tray length', 10, 500], endMargin: ['End margin', 0, 100], pocketDepth: ['Pocket depth', 0, 10], pocketClearance: ['Pocket clearance', 0, 1],
 } as const satisfies Record<string, readonly [string, number, number]>;
@@ -95,7 +95,7 @@ export function nameMetrics(p: NameOrganiserParameters): NameMetrics | null {
   return {
     width: rendered.width, height: rendered.height, length: trayLength(p),
     overallDepth: p.trayDepth + p.letterDepth - p.pocketDepth,
-    overallHeight: Math.max(p.trayHeight, rendered.height),
+    overallHeight: Math.max(p.trayHeight, p.letterLift + rendered.height),
   };
 }
 
@@ -111,12 +111,18 @@ export function validateNameOrganiser(p: NameOrganiserParameters): string[] {
   if (p.pocketDepth > 0 && p.wallThickness < p.pocketDepth + MIN_WALL_BEHIND_POCKET - 1e-9) {
     errors.push(`Wall thickness must be at least ${formatMm(p.pocketDepth + MIN_WALL_BEHIND_POCKET)} mm so the ${formatMm(p.pocketDepth)} mm pockets leave ${formatMm(MIN_WALL_BEHIND_POCKET)} mm of wall.`);
   }
+  if (p.pocketDepth > 0 && p.letterLift < p.pocketClearance + MIN_WALL_BEHIND_POCKET - 1e-9) {
+    errors.push(`Letter lift must be at least ${formatMm(p.pocketClearance + MIN_WALL_BEHIND_POCKET)} mm so the tray keeps a solid ${formatMm(MIN_WALL_BEHIND_POCKET)} mm strip under the letter pockets.`);
+  }
   if (p.pocketDepth > 0 && p.letterDepth < p.pocketDepth + MIN_LETTER_PROUD - 1e-9) {
     errors.push(`Letter depth must be at least ${formatMm(p.pocketDepth + MIN_LETTER_PROUD)} mm so the letters stand ${formatMm(MIN_LETTER_PROUD)} mm proud of their ${formatMm(p.pocketDepth)} mm pockets.`);
   }
   if (typeof p.name !== 'string' || p.name.length > NAME_MAX_LENGTH || /[\r\n\t]/.test(p.name)) {
     errors.push(`The name must be a single line of at most ${NAME_MAX_LENGTH} characters.`);
   } else {
+    // Block letters stand flat on a shared line: capitals only (no descenders or dots).
+    const lowercase = [...new Set([...p.name].filter((character) => character !== character.toUpperCase()))];
+    if (lowercase.length) errors.push(`Block letters use capitals only: ${lowercase.join(' ')}.`);
     const unsupported = unsupportedNameCharacters(p.name, p.font);
     if (unsupported.length) errors.push(`The ${FONT_LABELS[p.font]} font does not contain: ${unsupported.join(' ')}.`);
   }
@@ -124,15 +130,20 @@ export function validateNameOrganiser(p: NameOrganiserParameters): string[] {
   const rendered = renderedName(p);
   if (!rendered) return ['Type a name with at least one letter.'];
   const length = trayLength(p);
+  // Letters stand flat on the desk: nothing may hang below the others.
+  if (rendered.descenders.length) errors.push(`These letters hang below the others and cannot stand flat: ${rendered.descenders.join(' ')}. Choose another font.`);
+  // Nothing may reach past the tray ends.
+  if (rendered.width > length + 1e-9) errors.push(`The name is wider than the tray. Use a tray length of at least ${formatMm(rendered.width)} mm, or Fit the name.`);
   // Each glyph shape needs real glue area on the tray face, not just an
   // overlapping bounding box. Clip its outline (holes subtract) to the face.
   let above = false, beyond = false;
   for (const shape of rendered.shapes) {
-    if (contactArea(shape, -length / 2, length / 2, 0, p.trayHeight) >= MIN_CONTACT_AREA) continue;
+    // Rendered letters stand on y = 0; on the tray they stand letterLift higher.
+    if (contactArea(shape, -length / 2, length / 2, -p.letterLift, p.trayHeight - p.letterLift) >= MIN_CONTACT_AREA) continue;
     // Name each limit that cuts it off: the rim (it would touch within the tray's
     // length) and/or the ends (it would touch below the rim). Both when neither alone.
     const rim = contactArea(shape, -length / 2, length / 2, -Infinity, Infinity) >= MIN_CONTACT_AREA;
-    const ends = contactArea(shape, -Infinity, Infinity, 0, p.trayHeight) >= MIN_CONTACT_AREA;
+    const ends = contactArea(shape, -Infinity, Infinity, -p.letterLift, p.trayHeight - p.letterLift) >= MIN_CONTACT_AREA;
     if (rim || !ends) above = true;
     if (ends || !rim) beyond = true;
   }

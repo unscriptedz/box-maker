@@ -34,33 +34,35 @@ test('the default name organiser exports a tray and face-down letters with live 
   await expect(lettersButton(page)).toBeEnabled();
   await expect(page.getByRole('button', { name: 'Export STL', exact: true })).toHaveCount(0);
   await expect(page.locator('.export-metrics')).toContainText('Printable parts2');
-  await expect(page.getByTestId('name-width')).toContainText('× 60 mm');
+  await expect(page.getByTestId('name-width')).toContainText('× 45 mm');
   await expect(page.getByText('Print the tray upright and the letters face down, each in its own colour. Glue the letters into their pockets.')).toBeVisible();
   const tray = await download(page, 'Export tray STL');
   expect(tray.name).toBe('Name caddy-tray.stl');
   const traySize = inspectStl(tray.bytes).size;
   expect(traySize[1]).toBeCloseTo(80, 3);
-  expect(traySize[2]).toBeCloseTo(60, 3);
+  expect(traySize[2]).toBeCloseTo(50, 3);
   const letters = await download(page, 'Export letters STL');
   expect(letters.name).toBe('Name caddy-letters.stl');
   const flat = inspectStl(letters.bytes, { components: 5 });
   expect(flat.size[2]).toBeCloseTo(20, 3);
 });
 
-test('editing the name, font and spacing rebuilds the design, and a floating dot is reported', async ({ page }) => {
+test('editing the name, font and spacing rebuilds the design in capitals, and a floating accent is reported', async ({ page }) => {
   await open(page);
   const width = async () => page.getByTestId('name-width').textContent();
   const before = await width();
   await field(page, 'Name').fill('Noah');
+  await expect(field(page, 'Name')).toHaveValue('NOAH');
   await page.getByRole('combobox', { name: 'Font', exact: true }).selectOption('sniglet');
   await edit(page, 'Letter spacing', '10');
   await expect(trayButton(page)).toBeEnabled();
   await expect.poll(width).not.toBe(before);
-  await field(page, 'Name').fill('i');
+  await field(page, 'Name').fill('É');
   await edit(page, 'Tray height', '20');
   await expect(page.locator('#export-message')).toContainText('sits above the tray');
   await expect(trayButton(page)).toBeDisabled();
-  await field(page, 'Name').fill('Zo★');
+  await field(page, 'Name').fill('zo★');
+  await expect(field(page, 'Name')).toHaveValue('ZO★');
   await expect(page.locator('#export-message')).toContainText('does not contain: ★');
 });
 
@@ -86,10 +88,10 @@ test('save, reload, JSON export and import review from Storage Box', async ({ pa
   await expect(trayButton(page)).toBeEnabled();
   await page.getByRole('button', { name: /Save design/ }).click();
   const json = (await download(page, 'Export design JSON')).bytes.toString();
-  expect(JSON.parse(json)).toMatchObject({ format: 'formbox-name-organiser', version: 1, units: 'mm', design: { name: 'Ava caddy', parameters: { name: 'Ava' } } });
+  expect(JSON.parse(json)).toMatchObject({ format: 'formbox-name-organiser', version: 1, units: 'mm', design: { name: 'Ava caddy', parameters: { name: 'AVA' } } });
   await page.reload();
   await expect(page.getByRole('combobox', { name: 'Design type' })).toHaveValue('name-organiser');
-  await expect(field(page, 'Name')).toHaveValue('Ava');
+  await expect(field(page, 'Name')).toHaveValue('AVA');
   await page.getByRole('button', { name: /My designs/ }).click();
   await expect(page.getByRole('dialog')).toContainText('Name Organiser');
   await page.keyboard.press('Escape');
@@ -102,7 +104,7 @@ test('save, reload, JSON export and import review from Storage Box', async ({ pa
   await expect(review).toContainText('Formbox will switch to Name Organiser to open it.');
   await review.getByRole('button', { name: 'Import design', exact: true }).click();
   await expect(page.getByRole('combobox', { name: 'Design type' })).toHaveValue('name-organiser');
-  await expect(field(page, 'Name')).toHaveValue('Ava');
+  await expect(field(page, 'Name')).toHaveValue('AVA');
   // The open box design was kept as its own draft.
   await page.getByRole('combobox', { name: 'Design type' }).selectOption('storage-box');
   await expect(field(page, 'Width')).toHaveValue('150');

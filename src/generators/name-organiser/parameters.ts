@@ -4,7 +4,7 @@ import type { GridLayout } from '../storage-organiser/parameters';
 /** A compartment tray fronted by a name in 3D letters, printed as two parts.
  * X runs along the name, Y from the front (negative) to the back, Z up. */
 export interface NameOrganiserParameters {
-  /** 1–24 characters on one line, rendered with the chosen font. */
+  /** 1–24 capital characters on one line, rendered with the chosen font. */
   name: string;
   font: FontId;
   /** Height of the rendered name's bounding box in mm. */
@@ -13,6 +13,8 @@ export interface NameOrganiserParameters {
   letterDepth: number;
   /** Extra spacing added between characters in mm; negative values tighten. */
   letterSpacing: number;
+  /** Height of the letters' flat bottom above the desk in mm, so only the tray touches it. */
+  letterLift: number;
   /** Tray exterior front-to-back size in mm. */
   trayDepth: number;
   trayHeight: number;
@@ -32,11 +34,11 @@ export interface NameOrganiserParameters {
 }
 
 export const DEFAULT_NAME_ORGANISER: NameOrganiserParameters = {
-  name: 'Chloe', font: 'archivo-black',
-  letterHeight: 60, letterDepth: 20, letterSpacing: 2,
-  trayDepth: 80, trayHeight: 60, wallThickness: 3, floorThickness: 3,
+  name: 'CHLOE', font: 'archivo-black',
+  letterHeight: 45, letterDepth: 20, letterSpacing: 2, letterLift: 2,
+  trayDepth: 80, trayHeight: 50, wallThickness: 3, floorThickness: 3,
   lengthMode: 'fit', endMargin: 0, pocketDepth: 1, pocketClearance: 0.15,
-  layout: { kind: 'grid', rows: 1, columns: 3, dividerThickness: 2, dividerHeight: 57, heightMode: 'tray' },
+  layout: { kind: 'grid', rows: 1, columns: 3, dividerThickness: 2, dividerHeight: 47, heightMode: 'tray' },
 };
 
 export const nameOrganiserDescriptor = {
