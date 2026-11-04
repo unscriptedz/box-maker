@@ -14,6 +14,8 @@ The application implements two generators: `storage-box` and `storage-organiser`
 | `src/generators/storage-box/definition.ts` | Headless `storage-box` definition |
 | `src/generators/storage-box/persistence.ts` | Box storage namespace and JSON file codec |
 | `src/generators/storage-box/StorageBoxEditor.tsx`, `studio.tsx` | Box controls and React studio composition |
+| `src/generators/name-organiser/` | Name-fronted tray: parameters, strict schema, persistence, derived tray (`toTray`/`withLayout`), validation and build-plate warnings, two-part CAD with letter pockets, editor and studio adapter reusing the organiser layout and 3D divider editing |
+| `src/fonts/`, `src/geometry/name-text.ts` | Bundled OFL display fonts (typeface JSON, `npm run fonts:convert`) and per-character name rendering |
 | `src/generators/storage-organiser/` | Rectangular tray/grid parameters, resolved wall model, CAD, 2D layout, 3D editing adapter, controls and separate storage/file adapters |
 | `src/studio/workspace.ts` | Cross-type services: combined library listing, unsaved-work check, file-format detection and the App workspace contract |
 | `src/studio/history.ts` | Bounded, opt-in parameter history with grouped edits; geometry and camera state are excluded |
@@ -47,7 +49,7 @@ flowchart LR
 
 `GeometryGenerator` exposes an ID and `generate(module, parameters: unknown): GeometryMesh`. The headless definition combines that contract with `GeneratorDescriptor<P>`. `defineGenerator<P extends object>` accepts the generator's ID, default-parameter factory, schema parser and typed CAD builder. Its adapter parses unknown worker inputs before calling the builder. The box definition composes its pure descriptor with its strict parser and CAD builder.
 
-The worker request is `{ id, generator, parameters }`. Unsupported generator IDs are rejected before Manifold initialization; there is no fallback to another generator. The shared response remains either `{ id, mesh }` or `{ id, error }`. The mesh contains indexed Float32 positions, Uint32 indices, volume, surface area, triangle count and bounds. Coordinates are in millimetres with Z up.
+The worker request is `{ id, generator, parameters }`. Unsupported generator IDs are rejected before Manifold initialization; there is no fallback to another generator. The shared response remains either `{ id, mesh }` or `{ id, error }`. The mesh contains indexed Float32 positions, Uint32 indices, volume, surface area, triangle count and bounds. Coordinates are in millimetres with Z up. A multi-part design (Name Organiser) also sets `parts`: each part has an ID, a label, a filename suffix, its own export mesh in print orientation and the number of preview triangles it contributes. `composeParts()` builds the assembled preview from the parts; the worker transfers every part buffer, the viewport tints each part and the export panel shows one STL button per part. Meshes without `parts` are unchanged.
 
 Manifold solid construction belongs to the generator. `extractMesh()` preserves topological merges and validates representability at Float32 precision. Binary STL encoding and the viewport both consume that same mesh. The caller of `extractMesh()` retains responsibility for deleting its Manifold objects.
 
