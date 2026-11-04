@@ -2,7 +2,7 @@ import { FONT_LABELS } from '../../fonts';
 import { renderName, unsupportedNameCharacters, type RenderedName } from '../../geometry/name-text';
 import { editOrganiserNumber, formatMm, validateOrganiser } from '../storage-organiser/layout';
 import type { OrganiserParameters } from '../storage-organiser/parameters';
-import type { NameOrganiserParameters } from './parameters';
+import { BOTTOM_CHAMFER, type NameOrganiserParameters } from './parameters';
 import type { Point2 } from '../../geometry/types';
 
 export const MIN_WALL_BEHIND_POCKET = 0.6;
@@ -10,6 +10,8 @@ export const MIN_WALL_BEHIND_POCKET = 0.6;
 export const MIN_CONTACT_AREA = 1;
 /** Letters stand at least this far proud of their pockets (mm). */
 export const MIN_LETTER_PROUD = 1;
+/** A plaque needs at least this share of its area against the flat box front. */
+export const MIN_GLUE_SHARE = 0.25;
 
 /** Signed area of a polygon clipped to an axis-aligned rectangle (Sutherland–Hodgman). */
 function clippedArea(polygon: readonly Point2[], x0: number, x1: number, y0: number, y1: number): number {
@@ -62,6 +64,8 @@ export const NAME_RANGES = {
   letterHeight: ['Letter height', 10, 200], letterDepth: ['Letter depth', 2, 100], letterSpacing: ['Letter spacing', -20, 100], letterLift: ['Letter lift', 0, 20],
   trayDepth: ['Tray depth', 10, 500], trayHeight: ['Tray height', 5, 500], wallThickness: ['Wall thickness', 0.6, 100], floorThickness: ['Floor thickness', 0.6, 100],
   trayLength: ['Tray length', 10, 500], endMargin: ['End margin', 0, 100], pocketDepth: ['Pocket depth', 0, 10], pocketClearance: ['Pocket clearance', 0, 1],
+  plateBorder: ['Plate border', 2, 40], bumpSize: ['Bump size', 3, 40], plateThickness: ['Plate thickness', 1.2, 10], letterRelief: ['Letter relief', 0.4, 10],
+  plateEdgeRadius: ['Plate edge rounding', 0, 3], rimBumpSize: ['Rim bump size', 2, 20],
 } as const satisfies Record<string, readonly [string, number, number]>;
 
 export type NameNumericKey = keyof typeof NAME_RANGES | 'rows' | 'columns' | 'dividerThickness' | 'dividerHeight';
@@ -82,16 +86,44 @@ export function renderedName(p: NameOrganiserParameters): RenderedName | null {
   return rendered;
 }
 
-/** Exterior tray length: the custom value, or the name width plus both end margins. */
+/** The plaque's largest possible width: name width plus the border (and a full
+ * cloud bump) at each end. The real outline is never wider, so a fitted box
+ * always covers the plate. Exact for the rounded rectangle. */
+export function plateWidth(p: NameOrganiserParameters): number {
+  const rendered = renderedName(p);
+  if (!rendered) return NaN;
+  return rendered.width + 2 * (p.plateBorder + (p.plateOutline === 'cloud' ? p.bumpSize : 0));
+}
+
+/** The plaque's largest possible height: every letter (including any tail) plus
+ * the border above and below, and a cloud bump on top. */
+export function plateHeight(p: NameOrganiserParameters): number {
+  const rendered = renderedName(p);
+  if (!rendered) return NaN;
+  const lowest = Math.min(0, ...rendered.polygons.flat().map(([, y]) => y));
+  return rendered.height - lowest + 2 * p.plateBorder + (p.plateOutline === 'cloud' ? p.bumpSize : 0);
+}
+
+/** Exterior tray length: the custom value, or the name (block) or plate (plaque) width plus both end margins. */
 export function trayLength(p: NameOrganiserParameters): number {
   if (p.lengthMode === 'custom') return p.trayLength ?? NaN;
   const rendered = renderedName(p);
-  return rendered ? rendered.width + 2 * p.endMargin : 10;
+  if (!rendered) return 10;
+  return (p.frontStyle === 'plaque' ? plateWidth(p) : rendered.width) + 2 * p.endMargin;
+}
+
+/** Exterior tray height: a plaque box can match the plate's top. */
+export function trayHeight(p: NameOrganiserParameters): number {
+  if (p.frontStyle === 'plaque' && p.trayHeightMode === 'plate') {
+    const height = p.letterLift + plateHeight(p);
+    return Number.isFinite(height) ? height : p.trayHeight;
+  }
+  return p.trayHeight;
 }
 
 /** The organiser tray this design is built from; only its layout is editable through it. */
 export function toTray(p: NameOrganiserParameters): OrganiserParameters {
-  return { length: trayLength(p), width: p.trayDepth, height: p.trayHeight, wallThickness: p.wallThickness, floorThickness: p.floorThickness, layout: p.layout };
+  return { length: trayLength(p), width: p.trayDepth, height: trayHeight(p), wallThickness: p.wallThickness, floorThickness: p.floorThickness, layout: p.layout };
 }
 
 export function withLayout(p: NameOrganiserParameters, tray: OrganiserParameters): NameOrganiserParameters {
@@ -109,6 +141,11 @@ export interface NameMetrics {
 export function nameMetrics(p: NameOrganiserParameters): NameMetrics | null {
   const rendered = renderedName(p);
   if (!rendered) return null;
+  if (p.frontStyle === 'plaque') return {
+    width: rendered.width, height: rendered.height, length: trayLength(p),
+    overallDepth: p.trayDepth + p.plateThickness + p.letterRelief,
+    overallHeight: Math.max(trayHeight(p), p.letterLift + plateHeight(p)),
+  };
   return {
     width: rendered.width, height: rendered.height, length: trayLength(p),
     overallDepth: p.trayDepth + p.letterDepth - p.pocketDepth,
@@ -125,21 +162,22 @@ export function validateNameOrganiser(p: NameOrganiserParameters): string[] {
   }
   if (!['fit', 'custom'].includes(p.lengthMode)) errors.push('Choose a valid tray length mode.');
   if (errors.length) return errors;
-  if (p.pocketDepth > 0 && p.wallThickness < p.pocketDepth + MIN_WALL_BEHIND_POCKET - 1e-9) {
+  const block = p.frontStyle === 'block';
+  if (block && p.pocketDepth > 0 && p.wallThickness < p.pocketDepth + MIN_WALL_BEHIND_POCKET - 1e-9) {
     errors.push(`Wall thickness must be at least ${formatMm(p.pocketDepth + MIN_WALL_BEHIND_POCKET)} mm so the ${formatMm(p.pocketDepth)} mm pockets leave ${formatMm(MIN_WALL_BEHIND_POCKET)} mm of wall.`);
   }
-  if (p.pocketDepth > 0 && p.letterLift < p.pocketClearance + MIN_WALL_BEHIND_POCKET - 1e-9) {
+  if (block && p.pocketDepth > 0 && p.letterLift < p.pocketClearance + MIN_WALL_BEHIND_POCKET - 1e-9) {
     errors.push(`Letter lift must be at least ${formatMm(p.pocketClearance + MIN_WALL_BEHIND_POCKET)} mm so the tray keeps a solid ${formatMm(MIN_WALL_BEHIND_POCKET)} mm strip under the letter pockets.`);
   }
-  if (p.pocketDepth > 0 && p.letterDepth < p.pocketDepth + MIN_LETTER_PROUD - 1e-9) {
+  if (block && p.pocketDepth > 0 && p.letterDepth < p.pocketDepth + MIN_LETTER_PROUD - 1e-9) {
     errors.push(`Letter depth must be at least ${formatMm(p.pocketDepth + MIN_LETTER_PROUD)} mm so the letters stand ${formatMm(MIN_LETTER_PROUD)} mm proud of their ${formatMm(p.pocketDepth)} mm pockets.`);
   }
   if (typeof p.name !== 'string' || p.name.length > NAME_MAX_LENGTH || /[\r\n\t]/.test(p.name)) {
     errors.push(`The name must be a single line of at most ${NAME_MAX_LENGTH} characters.`);
   } else {
-    // Block letters stand flat on a shared line: capitals only (no descenders or dots).
+    // Names are capitals only: they stand on one flat line and suit both styles.
     const lowercase = [...new Set([...p.name].filter((character) => character !== character.toUpperCase()))];
-    if (lowercase.length) errors.push(`Block letters use capitals only: ${lowercase.join(' ')}.`);
+    if (lowercase.length) errors.push(`Names use capital letters only: ${lowercase.join(' ')}.`);
     const unsupported = unsupportedNameCharacters(p.name, p.font);
     if (unsupported.length) errors.push(`The ${FONT_LABELS[p.font]} font does not contain: ${unsupported.join(' ')}.`);
   }
@@ -147,6 +185,7 @@ export function validateNameOrganiser(p: NameOrganiserParameters): string[] {
   const rendered = renderedName(p);
   if (!rendered) return ['Type a name with at least one letter.'];
   const length = trayLength(p);
+  if (!block) return [...errors, ...validatePlaque(p, length), ...validateOrganiser(toTray(p))];
   // Block letters stand flat on the desk: nothing may hang below the others.
   // On a plaque the plate carries every letter, so a J or Q tail may hang lower.
   if (p.frontStyle === 'block' && rendered.descenders.length) errors.push(`These letters hang below the others and cannot stand flat: ${rendered.descenders.join(' ')}. Choose another font.`);
@@ -170,6 +209,23 @@ export function validateNameOrganiser(p: NameOrganiserParameters): string[] {
   if (above) errors.push('Part of the name sits above the tray with nothing behind it. Increase the tray height or reduce the letter height.');
   if (beyond) errors.push('Part of the name falls beyond the tray ends. Increase the tray length or reduce the letter size.');
   return [...errors, ...validateOrganiser(toTray(p))];
+}
+
+/** Plaque checks: a printable plate, a box it fits, and enough area to glue. */
+function validatePlaque(p: NameOrganiserParameters, length: number): string[] {
+  const errors: string[] = [];
+  if (p.plateBorder < p.plateEdgeRadius + 1 - 1e-9) errors.push(`Plate border must be at least ${formatMm(p.plateEdgeRadius + 1)} mm so the rounded edge leaves 1 mm around the letters.`);
+  const solid = p.plateEdgeRadius + BOTTOM_CHAMFER + MIN_WALL_BEHIND_POCKET;
+  if (p.plateThickness < solid - 1e-9) errors.push(`Plate thickness must be at least ${formatMm(solid)} mm so the chamfer and rounded edge leave a solid plate.`);
+  const rounded = p.boxShape === 'rounded';
+  if (rounded && length < p.trayDepth - 1e-9) errors.push('A rounded box must be at least as long as it is deep. Lengthen the box or reduce its depth.');
+  const width = plateWidth(p), height = plateHeight(p);
+  if (width > length + 1e-9) errors.push(`The plate is wider than the box. Use a box length of at least ${formatMm(width)} mm, or Fit the plate.`);
+  // The plate is glued to the flat part of the box front.
+  const face = Math.max(0, length / 2 - (rounded ? p.trayDepth / 2 : 0));
+  const contact = 2 * Math.min(width / 2, face) * Math.max(0, Math.min(p.letterLift + height, trayHeight(p)) - p.letterLift);
+  if (contact < MIN_GLUE_SHARE * width * height) errors.push('The plate has nothing to glue to. Make the box taller or longer.');
+  return errors;
 }
 
 /** Non-blocking notes: the largest build plate the overall length exceeds. */

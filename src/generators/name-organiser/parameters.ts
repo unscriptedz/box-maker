@@ -84,3 +84,6 @@ export const nameOrganiserDescriptor = {
   id: 'name-organiser',
   createDefaultParameters: (): NameOrganiserParameters => ({ ...DEFAULT_NAME_ORGANISER, layout: { ...DEFAULT_NAME_ORGANISER.layout }, rimCloud: { ...DEFAULT_NAME_ORGANISER.rimCloud } }),
 };
+
+/** 45° bottom chamfer on the plate, against first-layer flare, mm. */
+export const BOTTOM_CHAMFER = 0.4;

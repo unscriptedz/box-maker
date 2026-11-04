@@ -176,7 +176,7 @@ describe('letter lift', () => {
 describe('capitals only', () => {
   it('defaults to a capital name and rejects lowercase letters', () => {
     expect(BLOCK_NAME_ORGANISER.name).toBe('CHLOE');
-    expect(validateNameOrganiser({ ...BLOCK_NAME_ORGANISER, name: 'Chloe' })).toContain('Block letters use capitals only: h l o e.');
+    expect(validateNameOrganiser({ ...BLOCK_NAME_ORGANISER, name: 'Chloe' })).toContain('Names use capital letters only: h l o e.');
     expect(validateNameOrganiser({ ...BLOCK_NAME_ORGANISER, name: 'ZOË 2' })).toEqual([]);
   });
   it('fits the default capital name on a 256 mm plate', () => {

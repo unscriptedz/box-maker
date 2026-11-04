@@ -1,13 +1,11 @@
 import type { Manifold } from 'manifold-3d';
 import type { ManifoldModule } from '../../geometry/manifold';
-import type { NameOrganiserParameters } from './parameters';
+import { BOTTOM_CHAMFER, type NameOrganiserParameters } from './parameters';
 import { plateOutline } from './plate-outline';
 
 type CrossSection = InstanceType<ManifoldModule['CrossSection']>;
 type Own = <T extends { delete(): void }>(value: T) => T;
 
-/** 45° bottom chamfer against first-layer flare, mm. */
-export const BOTTOM_CHAMFER = 0.4;
 /** 45° bevel on the letter tops, used when the relief is at least twice this, mm. */
 export const LETTER_BEVEL = 0.4;
 /** Stacked steps match a 0.2 mm layer height. */

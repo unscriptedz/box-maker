@@ -131,7 +131,7 @@ describe('name organiser CAD', () => {
     expect(() => build({ name: 'É', trayHeight: 20 })).toThrow(/above the tray/);
     expect(() => build({ name: '★' })).toThrow(/does not contain/);
     expect(() => build({ name: '  ' })).toThrow(/at least one letter/);
-    expect(() => build({ name: 'Jiggly' })).toThrow(/capitals only/);
+    expect(() => build({ name: 'Jiggly' })).toThrow(/capital letters only/);
     expect(() => build({ name: 'QUINN', font: 'lilita-one' })).toThrow(/hang below the others/);
     expect(() => build({ lengthMode: 'custom', trayLength: 60 })).toThrow(/beyond the tray ends/);
   });

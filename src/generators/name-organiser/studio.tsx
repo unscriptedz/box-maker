@@ -21,7 +21,9 @@ function NameOrganiserHelp() {
 
 /** The organiser's top-down layout, editing only this design's grid. */
 function NameOrganiserLayout(props: GeneratorLayoutProps<NameOrganiserParameters>) {
-  return <OrganiserLayout {...props} parameters={toTray(props.parameters)} onChange={(tray) => props.onChange(withLayout(props.parameters, tray))} />;
+  const p = props.parameters;
+  const shellRadius = p.frontStyle === 'plaque' && p.boxShape === 'rounded' ? p.trayDepth / 2 : 0;
+  return <OrganiserLayout {...props} parameters={toTray(p)} shellRadius={shellRadius} onChange={(tray) => props.onChange(withLayout(p, tray))} />;
 }
 
 /** Only internal dividers are editable in 3D; the length follows the name. */
