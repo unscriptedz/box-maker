@@ -44,7 +44,7 @@ New `NameOrganiserParameters` fields (all optional in files; missing fields take
 | `boxShape` | `rounded` or `square` (plaque only) | — | `rounded` |
 | `trayHeightMode` | `plate` (box rim = plate top) or `custom` | — | `plate` (`custom`) |
 | `rimCloud` | `{ back, left, right }` booleans | — | all `true` (all `false`) |
-| `rimBumpSize` | rim bump radius, mm | 2–20 | 5 |
+| `rimBumpSize` | rim bump radius, mm | 3–20 | 5 |
 
 Block style ignores the plate fields and `boxShape` (always square). `letterDepth` and the letter pockets apply to block style only.
 

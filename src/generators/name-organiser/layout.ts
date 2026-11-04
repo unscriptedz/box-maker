@@ -65,7 +65,7 @@ export const NAME_RANGES = {
   trayDepth: ['Tray depth', 10, 500], trayHeight: ['Tray height', 5, 500], wallThickness: ['Wall thickness', 0.6, 100], floorThickness: ['Floor thickness', 0.6, 100],
   trayLength: ['Tray length', 10, 500], endMargin: ['End margin', 0, 100], pocketDepth: ['Pocket depth', 0, 10], pocketClearance: ['Pocket clearance', 0, 1],
   plateBorder: ['Plate border', 2, 40], bumpSize: ['Bump size', 3, 40], plateThickness: ['Plate thickness', 1.2, 10], letterRelief: ['Letter relief', 0.4, 10],
-  plateEdgeRadius: ['Plate edge rounding', 0, 3], rimBumpSize: ['Rim bump size', 2, 20],
+  plateEdgeRadius: ['Plate edge rounding', 0, 3], rimBumpSize: ['Rim bump size', 3, 20],
 } as const satisfies Record<string, readonly [string, number, number]>;
 
 export type NameNumericKey = keyof typeof NAME_RANGES | 'rows' | 'columns' | 'dividerThickness' | 'dividerHeight';
@@ -185,6 +185,10 @@ export function validateNameOrganiser(p: NameOrganiserParameters): string[] {
   const rendered = renderedName(p);
   if (!rendered) return ['Type a name with at least one letter.'];
   const length = trayLength(p);
+  // Rim bumps rise from the wall top; they must stay smaller than the wall above the floor.
+  if ((p.rimCloud.back || p.rimCloud.left || p.rimCloud.right) && p.rimBumpSize > trayHeight(p) - p.floorThickness + 1e-9) {
+    errors.push(`Rim bumps must be at most ${formatMm(trayHeight(p) - p.floorThickness)} mm for this box height.`);
+  }
   if (!block) return [...errors, ...validatePlaque(p, length), ...validateOrganiser(toTray(p))];
   // Block letters stand flat on the desk: nothing may hang below the others.
   // On a plaque the plate carries every letter, so a J or Q tail may hang lower.
