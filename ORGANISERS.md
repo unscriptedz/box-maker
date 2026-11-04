@@ -40,7 +40,7 @@ One complete divider drag is one Undo step. Escape, pointer cancellation or losi
 
 Use **Save design** and **My designs** for local named designs. Valid drafts autosave; switching design type flushes the valid current draft and retains an in-memory snapshot so a storage failure does not lose it during that session. The selector waits for valid geometry; finish invalid measurements or use Reset to Defaults before switching. Browser storage failures remain visible; export design JSON for a portable backup. Clearing browser data removes local designs, and an in-memory snapshot does not survive closing/reloading the application.
 
-Boxes and organisers have separate libraries and drafts. The selected design type is remembered when storage is available. Select the matching design type before importing a file.
+Boxes and organisers keep separate libraries and drafts, shown together in **My designs** with each design's type. Opening a design or importing a file switches to its design type automatically; **New design** asks which type to start. Anything that would discard unsaved work, and every delete, asks for confirmation first. The selected design type is remembered when storage is available.
 
 **Export design JSON** writes a `.formbox.json` file with `format: "formbox-organiser"`, `version: 1` and `units: "mm"`. Import validates the exact schema and actual CAD solid, then asks for review before replacing the editor. Cancellation or rejection keeps the current design. Confirmed imports have a new unsaved identity and do not overwrite library entries. The existing `formbox-design` box format remains unchanged. Both formats use the existing 64 KiB limit.
 

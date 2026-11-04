@@ -15,6 +15,8 @@ function StorageBoxHelp() {
 
 export const storageBoxStudioModule: StudioModule<BoxParameters> = {
   generator: storageBoxDescriptor,
+  label: 'Storage Box',
+  description: 'One container with a chosen outline and optional floor text.',
   storage: storageBoxStorage,
   files: storageBoxFiles,
   defaultName: 'Everyday box',

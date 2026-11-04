@@ -169,8 +169,22 @@ test('box designs and exports survive organiser switching, including the draft a
   expect(await page.evaluate(() => localStorage.getItem('formbox.designs.v1'))).toBe(boxLibrary);
   await page.getByRole('combobox', { name: 'Design type' }).selectOption('storage-organiser');
   await expect(input(page, 'Columns')).toHaveValue('4');
+  // A box file opens in Storage Box without choosing the type first.
   await importJson(page, boxJson.toString());
-  await expect(page.getByRole('status')).toContainText('Choose Storage Box');
+  const review = page.getByRole('dialog');
+  await expect(review).toContainText('Storage Box');
+  await expect(review).toContainText('Formbox will switch to Storage Box to open it.');
+  await review.getByRole('button', { name: 'Cancel import', exact: true }).click();
+  await expect(page.getByRole('combobox', { name: 'Design type' })).toHaveValue('storage-organiser');
+  await expect(input(page, 'Columns')).toHaveValue('4');
+  await importJson(page, boxJson.toString());
+  await review.getByRole('button', { name: 'Import design', exact: true }).click();
+  await expect(page.getByRole('combobox', { name: 'Design type' })).toHaveValue('storage-box');
+  await expect(input(page, 'Width')).toHaveValue('140.123456');
+  expect(await download(page)).toEqual(boxStl);
+  expect(await download(page, 'Export design JSON')).toEqual(boxJson);
+  expect(await page.evaluate(() => localStorage.getItem('formbox.designs.v1'))).toBe(boxLibrary);
+  await page.getByRole('combobox', { name: 'Design type' }).selectOption('storage-organiser');
   await expect(input(page, 'Columns')).toHaveValue('4');
 });
 

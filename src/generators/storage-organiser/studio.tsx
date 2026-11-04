@@ -12,12 +12,13 @@ function OrganiserHelp() {
   return <ol className="help-steps">
     <li><span>01</span><div><strong>Size your tray</strong><p>Enter the outside length, width and height in millimetres. Click an outer side in 3D to drag ↕ for that side's height or ↔ to resize the tray.</p></div></li>
     <li><span>02</span><div><strong>Arrange your spaces</strong><p>Choose rows and columns, then drag a divider in either view. Select a divider for + (add) and − (remove). Click a space in the top-down layout to measure it. Escape cancels a drag; Undo reverses an edit.</p></div></li>
-    <li><span>03</span><div><strong>Look around and export</strong><p>Drag empty space to rotate, scroll to zoom, or choose Move view to pan. Export STL for your slicer and design JSON as an editable backup. Choose the matching design type before importing a file.</p></div></li>
+    <li><span>03</span><div><strong>Look around and export</strong><p>Drag empty space to rotate, scroll to zoom, or choose Move view to pan. Export STL for your slicer and design JSON as an editable backup. Import design opens either design type.</p></div></li>
   </ol>;
 }
 
 export const storageOrganiserStudioModule: StudioModule<OrganiserParameters> = {
   generator: storageOrganiserDescriptor, storage: storageOrganiserStorage, files: storageOrganiserFiles,
+  label: 'Storage Organiser', description: 'A rectangular tray split into rows and columns of compartments.',
   defaultName: 'Everyday organiser', untitledName: 'Untitled organiser', filename: 'storage-organiser',
   backToEditorLabel: 'Back to your organiser', Editor: OrganiserEditor, Layout: OrganiserLayout, history: true,
   viewportEditing: { surfaces: organiserSurfaces, move: moveOrganiserSurface, act: actOnOrganiserSurface },
@@ -25,7 +26,6 @@ export const storageOrganiserStudioModule: StudioModule<OrganiserParameters> = {
   Thumbnail: () => <Grid2X2 size={26} />,
   measurements: (p) => [p.length, p.width, p.height],
   summaryRows: (p) => [
-    { label: 'Design type', value: 'Storage Organiser' },
     { label: 'Outside length × width × height', value: `${formatMm(p.length)} × ${formatMm(p.width)} × ${formatMm(p.height)} mm` },
     { label: 'Layout', value: `${p.layout.rows} rows × ${p.layout.columns} columns` },
     { label: 'Wall / floor thickness', value: `${formatMm(p.wallThickness)} / ${formatMm(p.floorThickness)} mm` },

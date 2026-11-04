@@ -37,5 +37,5 @@ export function createDesignFileCodec<P>({ format, parseParameters, invalidForma
     return design(file.design);
   }
 
-  return { encode, decode };
+  return { format, encode, decode };
 }

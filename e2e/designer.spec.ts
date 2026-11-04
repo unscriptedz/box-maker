@@ -369,6 +369,15 @@ test('a named local design restores outline, construction and text, and can be d
   await page.getByRole('textbox', { name: 'Floor label', exact: true }).fill('CHANGED');
   await page.getByRole('button', { name: /My designs/ }).click();
   await page.getByRole('button', { name: /^Labelled storage/ }).click();
+  // Opening over unsaved edits asks first; keeping them changes nothing.
+  const discard = page.getByRole('alertdialog', { name: 'Discard unsaved changes?' });
+  await expect(discard).toContainText('Your unsaved changes to “Labelled storage” will be discarded.');
+  await discard.getByRole('button', { name: 'Keep editing', exact: true }).click();
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('textbox', { name: 'Floor label', exact: true })).toHaveValue('CHANGED');
+  await page.getByRole('button', { name: /My designs/ }).click();
+  await page.getByRole('button', { name: /^Labelled storage/ }).click();
+  await discard.getByRole('button', { name: 'Discard and open', exact: true }).click();
   await expect(page.getByRole('textbox', { name: 'Floor label', exact: true })).toHaveValue('TOOLS');
   await page.getByRole('tab', { name: 'Box settings' }).click();
   await expect(page.getByRole('button', { name: 'Rounded', exact: true })).toHaveAttribute('aria-pressed', 'true');
@@ -376,7 +385,14 @@ test('a named local design restores outline, construction and text, and can be d
   await expect(exportButton).toBeEnabled();
   await page.getByRole('button', { name: /My designs/ }).click();
   await page.getByRole('button', { name: 'Delete Labelled storage', exact: true }).click();
+  const remove = page.getByRole('alertdialog', { name: 'Delete “Labelled storage”?' });
+  await expect(remove).toContainText('permanently removed');
+  await remove.getByRole('button', { name: 'Cancel', exact: true }).click();
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('formbox.designs.v1')!).designs.length)).toBe(1);
+  await page.getByRole('button', { name: 'Delete Labelled storage', exact: true }).click();
+  await remove.getByRole('button', { name: 'Delete design', exact: true }).click();
   expect(await page.evaluate(() => JSON.parse(localStorage.getItem('formbox.designs.v1')!).designs.length)).toBe(0);
+  await expect(page.getByRole('dialog')).toContainText('A fresh start.');
   await page.keyboard.press('Escape');
   await expect(page.getByRole('dialog')).toHaveCount(0);
 });

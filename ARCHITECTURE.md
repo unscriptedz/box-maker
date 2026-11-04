@@ -15,6 +15,7 @@ The application implements two generators: `storage-box` and `storage-organiser`
 | `src/generators/storage-box/persistence.ts` | Box storage namespace and JSON file codec |
 | `src/generators/storage-box/StorageBoxEditor.tsx`, `studio.tsx` | Box controls and React studio composition |
 | `src/generators/storage-organiser/` | Rectangular tray/grid parameters, resolved wall model, CAD, 2D layout, 3D editing adapter, controls and separate storage/file adapters |
+| `src/studio/workspace.ts` | Cross-type services: combined library listing, unsaved-work check, file-format detection and the App workspace contract |
 | `src/studio/history.ts` | Bounded, opt-in parameter history with grouped edits; geometry and camera state are excluded |
 | `src/studio/DesignStudio.tsx`, `types.ts` | Shared typed editor lifecycle, library, import review, export and presentation slots |
 | `src/designs/` | Parameter-independent design types, local storage, file envelope and schema helpers |
@@ -26,7 +27,7 @@ The headless registry imports generator definitions, never React adapters, file 
 
 React code uses the pure `GeneratorDescriptor<P>` containing only `id` and `createDefaultParameters()`. The box React adapter imports `storageBoxDescriptor` from `parameters.ts`; it must not import `definition.ts` or the headless registry. This keeps CAD construction and Manifold loading out of the UI dependency graph. Types can be imported with `import type` without creating a runtime dependency.
 
-`DesignStudio` starts a fresh internal session when the generator ID changes, disposing the old worker and viewport. Switching waits for valid current geometry, flushes the draft to its module's storage, and retains a typed in-memory snapshot in App even if storage cannot be written. The destination restores its own identity and draft. History and editor validity start fresh; ordinary library loads keep the box's active tab while resetting raw field inputs. Parameters are plain JSON data and editors update them immutably; each schema parser reconstructs trusted values.
+`DesignStudio` starts a fresh internal session when the generator ID changes, disposing the old worker and viewport. Switching waits for valid current geometry, flushes the draft to its module's storage, and retains a typed in-memory snapshot in App even if storage cannot be written. The destination restores its own identity and draft, unless the switch carries an arrival (an opened library design, imported file or new design), which replaces the destination's draft after the user confirms any loss. History and editor validity start fresh; ordinary library loads keep the box's active tab while resetting raw field inputs. Parameters are plain JSON data and editors update them immutably; each schema parser reconstructs trusted values.
 
 ```mermaid
 flowchart LR
@@ -114,7 +115,7 @@ The box's stored-record parser retains the existing permissive read policy. Its 
 }
 ```
 
-No `generatorId`, library ID, timestamp or mesh field is added to existing files. Unsupported formats, versions or units are rejected. The codec for the selected studio module determines the accepted format; imported files do not silently select another generator. See `DESIGN_FILES.md` for the public file schema and import-review behavior.
+No `generatorId`, library ID, timestamp or mesh field is added to existing files. Unsupported formats, versions or units are rejected. Import chooses the codec from the file's `format` (`decodeDesignFile` in `src/studio/workspace.ts`) and the review names the detected design type before switching to it; each codec's strict validation is unchanged. See `DESIGN_FILES.md` for the public file schema and import-review behavior.
 
 Existing imports from `src/storage.ts`, `src/design-file.ts`, `src/types.ts` and the old box geometry entry points remain compatibility adapters. New shared code should import parameter-independent contracts directly, while box code should import its own module's parameters.
 
@@ -131,7 +132,7 @@ Existing imports from `src/storage.ts`, `src/design-file.ts`, `src/types.ts` and
 ## Adding a generator later
 
 1. Add an independent folder under `src/generators/` with its parameter type/defaults, pure descriptor, schemas, CAD builder and a headless definition created with `defineGenerator`. Reuse the shared Manifold, mesh and STL utilities.
-2. Give its persistence adapter distinct library/draft keys and an appropriate file-format identifier using the shared factories. Keep the existing box namespace and v1 codec unchanged. A combined library or cross-format migration would require an explicit later design; neither is implied by registration.
+2. Give its persistence adapter distinct library/draft keys and an appropriate file-format identifier using the shared factories. Keep the existing box namespace and v1 codec unchanged. Its library appears in the combined My designs list automatically once its studio module is in App's module list; storage stays separate and no migration is implied.
 3. Add the headless definition to `src/generators/index.ts`. Keep this registry free of UI imports and browser storage/runtime side effects.
 4. Supply a typed `StudioModule<P>` in a separate React adapter: controls, validation presentation, thumbnails, measurements, import summary rows, help and viewport copy, together with its pure descriptor, storage and codec. Import the descriptor from the parameter module, never from the headless definition or registry. Compose it through `DesignStudio<P>`. The application entry point must deliberately mount the new adapter; headless registration alone does not create navigation or a selector.
 5. Add real CAD geometry/export tests, generator-schema tests, namespace/file compatibility checks and browser coverage for its controls and lifecycle.

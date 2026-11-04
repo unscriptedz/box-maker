@@ -41,13 +41,16 @@ The file contains one design. It contains no library IDs, timestamps, credential
 
 - Files are limited to 64 KiB. The picker checks size before reading; the decoder also checks the UTF-8 byte length. A UTF-8 BOM from a Windows editor is accepted.
 - `format`, `version`, `units`, `design`, `name`, `parameters` and every listed parameter are required. Unknown fields at any level are rejected rather than merged into application state.
-- Only `format: "formbox-design"`, numeric `version: 1`, and `units: "mm"` are supported. Unsupported versions/units are rejected without conversion or fallback. No version migration is currently implemented.
+- Import reads `format` to choose the design type: `formbox-design` opens in Storage Box and `formbox-organiser` (see [ORGANISERS.md](ORGANISERS.md)) in Storage Organiser, whichever editor is open. That type's strict decoder then validates the whole file unchanged. Other `formbox-…` formats are reported as coming from a different Formbox version; anything else is not a Formbox design.
+- Only `format: "formbox-design"`, numeric `version: 1`, and `units: "mm"` are supported for boxes. Unsupported versions/units are rejected without conversion or fallback. No version migration is currently implemented.
 - Names must be nonblank strings of at most 80 characters. Labels are strings of at most 64 characters. Names/labels must be single lines without control characters. Enum values must match the existing controls; all dimensions/thicknesses/text values must be finite numbers, and side count must be an integer. Numeric strings are rejected.
 - The lightweight schema decoder reconstructs a fresh object containing only known scalar fields. It does not load the CAD engine, execute file contents or write local storage.
 - Before review, a separate local geometry worker applies the existing CAD limits and generates the actual solid. Invalid dimensions, wall/floor relationships, unsupported glyphs, clipped text, precision collapse and other CAD errors reject the candidate.
 - Errors leave the current editor, saved design library and current draft intact. Choosing a file does not itself import it. Canceling the review, closing it, or pressing Escape keeps the current editor, including any invalid typed fields.
 
-After confirmation, the imported parameters replace the current editor and its current draft through the existing autosave flow. Saved library records remain unchanged. The imported editor has a fresh unsaved identity: **Save design** adds a new library entry rather than overwriting the design from which the file was originally exported. If local storage is unavailable, the JSON file still exists as the portable backup.
+The review names the detected design type. When it differs from the open editor, the review says Formbox will switch; the open design is kept as its own type's draft. If the destination's draft (or the open editor) holds unsaved work, or the open editor has unfinished entries, the review states exactly what will be discarded before you confirm.
+
+After confirmation, the imported parameters replace the destination editor and its current draft through the existing autosave flow. Saved library records remain unchanged. The imported editor has a fresh unsaved identity: **Save design** adds a new library entry rather than overwriting the design from which the file was originally exported. If local storage is unavailable, the JSON file still exists as the portable backup.
 
 The file-input picker is shared between browsers and WebView2; no new broad filesystem read permission is granted. Native JSON export uses the existing Tauri save-dialog/write permission. The native application and native file dialogs have not been executed here.
 

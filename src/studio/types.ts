@@ -50,6 +50,10 @@ export interface GeneratorLayoutProps<P> {
 /** React presentation stays separate from the worker-safe generator definition. */
 export interface StudioModule<P extends object> {
   generator: GeneratorDescriptor<P>;
+  /** Design type name shown in My designs, New design and import review. */
+  label: string;
+  /** One plain sentence describing what this design type makes. */
+  description: string;
   storage: DesignStorage<P>;
   files: DesignFileCodec<P>;
   defaultName: string;

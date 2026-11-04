@@ -139,6 +139,9 @@ test('loading a saved design resets incomplete numeric drafts without losing the
   await page.getByRole('tab', { name: 'Personalize' }).click();
   await page.getByRole('button', { name: /My designs/ }).click();
   await page.getByRole('button', { name: /^Precise saved design/ }).click();
+  const discard = page.getByRole('alertdialog', { name: 'Discard unsaved changes?' });
+  await expect(discard).toContainText('Your unsaved changes to “Precise saved design” will be discarded.');
+  await discard.getByRole('button', { name: 'Discard and open', exact: true }).click();
   await expect(page.getByRole('tab', { name: 'Personalize' })).toHaveAttribute('aria-selected', 'true');
   await page.getByRole('tab', { name: 'Box settings' }).click();
   await expect(page.getByRole('textbox', { name: 'Width', exact: true })).toHaveValue('123.456');

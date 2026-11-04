@@ -22,6 +22,8 @@ export interface DesignStorage<P> {
 }
 
 export interface DesignFileCodec<P> {
+  /** The envelope `format` this codec reads and writes. */
+  readonly format: string;
   encode(design: EditableDesign<P>): string;
   decode(contents: string): EditableDesign<P>;
 }
