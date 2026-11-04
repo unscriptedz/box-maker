@@ -27,7 +27,10 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: bambu-studio-validation-stls
-          path: validation/stl/
+          path: |
+            validation/stl/
+            validation/organiser-stl/
+            validation/name-organiser-stl/
       - uses: actions/upload-artifact@v4
         if: failure()
         with:

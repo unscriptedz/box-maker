@@ -8,6 +8,7 @@ import { storageOrganiserGenerator } from '../src/generators/storage-organiser/d
 import { initManifold, type ManifoldModule } from '../src/geometry/manifold';
 import { encodeBinaryStl } from '../src/geometry/stl';
 import fixtures from '../validation/stl/manifest.json';
+import nameFixtures from '../validation/name-organiser-stl/manifest.json';
 
 describe('headless generator dispatch and preserved printable geometry', () => {
   let module: ManifoldModule;
@@ -40,6 +41,16 @@ describe('headless generator dispatch and preserved printable geometry', () => {
 
   // These files and hashes predate this refactor. Do not regenerate expectations
   // here: equal bytes prove that the new dispatch preserves the old CAD result.
+  // Two files per name organiser case: the pocketed tray and the face-down letters.
+  it.each(nameFixtures)('regenerates name organiser fixture $file byte-identically', async (fixture) => {
+    const mesh = generateGeometry(module, 'name-organiser', fixture.parameters);
+    const part = mesh.parts!.find(({ id }) => id === fixture.part)!;
+    const actual = new Uint8Array(encodeBinaryStl(part.mesh));
+    expect(actual).toEqual(new Uint8Array(await readFile(new URL(`../validation/name-organiser-stl/${fixture.file}`, import.meta.url))));
+    expect(createHash('sha256').update(actual).digest('hex')).toBe(fixture.sha256);
+    expect(part.mesh.triangleCount).toBe(fixture.triangles);
+  });
+
   it.each(fixtures)('exports byte-identical millimetre STL for existing fixture $file', async (fixture) => {
     const mesh = generateGeometry(module, 'storage-box', fixture.parameters);
     const actual = new Uint8Array(encodeBinaryStl(mesh));

@@ -2,7 +2,8 @@ import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { readFile, writeFile } from 'node:fs/promises';
 
-const directory = new URL(process.argv.includes('--organiser') ? '../validation/organiser-stl/' : '../validation/stl/', import.meta.url);
+const folder = process.argv.includes('--name-organiser') ? 'name-organiser-stl' : process.argv.includes('--organiser') ? 'organiser-stl' : 'stl';
+const directory = new URL(`../validation/${folder}/`, import.meta.url);
 const fixtures = JSON.parse(await readFile(new URL('manifest.json', directory), 'utf8'));
 const results = [];
 
@@ -55,11 +56,13 @@ for (const fixture of fixtures) {
     volume += (a[0] * (b[1] * c[2] - b[2] * c[1]) + a[1] * (b[2] * c[0] - b[0] * c[2]) + a[2] * (b[0] * c[1] - b[1] * c[0])) / 6;
   }
   assert.ok([...edges.values()].every((edge) => edge.count === 2 && edge.direction === 0), `${fixture.file}: open/non-manifold or inconsistently wound edge`);
-  assert.equal(new Set(parents.map((_, id) => root(id))).size, 1, `${fixture.file}: disconnected material`);
+  // Face-down letters are several separate pieces; every other fixture is one body.
+  const components = new Set(parents.map((_, id) => root(id))).size;
+  assert.equal(components, fixture.components ?? 1, `${fixture.file}: expected ${fixture.components ?? 1} connected piece(s), found ${components}`);
   assert.ok(volume > 0 && Math.abs(volume - fixture.volumeMm3) <= Math.max(0.05, fixture.volumeMm3 * 1e-5), `${fixture.file}: wrong signed material volume`);
   const sizeMm = max.map((value, axis) => value - min[axis]);
   sizeMm.forEach((value, axis) => assert.ok(Math.abs(value - fixture.sizeMm[axis]) <= 1e-4, `${fixture.file}: wrong exterior bounds`));
-  results.push({ file: fixture.file, triangles, sizeMm, signedMaterialVolumeMm3: volume, pairedOrientedEdges: true, connected: true, bambuStudioStatus: 'Not tested' });
+  results.push({ file: fixture.file, triangles, sizeMm, signedMaterialVolumeMm3: volume, pairedOrientedEdges: true, components, bambuStudioStatus: 'Not tested' });
 }
 await writeFile(new URL('checks.json', directory), `${JSON.stringify(results, null, 2)}\n`);
 console.log(`Independently checked ${results.length} saved binary STL files: records, nonzero triangles, normals, paired oriented edges, connectivity, dimensions and signed volume. Bambu Studio remains untested.`);

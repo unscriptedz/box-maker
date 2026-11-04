@@ -1,0 +1,486 @@
+[
+  {
+    "file": "01-default-tray.stl",
+    "part": "tray",
+    "parameters": {
+      "name": "Chloe",
+      "font": "archivo-black",
+      "letterHeight": 60,
+      "letterDepth": 20,
+      "letterSpacing": 2,
+      "trayDepth": 80,
+      "trayHeight": 60,
+      "wallThickness": 3,
+      "floorThickness": 3,
+      "lengthMode": "fit",
+      "endMargin": 0,
+      "pocketDepth": 1,
+      "pocketClearance": 0.15,
+      "layout": {
+        "kind": "grid",
+        "rows": 1,
+        "columns": 3,
+        "dividerThickness": 2,
+        "dividerHeight": 57,
+        "heightMode": "tray"
+      }
+    },
+    "sizeMm": [
+      254.75712347354138,
+      80,
+      60
+    ],
+    "volumeMm3": 182531.98816206673,
+    "volumeSource": "cad",
+    "components": 1,
+    "triangles": 3452,
+    "bytes": 172684,
+    "sha256": "bea18240a80fcf6c174de4b2ce2fc0b03701edb122a8dd51b050f8d02b2dcd67",
+    "bambuStudioStatus": "Not tested"
+  },
+  {
+    "file": "01-default-letters.stl",
+    "part": "letters",
+    "parameters": {
+      "name": "Chloe",
+      "font": "archivo-black",
+      "letterHeight": 60,
+      "letterDepth": 20,
+      "letterSpacing": 2,
+      "trayDepth": 80,
+      "trayHeight": 60,
+      "wallThickness": 3,
+      "floorThickness": 3,
+      "lengthMode": "fit",
+      "endMargin": 0,
+      "pocketDepth": 1,
+      "pocketClearance": 0.15,
+      "layout": {
+        "kind": "grid",
+        "rows": 1,
+        "columns": 3,
+        "dividerThickness": 2,
+        "dividerHeight": 57,
+        "heightMode": "tray"
+      }
+    },
+    "sizeMm": [
+      254.7571234703064,
+      60,
+      20
+    ],
+    "volumeMm3": 154803.9222331092,
+    "volumeSource": "cad",
+    "components": 5,
+    "triangles": 3336,
+    "bytes": 166884,
+    "sha256": "7546d998c25c0a1b036c8a7e94370604451fe470f31765036aec97a37bca82e4",
+    "bambuStudioStatus": "Not tested"
+  },
+  {
+    "file": "02-sniglet-lowercase-tray.stl",
+    "part": "tray",
+    "parameters": {
+      "name": "Melanie",
+      "font": "sniglet",
+      "letterHeight": 60,
+      "letterDepth": 20,
+      "letterSpacing": 2,
+      "trayDepth": 80,
+      "trayHeight": 60,
+      "wallThickness": 3,
+      "floorThickness": 3,
+      "lengthMode": "fit",
+      "endMargin": 0,
+      "pocketDepth": 1,
+      "pocketClearance": 0.15,
+      "layout": {
+        "kind": "grid",
+        "rows": 1,
+        "columns": 3,
+        "dividerThickness": 2,
+        "dividerHeight": 57,
+        "heightMode": "tray"
+      }
+    },
+    "sizeMm": [
+      343.74129902729845,
+      80,
+      60
+    ],
+    "volumeMm3": 230429.18565936523,
+    "volumeSource": "cad",
+    "components": 1,
+    "triangles": 15680,
+    "bytes": 784084,
+    "sha256": "138452f895241a609458acfc7683f37d27145075fda9fff83446b96a526ce023",
+    "bambuStudioStatus": "Not tested"
+  },
+  {
+    "file": "02-sniglet-lowercase-letters.stl",
+    "part": "letters",
+    "parameters": {
+      "name": "Melanie",
+      "font": "sniglet",
+      "letterHeight": 60,
+      "letterDepth": 20,
+      "letterSpacing": 2,
+      "trayDepth": 80,
+      "trayHeight": 60,
+      "wallThickness": 3,
+      "floorThickness": 3,
+      "lengthMode": "fit",
+      "endMargin": 0,
+      "pocketDepth": 1,
+      "pocketClearance": 0.15,
+      "layout": {
+        "kind": "grid",
+        "rows": 1,
+        "columns": 3,
+        "dividerThickness": 2,
+        "dividerHeight": 57,
+        "heightMode": "tray"
+      }
+    },
+    "sizeMm": [
+      343.741299033165,
+      60,
+      20
+    ],
+    "volumeMm3": 231888.9269576374,
+    "volumeSource": "cad",
+    "components": 8,
+    "triangles": 17516,
+    "bytes": 875884,
+    "sha256": "b8165d0253180d376424193daeb559ebdbd454b7a5099727a31f908b96b14452",
+    "bambuStudioStatus": "Not tested"
+  },
+  {
+    "file": "03-lilita-tall-letters-tray.stl",
+    "part": "tray",
+    "parameters": {
+      "name": "Noah",
+      "font": "lilita-one",
+      "letterHeight": 80,
+      "letterDepth": 20,
+      "letterSpacing": 2,
+      "trayDepth": 80,
+      "trayHeight": 50,
+      "wallThickness": 3,
+      "floorThickness": 3,
+      "lengthMode": "fit",
+      "endMargin": 0,
+      "pocketDepth": 1,
+      "pocketClearance": 0.15,
+      "layout": {
+        "kind": "grid",
+        "rows": 1,
+        "columns": 3,
+        "dividerThickness": 2,
+        "dividerHeight": 57,
+        "heightMode": "tray"
+      }
+    },
+    "sizeMm": [
+      238.11111111111114,
+      80,
+      50
+    ],
+    "volumeMm3": 150491.73921576267,
+    "volumeSource": "cad",
+    "components": 1,
+    "triangles": 2696,
+    "bytes": 134884,
+    "sha256": "568dd1b6e8b535f002bd6052927ab7fcf7d73445df780ffaebea9579e89033e2",
+    "bambuStudioStatus": "Not tested"
+  },
+  {
+    "file": "03-lilita-tall-letters-letters.stl",
+    "part": "letters",
+    "parameters": {
+      "name": "Noah",
+      "font": "lilita-one",
+      "letterHeight": 80,
+      "letterDepth": 20,
+      "letterSpacing": 2,
+      "trayDepth": 80,
+      "trayHeight": 50,
+      "wallThickness": 3,
+      "floorThickness": 3,
+      "lengthMode": "fit",
+      "endMargin": 0,
+      "pocketDepth": 1,
+      "pocketClearance": 0.15,
+      "layout": {
+        "kind": "grid",
+        "rows": 1,
+        "columns": 3,
+        "dividerThickness": 2,
+        "dividerHeight": 57,
+        "heightMode": "tray"
+      }
+    },
+    "sizeMm": [
+      238.11111110448837,
+      80,
+      20
+    ],
+    "volumeMm3": 220266.71295606144,
+    "volumeSource": "cad",
+    "components": 4,
+    "triangles": 3580,
+    "bytes": 179084,
+    "sha256": "ff988004cd038cb950eb14b296e2d2f27d82088da30913ae52dd184e6405de31",
+    "bambuStudioStatus": "Not tested"
+  },
+  {
+    "file": "04-custom-length-arranged-tray.stl",
+    "part": "tray",
+    "parameters": {
+      "name": "Chloe",
+      "font": "archivo-black",
+      "letterHeight": 60,
+      "letterDepth": 20,
+      "letterSpacing": 2,
+      "trayDepth": 80,
+      "trayHeight": 60,
+      "wallThickness": 3,
+      "floorThickness": 3,
+      "lengthMode": "custom",
+      "endMargin": 0,
+      "pocketDepth": 1,
+      "pocketClearance": 0.15,
+      "layout": {
+        "kind": "grid",
+        "rows": 2,
+        "columns": 3,
+        "dividerThickness": 2,
+        "dividerHeight": 57,
+        "heightMode": "tray",
+        "columnPositions": [
+          90,
+          200
+        ],
+        "rowPositions": [
+          30
+        ]
+      },
+      "trayLength": 300
+    },
+    "sizeMm": [
+      300,
+      80,
+      60
+    ],
+    "volumeMm3": 241924.55887390452,
+    "volumeSource": "cad",
+    "components": 1,
+    "triangles": 3580,
+    "bytes": 179084,
+    "sha256": "42d66f14354afe15ded98bfe41e40f7ad789ecfc8aa39cf13e5c0b10e60964d7",
+    "bambuStudioStatus": "Not tested"
+  },
+  {
+    "file": "04-custom-length-arranged-letters.stl",
+    "part": "letters",
+    "parameters": {
+      "name": "Chloe",
+      "font": "archivo-black",
+      "letterHeight": 60,
+      "letterDepth": 20,
+      "letterSpacing": 2,
+      "trayDepth": 80,
+      "trayHeight": 60,
+      "wallThickness": 3,
+      "floorThickness": 3,
+      "lengthMode": "custom",
+      "endMargin": 0,
+      "pocketDepth": 1,
+      "pocketClearance": 0.15,
+      "layout": {
+        "kind": "grid",
+        "rows": 2,
+        "columns": 3,
+        "dividerThickness": 2,
+        "dividerHeight": 57,
+        "heightMode": "tray",
+        "columnPositions": [
+          90,
+          200
+        ],
+        "rowPositions": [
+          30
+        ]
+      },
+      "trayLength": 300
+    },
+    "sizeMm": [
+      254.7571234703064,
+      60,
+      20
+    ],
+    "volumeMm3": 154803.9222331092,
+    "volumeSource": "cad",
+    "components": 5,
+    "triangles": 3336,
+    "bytes": 166884,
+    "sha256": "7546d998c25c0a1b036c8a7e94370604451fe470f31765036aec97a37bca82e4",
+    "bambuStudioStatus": "Not tested"
+  },
+  {
+    "file": "05-no-pockets-tray.stl",
+    "part": "tray",
+    "parameters": {
+      "name": "Chloe",
+      "font": "archivo-black",
+      "letterHeight": 60,
+      "letterDepth": 20,
+      "letterSpacing": 2,
+      "trayDepth": 80,
+      "trayHeight": 60,
+      "wallThickness": 3,
+      "floorThickness": 3,
+      "lengthMode": "fit",
+      "endMargin": 0,
+      "pocketDepth": 0,
+      "pocketClearance": 0.15,
+      "layout": {
+        "kind": "grid",
+        "rows": 1,
+        "columns": 3,
+        "dividerThickness": 2,
+        "dividerHeight": 57,
+        "heightMode": "tray"
+      }
+    },
+    "sizeMm": [
+      254.75712347354138,
+      80,
+      60
+    ],
+    "volumeMm3": 190448.6458616011,
+    "volumeSource": "cad",
+    "components": 1,
+    "triangles": 60,
+    "bytes": 3084,
+    "sha256": "4cc690bb4489258c34d1145467d767597ae6a430feac4d183c3e89b5190c3e9e",
+    "bambuStudioStatus": "Not tested"
+  },
+  {
+    "file": "05-no-pockets-letters.stl",
+    "part": "letters",
+    "parameters": {
+      "name": "Chloe",
+      "font": "archivo-black",
+      "letterHeight": 60,
+      "letterDepth": 20,
+      "letterSpacing": 2,
+      "trayDepth": 80,
+      "trayHeight": 60,
+      "wallThickness": 3,
+      "floorThickness": 3,
+      "lengthMode": "fit",
+      "endMargin": 0,
+      "pocketDepth": 0,
+      "pocketClearance": 0.15,
+      "layout": {
+        "kind": "grid",
+        "rows": 1,
+        "columns": 3,
+        "dividerThickness": 2,
+        "dividerHeight": 57,
+        "heightMode": "tray"
+      }
+    },
+    "sizeMm": [
+      254.7571234703064,
+      60,
+      20
+    ],
+    "volumeMm3": 154803.9222331092,
+    "volumeSource": "cad",
+    "components": 5,
+    "triangles": 3336,
+    "bytes": 166884,
+    "sha256": "7546d998c25c0a1b036c8a7e94370604451fe470f31765036aec97a37bca82e4",
+    "bambuStudioStatus": "Not tested"
+  },
+  {
+    "file": "06-precision-tray.stl",
+    "part": "tray",
+    "parameters": {
+      "name": "Ava",
+      "font": "archivo-black",
+      "letterHeight": 55.123456,
+      "letterDepth": 17.654321,
+      "letterSpacing": 1.234567,
+      "trayDepth": 83.456789,
+      "trayHeight": 61.234567,
+      "wallThickness": 2.345678,
+      "floorThickness": 2.456789,
+      "lengthMode": "fit",
+      "endMargin": 0,
+      "pocketDepth": 0.876543,
+      "pocketClearance": 0.123456,
+      "layout": {
+        "kind": "grid",
+        "rows": 1,
+        "columns": 3,
+        "dividerThickness": 2,
+        "dividerHeight": 57,
+        "heightMode": "tray"
+      }
+    },
+    "sizeMm": [
+      163.19338213714283,
+      83.456789,
+      61.234567
+    ],
+    "volumeMm3": 114643.69990528589,
+    "volumeSource": "cad",
+    "components": 1,
+    "triangles": 1846,
+    "bytes": 92384,
+    "sha256": "004f88215ddab4f6b6698e21539e73fa37cba20d0c646e6e71f2fd4da8e338eb",
+    "bambuStudioStatus": "Not tested"
+  },
+  {
+    "file": "06-precision-letters.stl",
+    "part": "letters",
+    "parameters": {
+      "name": "Ava",
+      "font": "archivo-black",
+      "letterHeight": 55.123456,
+      "letterDepth": 17.654321,
+      "letterSpacing": 1.234567,
+      "trayDepth": 83.456789,
+      "trayHeight": 61.234567,
+      "wallThickness": 2.345678,
+      "floorThickness": 2.456789,
+      "lengthMode": "fit",
+      "endMargin": 0,
+      "pocketDepth": 0.876543,
+      "pocketClearance": 0.123456,
+      "layout": {
+        "kind": "grid",
+        "rows": 1,
+        "columns": 3,
+        "dividerThickness": 2,
+        "dividerHeight": 57,
+        "heightMode": "tray"
+      }
+    },
+    "sizeMm": [
+      163.1933821439743,
+      55.12345600128174,
+      17.654321000000003
+    ],
+    "volumeMm3": 80107.01739482912,
+    "volumeSource": "cad",
+    "components": 3,
+    "triangles": 1832,
+    "bytes": 91684,
+    "sha256": "fe6f5e8ae58745ca9e4e982e7a0e509649d7c2246581f1a64f1cfd710e34dc21",
+    "bambuStudioStatus": "Not tested"
+  }
+]

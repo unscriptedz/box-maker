@@ -9,7 +9,7 @@
     ],
     "signedMaterialVolumeMm3": 98032.92681591745,
     "pairedOrientedEdges": true,
-    "connected": true,
+    "components": 1,
     "bambuStudioStatus": "Not tested"
   },
   {
@@ -22,7 +22,7 @@
     ],
     "signedMaterialVolumeMm3": 111019.92595165971,
     "pairedOrientedEdges": true,
-    "connected": true,
+    "components": 1,
     "bambuStudioStatus": "Not tested"
   },
   {
@@ -35,7 +35,7 @@
     ],
     "signedMaterialVolumeMm3": 128866.9359595747,
     "pairedOrientedEdges": true,
-    "connected": true,
+    "components": 1,
     "bambuStudioStatus": "Not tested"
   },
   {
@@ -48,7 +48,7 @@
     ],
     "signedMaterialVolumeMm3": 98772.9429318574,
     "pairedOrientedEdges": true,
-    "connected": true,
+    "components": 1,
     "bambuStudioStatus": "Not tested"
   },
   {
@@ -61,7 +61,7 @@
     ],
     "signedMaterialVolumeMm3": 138240.4753885226,
     "pairedOrientedEdges": true,
-    "connected": true,
+    "components": 1,
     "bambuStudioStatus": "Not tested"
   },
   {
@@ -74,7 +74,7 @@
     ],
     "signedMaterialVolumeMm3": 86071.46256248993,
     "pairedOrientedEdges": true,
-    "connected": true,
+    "components": 1,
     "bambuStudioStatus": "Not tested"
   },
   {
@@ -87,7 +87,7 @@
     ],
     "signedMaterialVolumeMm3": 1977.264298603066,
     "pairedOrientedEdges": true,
-    "connected": true,
+    "components": 1,
     "bambuStudioStatus": "Not tested"
   },
   {
@@ -100,7 +100,7 @@
     ],
     "signedMaterialVolumeMm3": 116122.91846001416,
     "pairedOrientedEdges": true,
-    "connected": true,
+    "components": 1,
     "bambuStudioStatus": "Not tested"
   },
   {
@@ -113,7 +113,7 @@
     ],
     "signedMaterialVolumeMm3": 217947.51128601757,
     "pairedOrientedEdges": true,
-    "connected": true,
+    "components": 1,
     "bambuStudioStatus": "Not tested"
   },
   {
@@ -126,7 +126,7 @@
     ],
     "signedMaterialVolumeMm3": 108129.48504328521,
     "pairedOrientedEdges": true,
-    "connected": true,
+    "components": 1,
     "bambuStudioStatus": "Not tested"
   },
   {
@@ -139,7 +139,7 @@
     ],
     "signedMaterialVolumeMm3": 81454.17569573536,
     "pairedOrientedEdges": true,
-    "connected": true,
+    "components": 1,
     "bambuStudioStatus": "Not tested"
   }
 ]

@@ -9,7 +9,7 @@
     ],
     "signedMaterialVolumeMm3": 72804.12604687444,
     "pairedOrientedEdges": true,
-    "connected": true,
+    "components": 1,
     "bambuStudioStatus": "Not tested"
   },
   {
@@ -22,7 +22,7 @@
     ],
     "signedMaterialVolumeMm3": 70380.39703088284,
     "pairedOrientedEdges": true,
-    "connected": true,
+    "components": 1,
     "bambuStudioStatus": "Not tested"
   },
   {
@@ -35,7 +35,7 @@
     ],
     "signedMaterialVolumeMm3": 60024.8246200508,
     "pairedOrientedEdges": true,
-    "connected": true,
+    "components": 1,
     "bambuStudioStatus": "Not tested"
   },
   {
@@ -48,7 +48,7 @@
     ],
     "signedMaterialVolumeMm3": 49946.817779911114,
     "pairedOrientedEdges": true,
-    "connected": true,
+    "components": 1,
     "bambuStudioStatus": "Not tested"
   },
   {
@@ -61,7 +61,7 @@
     ],
     "signedMaterialVolumeMm3": 58037.97133181218,
     "pairedOrientedEdges": true,
-    "connected": true,
+    "components": 1,
     "bambuStudioStatus": "Not tested"
   },
   {
@@ -74,7 +74,7 @@
     ],
     "signedMaterialVolumeMm3": 73009.87748306512,
     "pairedOrientedEdges": true,
-    "connected": true,
+    "components": 1,
     "bambuStudioStatus": "Not tested"
   },
   {
@@ -87,7 +87,7 @@
     ],
     "signedMaterialVolumeMm3": 72598.37458002544,
     "pairedOrientedEdges": true,
-    "connected": true,
+    "components": 1,
     "bambuStudioStatus": "Not tested"
   },
   {
@@ -100,7 +100,7 @@
     ],
     "signedMaterialVolumeMm3": 1908.8647693176172,
     "pairedOrientedEdges": true,
-    "connected": true,
+    "components": 1,
     "bambuStudioStatus": "Not tested"
   },
   {
@@ -113,7 +113,7 @@
     ],
     "signedMaterialVolumeMm3": 49018.41592577071,
     "pairedOrientedEdges": true,
-    "connected": true,
+    "components": 1,
     "bambuStudioStatus": "Not tested"
   },
   {
@@ -126,7 +126,7 @@
     ],
     "signedMaterialVolumeMm3": 6823.408149459974,
     "pairedOrientedEdges": true,
-    "connected": true,
+    "components": 1,
     "bambuStudioStatus": "Not tested"
   }
 ]
