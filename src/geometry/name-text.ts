@@ -9,6 +9,8 @@ export interface RenderedName {
   polygons: Point2[][];
   /** One bounding box per outer contour: the pieces a face-down print produces. */
   islands: IslandBounds[];
+  /** The same polygons grouped per glyph shape: an outer contour followed by its holes. */
+  shapes: Point2[][][];
   width: number;
   height: number;
 }
@@ -40,28 +42,29 @@ export function renderName(name: string, fontId: FontId, letterHeight: number, l
   const font = getFont(fontId);
   const characters = [...name];
   // Pass one: glyph contours at size 1 with their advances.
-  const placed: { advance: number; polygons: Point2[][] }[] = [];
+  const placed: { advance: number; shapes: Point2[][][] }[] = [];
   for (const character of characters) {
     const glyph = font.data.glyphs[character];
     if (!glyph) continue;
     const advance = glyph.ha / font.data.resolution;
-    placed.push({ advance, polygons: character === ' ' ? [] : font.generateShapes(character, 1).flatMap(shapeContours) });
+    placed.push({ advance, shapes: character === ' ' ? [] : font.generateShapes(character, 1).map(shapeContours) });
   }
-  const outlined = placed.flatMap(({ polygons }) => polygons.flat());
+  const outlined = placed.flatMap(({ shapes }) => shapes.flat(2));
   if (!outlined.length) return null;
   const unscaled = bounds(outlined);
   const scale = letterHeight / (unscaled.maxY - unscaled.minY);
   // Pass two: advance each character in millimetres, adding spacing between characters.
-  const polygons: Point2[][] = [];
+  const scaledShapes: Point2[][][] = [];
   let offset = 0;
-  placed.forEach(({ advance, polygons: glyphPolygons }, index) => {
+  placed.forEach(({ advance, shapes }, index) => {
     const shift = offset + index * letterSpacing;
-    for (const polygon of glyphPolygons) polygons.push(polygon.map(([x, y]): Point2 => [x * scale + shift, y * scale]));
+    for (const shape of shapes) scaledShapes.push(shape.map((polygon) => polygon.map(([x, y]): Point2 => [x * scale + shift, y * scale])));
     offset += advance * scale;
   });
-  const box = bounds(polygons.flat());
+  const box = bounds(scaledShapes.flat(2));
   const centreX = (box.minX + box.maxX) / 2;
-  const centred = polygons.map((polygon) => polygon.map(([x, y]): Point2 => [x - centreX, y - box.minY]));
+  const shapes = scaledShapes.map((shape) => shape.map((polygon) => polygon.map(([x, y]): Point2 => [x - centreX, y - box.minY])));
+  const centred = shapes.flat();
   const islands = centred.filter((polygon) => signedArea(polygon) > 0).map(bounds);
-  return { polygons: centred, islands, width: box.maxX - box.minX, height: box.maxY - box.minY };
+  return { polygons: centred, islands, shapes, width: box.maxX - box.minX, height: box.maxY - box.minY };
 }

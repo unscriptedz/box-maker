@@ -186,12 +186,12 @@
       80,
       50
     ],
-    "volumeMm3": 150491.73921576267,
+    "volumeMm3": 150491.73922224468,
     "volumeSource": "cad",
     "components": 1,
     "triangles": 2696,
     "bytes": 134884,
-    "sha256": "568dd1b6e8b535f002bd6052927ab7fcf7d73445df780ffaebea9579e89033e2",
+    "sha256": "2cf848eda07b9f348fa2597c76fd181c849afef3db71f7e89da8ad396966705c",
     "bambuStudioStatus": "Not tested"
   },
   {

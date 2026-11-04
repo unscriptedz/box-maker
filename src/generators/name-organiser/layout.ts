@@ -3,8 +3,40 @@ import { renderName, unsupportedNameCharacters, type RenderedName } from '../../
 import { editOrganiserNumber, formatMm, validateOrganiser } from '../storage-organiser/layout';
 import type { OrganiserParameters } from '../storage-organiser/parameters';
 import type { NameOrganiserParameters } from './parameters';
+import type { Point2 } from '../../geometry/types';
 
 export const MIN_WALL_BEHIND_POCKET = 0.6;
+/** Smallest face contact (mm²) a letter piece needs to be glued to the tray. */
+export const MIN_CONTACT_AREA = 1;
+/** Letters stand at least this far proud of their pockets (mm). */
+export const MIN_LETTER_PROUD = 1;
+
+/** Signed area of a polygon clipped to an axis-aligned rectangle (Sutherland–Hodgman). */
+function clippedArea(polygon: readonly Point2[], x0: number, x1: number, y0: number, y1: number): number {
+  const edges: [(point: Point2) => boolean, (a: Point2, b: Point2) => Point2][] = [
+    [([x]) => x >= x0, (a, b) => [x0, a[1] + (b[1] - a[1]) * (x0 - a[0]) / (b[0] - a[0])]],
+    [([x]) => x <= x1, (a, b) => [x1, a[1] + (b[1] - a[1]) * (x1 - a[0]) / (b[0] - a[0])]],
+    [([, y]) => y >= y0, (a, b) => [a[0] + (b[0] - a[0]) * (y0 - a[1]) / (b[1] - a[1]), y0]],
+    [([, y]) => y <= y1, (a, b) => [a[0] + (b[0] - a[0]) * (y1 - a[1]) / (b[1] - a[1]), y1]],
+  ];
+  let points: Point2[] = [...polygon];
+  for (const [inside, cross] of edges) {
+    const next: Point2[] = [];
+    points.forEach((point, index) => {
+      const previous = points[(index + points.length - 1) % points.length];
+      if (inside(point)) { if (!inside(previous)) next.push(cross(previous, point)); next.push(point); }
+      else if (inside(previous)) next.push(cross(previous, point));
+    });
+    points = next;
+    if (!points.length) return 0;
+  }
+  return points.reduce((sum, [x, y], index) => { const [nx, ny] = points[(index + 1) % points.length]; return sum + x * ny - nx * y; }, 0) / 2;
+}
+
+/** Area of one glyph shape (outer contour minus holes) inside a rectangle. */
+function contactArea(shape: readonly Point2[][], x0: number, x1: number, y0: number, y1: number): number {
+  return shape.reduce((sum, polygon) => sum + clippedArea(polygon, x0, x1, y0, y1), 0);
+}
 export const NAME_MAX_LENGTH = 24;
 /** Build plates the warnings mention, smallest first. */
 export const BUILD_PLATES: readonly { size: number; label: string }[] = [{ size: 180, label: 'A1 mini' }, { size: 256, label: 'P1, X1, A1' }];
@@ -79,6 +111,9 @@ export function validateNameOrganiser(p: NameOrganiserParameters): string[] {
   if (p.pocketDepth > 0 && p.wallThickness < p.pocketDepth + MIN_WALL_BEHIND_POCKET - 1e-9) {
     errors.push(`Wall thickness must be at least ${formatMm(p.pocketDepth + MIN_WALL_BEHIND_POCKET)} mm so the ${formatMm(p.pocketDepth)} mm pockets leave ${formatMm(MIN_WALL_BEHIND_POCKET)} mm of wall.`);
   }
+  if (p.pocketDepth > 0 && p.letterDepth < p.pocketDepth + MIN_LETTER_PROUD - 1e-9) {
+    errors.push(`Letter depth must be at least ${formatMm(p.pocketDepth + MIN_LETTER_PROUD)} mm so the letters stand ${formatMm(MIN_LETTER_PROUD)} mm proud of their ${formatMm(p.pocketDepth)} mm pockets.`);
+  }
   if (typeof p.name !== 'string' || p.name.length > NAME_MAX_LENGTH || /[\r\n\t]/.test(p.name)) {
     errors.push(`The name must be a single line of at most ${NAME_MAX_LENGTH} characters.`);
   } else {
@@ -89,8 +124,18 @@ export function validateNameOrganiser(p: NameOrganiserParameters): string[] {
   const rendered = renderedName(p);
   if (!rendered) return ['Type a name with at least one letter.'];
   const length = trayLength(p);
-  const above = rendered.islands.some((island) => island.minY >= p.trayHeight - 1e-9);
-  const beyond = rendered.islands.some((island) => island.maxX <= -length / 2 + 1e-9 || island.minX >= length / 2 - 1e-9);
+  // Each glyph shape needs real glue area on the tray face, not just an
+  // overlapping bounding box. Clip its outline (holes subtract) to the face.
+  let above = false, beyond = false;
+  for (const shape of rendered.shapes) {
+    if (contactArea(shape, -length / 2, length / 2, 0, p.trayHeight) >= MIN_CONTACT_AREA) continue;
+    // Name each limit that cuts it off: the rim (it would touch within the tray's
+    // length) and/or the ends (it would touch below the rim). Both when neither alone.
+    const rim = contactArea(shape, -length / 2, length / 2, -Infinity, Infinity) >= MIN_CONTACT_AREA;
+    const ends = contactArea(shape, -Infinity, Infinity, 0, p.trayHeight) >= MIN_CONTACT_AREA;
+    if (rim || !ends) above = true;
+    if (ends || !rim) beyond = true;
+  }
   if (above) errors.push('Part of the name sits above the tray with nothing behind it. Increase the tray height or reduce the letter height.');
   if (beyond) errors.push('Part of the name falls beyond the tray ends. Increase the tray length or reduce the letter size.');
   return [...errors, ...validateOrganiser(toTray(p))];

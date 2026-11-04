@@ -80,6 +80,28 @@ describe('name organiser CAD', () => {
           }
   }, 120_000);
 
+  // Regression: a skirt spanned the whole piece above the rim, notching the
+  // rim across the gap between the stems of an arch.
+  it('keeps the rim intact between letter strokes that cross it', () => {
+    const p = { ...DEFAULT_NAME_ORGANISER, name: 'n', letterHeight: 60, trayHeight: 20 };
+    const rendered = renderName('n', 'archivo-black', 60, 2)!;
+    const inside = (x: number, y: number) => rendered.polygons.reduce((count, polygon) => count + polygon.filter((a, i) => {
+      const b = polygon[(i + 1) % polygon.length];
+      return (a[1] > y) !== (b[1] > y) && x < a[0] + (b[0] - a[0]) * (y - a[1]) / (b[1] - a[1]);
+    }).length, 0) % 2 === 1;
+    const xs = Array.from({ length: 400 }, (_, i) => -rendered.width / 2 + rendered.width * (i + 0.5) / 400);
+    const gap = xs.filter((x) => !inside(x, 19.75) && xs.some((left) => left < x - 2 && inside(left, 19.75)) && xs.some((right) => right > x + 2 && inside(right, 19.75)));
+    expect(gap.length).toBeGreaterThan(10);
+    const middle = gap[Math.floor(gap.length / 2)];
+    const allocated: { delete(): void }[] = [];
+    const own = <T extends { delete(): void }>(value: T): T => { allocated.push(value); return value; };
+    try {
+      const { tray } = buildNameOrganiserSolids(module, p, own);
+      const probe = own(own(module.Manifold.cube([0.2, 0.2, 0.2], true)).translate([middle, -40 + 0.5, 19.75]));
+      expect(own(tray.intersect(probe)).volume()).toBeCloseTo(0.008, 6);
+    } finally { for (const value of allocated.reverse()) value.delete(); }
+  });
+
   it('rejects floating marks and unsupported characters through the worker contract', () => {
     expect(() => build({ name: 'i', trayHeight: 20 })).toThrow(/above the tray/);
     expect(() => build({ name: '★' })).toThrow(/does not contain/);

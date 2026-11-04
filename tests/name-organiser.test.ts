@@ -4,6 +4,7 @@ import { parseNameOrganiserParameters, parseStoredNameOrganiser } from '../src/g
 import { nameOrganiserFiles, nameOrganiserStorage } from '../src/generators/name-organiser/persistence';
 import { editNameOrganiserNumber, nameMetrics, nameOrganiserWarnings, toTray, trayLength, validateNameOrganiser, withLayout } from '../src/generators/name-organiser/layout';
 import { formatMm } from '../src/generators/storage-organiser/layout';
+import { renderName } from '../src/geometry/name-text';
 
 describe('name organiser schema and persistence', () => {
   let items: Map<string, string>;
@@ -110,5 +111,30 @@ describe('name organiser layout', () => {
     expect(columns.layout.columns).toBe(4);
     expect(columns.layout.columnPositions).toBeUndefined();
     expect(editNameOrganiserNumber(p, 'trayLength', 300)).toEqual({ ...p, trayLength: 300 });
+  });
+});
+
+describe('name organiser contact and depth rules', () => {
+  const p = DEFAULT_NAME_ORGANISER;
+  // Regression: bounding boxes overlapped the tray while the outlines did not.
+  it('rejects letters whose outlines miss the tray even when their bounding boxes overlap it', () => {
+    const tt = { ...p, name: 'TT', lengthMode: 'custom' as const, trayHeight: 5, layout: { ...p.layout, columns: 1 } };
+    // A 10 mm tray sits between the stems; only the crossbars reach over it, above the 5 mm rim.
+    const second = renderName('TT', 'archivo-black', 60, 2)!.islands[1];
+    expect(second.minX).toBeLessThan(5);
+    const errors = validateNameOrganiser({ ...tt, trayLength: 10 });
+    expect(errors).toContain('Part of the name falls beyond the tray ends. Increase the tray length or reduce the letter size.');
+    expect(errors).toContain('Part of the name sits above the tray with nothing behind it. Increase the tray height or reduce the letter height.');
+  });
+  it('rejects marks touching the tray by less than 1 mm²', () => {
+    const olivia = { ...p, name: 'Olivia', font: 'sniglet' as const };
+    const dot = renderName('Olivia', 'sniglet', 60, 2)!.islands.reduce((top, island) => island.minY > top.minY ? island : top);
+    expect(validateNameOrganiser({ ...olivia, trayHeight: dot.minY + 0.05 })).toContain('Part of the name sits above the tray with nothing behind it. Increase the tray height or reduce the letter height.');
+    const last = renderName('Olivia', 'sniglet', 60, 2)!.islands.reduce((right, island) => island.minX > right.minX ? island : right);
+    expect(validateNameOrganiser({ ...olivia, lengthMode: 'custom', trayLength: 2 * (last.minX + 0.05) })).toContain('Part of the name falls beyond the tray ends. Increase the tray length or reduce the letter size.');
+  });
+  it('requires letters to stand out of their pockets', () => {
+    expect(validateNameOrganiser({ ...p, letterDepth: 2, pocketDepth: 5, wallThickness: 6 })).toContain('Letter depth must be at least 6 mm so the letters stand 1 mm proud of their 5 mm pockets.');
+    expect(validateNameOrganiser({ ...p, letterDepth: 2, pocketDepth: 1 })).toEqual([]);
   });
 });

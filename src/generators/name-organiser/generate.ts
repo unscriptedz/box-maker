@@ -30,10 +30,12 @@ function skirtedPocket(module: ManifoldModule, pocket: CrossSection, length: num
   const far = length / 2 + height + 10;
   const rectangle = (x0: number, z0: number, x1: number, z1: number) => own(new module.CrossSection([[[x0, z0], [x1, z0], [x1, z1], [x0, z1]]], 'Positive'));
   const bands = [
-    { band: rectangle(-far, -far, far, SKIRT_BAND), skirt: (b: { min: number[]; max: number[] }) => rectangle(b.min[0], -SKIRT_REACH, b.max[0], SKIRT_BAND) },
-    { band: rectangle(-far, height - SKIRT_BAND, far, far), skirt: (b: { min: number[]; max: number[] }) => rectangle(b.min[0], height - SKIRT_BAND, b.max[0], height + SKIRT_REACH) },
-    { band: rectangle(-far, -far, -length / 2 + SKIRT_BAND, far), skirt: (b: { min: number[]; max: number[] }) => rectangle(-length / 2 - SKIRT_REACH, b.min[1], -length / 2 + SKIRT_BAND, b.max[1]) },
-    { band: rectangle(length / 2 - SKIRT_BAND, -far, far, far), skirt: (b: { min: number[]; max: number[] }) => rectangle(length / 2 - SKIRT_BAND, b.min[1], length / 2 + SKIRT_REACH, b.max[1]) },
+    // Each band is a strip SKIRT_BAND either side of the face, so a skirt spans only
+    // the strokes that actually cross the face, never the gaps between them.
+    { band: rectangle(-far, -SKIRT_BAND, far, SKIRT_BAND), skirt: (b: { min: number[]; max: number[] }) => rectangle(b.min[0], -SKIRT_REACH, b.max[0], SKIRT_BAND) },
+    { band: rectangle(-far, height - SKIRT_BAND, far, height + SKIRT_BAND), skirt: (b: { min: number[]; max: number[] }) => rectangle(b.min[0], height - SKIRT_BAND, b.max[0], height + SKIRT_REACH) },
+    { band: rectangle(-length / 2 - SKIRT_BAND, -far, -length / 2 + SKIRT_BAND, far), skirt: (b: { min: number[]; max: number[] }) => rectangle(-length / 2 - SKIRT_REACH, b.min[1], -length / 2 + SKIRT_BAND, b.max[1]) },
+    { band: rectangle(length / 2 - SKIRT_BAND, -far, length / 2 + SKIRT_BAND, far), skirt: (b: { min: number[]; max: number[] }) => rectangle(length / 2 - SKIRT_BAND, b.min[1], length / 2 + SKIRT_REACH, b.max[1]) },
   ];
   const skirts: CrossSection[] = [];
   for (const { band, skirt } of bands) {

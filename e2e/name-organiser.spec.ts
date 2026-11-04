@@ -95,12 +95,17 @@ test('save, reload, JSON export and import review from Storage Box', async ({ pa
   await page.keyboard.press('Escape');
   await page.getByRole('combobox', { name: 'Design type' }).selectOption('storage-box');
   await expect(page.getByRole('button', { name: 'Export STL', exact: true })).toBeEnabled();
+  await edit(page, 'Width', '150');
+  await expect(page.getByRole('button', { name: 'Export STL', exact: true })).toBeEnabled();
   await importJson(page, json);
   const review = page.getByRole('dialog');
   await expect(review).toContainText('Formbox will switch to Name Organiser to open it.');
   await review.getByRole('button', { name: 'Import design', exact: true }).click();
   await expect(page.getByRole('combobox', { name: 'Design type' })).toHaveValue('name-organiser');
   await expect(field(page, 'Name')).toHaveValue('Ava');
+  // The open box design was kept as its own draft.
+  await page.getByRole('combobox', { name: 'Design type' }).selectOption('storage-box');
+  await expect(field(page, 'Width')).toHaveValue('150');
 });
 
 test('dividers can be dragged in the top-down layout', async ({ page }) => {
