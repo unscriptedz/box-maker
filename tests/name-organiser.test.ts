@@ -187,7 +187,7 @@ describe('capitals only', () => {
 describe('plaque parameters', () => {
   it('starts new designs as a plaque with the approved defaults', () => {
     expect(nameOrganiserDescriptor.createDefaultParameters()).toMatchObject({
-      frontStyle: 'plaque', plateOutline: 'follow', plateBorder: 7, bumpSize: 10, plateThickness: 2.4, letterRelief: 1.2,
+      frontStyle: 'plaque', plateOutline: 'follow', plateBorder: 7, bumpSize: 14, plateThickness: 2.4, letterRelief: 1.2,
       plateEdgeRadius: 1, boxShape: 'rounded', trayHeightMode: 'plate', rimCloud: { back: true, left: true, right: true }, rimBumpSize: 5,
     });
   });

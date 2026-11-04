@@ -37,7 +37,7 @@ New `NameOrganiserParameters` fields (all optional in files; missing fields take
 | `frontStyle` | `block` or `plaque` | — | `plaque` (`block`) |
 | `plateOutline` | `follow`, `cloud`, `rounded` | — | `follow` |
 | `plateBorder` | plate edge distance around the letters, mm | 2–40 | 7 |
-| `bumpSize` | cloud bump radius, mm | 3–40 | 10 |
+| `bumpSize` | cloud bump radius, mm | 3–40 | 14 |
 | `plateThickness` | plate slab, mm | 1.2–10 | 2.4 |
 | `letterRelief` | letters raised above the plate, mm | 0.4–10 | 1.2 |
 | `plateEdgeRadius` | rounded top edge of the plate, mm | 0–3 | 1 |
@@ -57,7 +57,7 @@ Coordinates as today: mm, Z up, box centred on the origin, front at −Y.
 **Plate outline** (2D, u–v):
 1. `M` = union of letters; closing `M.offset(+g).offset(−g)` with round joins, `g = 0.55 × letterHeight`; keep outer contours only (holes and gaps between letters filled). If several islands remain, join them with the hull of each adjacent pair.
 2. **Follow**: `B = M.offset(plateBorder, Round)`. **Rounded**: bounding rectangle of `M` offset by `plateBorder` with round joins. **Cloud**: start from Follow, smooth with closing `c = bumpSize`, place circles of radius `bumpSize` with centres on the outline every ≈1.5 × bumpSize (even spacing, at least 8, centres closer than 0.75 × spacing skipped), union.
-3. Trim everything below `v = 0` (a straight bottom edge), then soften with closing `k = 0.3 × bumpSize` (Cloud) or 0.5 mm (others) and `simplify(0.001)`.
+3. Straight bottom: Follow and Cloud are built with letters one cut height higher (cut = max(1 mm, 0.4 × plateBorder)), extended downward, and cut off straight, so the bottom corners are angled cuts softened by a 2 mm opening; Cloud places no bumps within one bump radius of the cut. Then soften with closing `k = 0.3 × bumpSize` (Cloud) or 0.5 mm (others), fill any holes and `simplify(0.001)`.
 
 **Plate solid** (print orientation, back face on Z = 0):
 - 0.4 mm 45° bottom chamfer (two 0.2 mm inset steps).

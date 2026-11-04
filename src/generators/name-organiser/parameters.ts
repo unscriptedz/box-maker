@@ -66,7 +66,7 @@ export type PlaqueKey = (typeof PLAQUE_KEYS)[number];
 
 /** Values for fields missing from designs saved before plaques existed: they stay block letters, unchanged. */
 export const PLAQUE_DEFAULTS: Pick<NameOrganiserParameters, PlaqueKey> = {
-  frontStyle: 'block', plateOutline: 'follow', plateBorder: 7, bumpSize: 10, plateThickness: 2.4, letterRelief: 1.2,
+  frontStyle: 'block', plateOutline: 'follow', plateBorder: 7, bumpSize: 14, plateThickness: 2.4, letterRelief: 1.2,
   plateEdgeRadius: 1, boxShape: 'rounded', trayHeightMode: 'custom', rimCloud: { back: false, left: false, right: false }, rimBumpSize: 5,
 };
 
