@@ -2,6 +2,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { DEFAULT_NAME_ORGANISER, nameOrganiserDescriptor, type NameOrganiserParameters } from '../src/generators/name-organiser/parameters';
 import { parseNameOrganiserParameters, parseStoredNameOrganiser } from '../src/generators/name-organiser/schema';
 import { nameOrganiserFiles, nameOrganiserStorage } from '../src/generators/name-organiser/persistence';
+import { editNameOrganiserNumber, nameMetrics, nameOrganiserWarnings, toTray, trayLength, validateNameOrganiser, withLayout } from '../src/generators/name-organiser/layout';
+import { formatMm } from '../src/generators/storage-organiser/layout';
 
 describe('name organiser schema and persistence', () => {
   let items: Map<string, string>;
@@ -61,5 +63,52 @@ describe('name organiser schema and persistence', () => {
     expect(JSON.parse(items.get('formbox.name-organiser-draft.v1')!).parameters).toEqual(DEFAULT_NAME_ORGANISER);
     expect(items.has('formbox.organisers.v1')).toBe(false);
     expect(nameOrganiserStorage.loadDesigns()[0].parameters).toEqual(DEFAULT_NAME_ORGANISER);
+  });
+});
+
+describe('name organiser layout', () => {
+  const p = DEFAULT_NAME_ORGANISER;
+  it('fits the tray to the name and derives the organiser tray', () => {
+    const metrics = nameMetrics(p)!;
+    expect(trayLength(p)).toBeCloseTo(metrics.width, 9);
+    expect(trayLength({ ...p, endMargin: 5 })).toBeCloseTo(metrics.width + 10, 9);
+    expect(trayLength({ ...p, lengthMode: 'custom', trayLength: 300 })).toBe(300);
+    expect(trayLength({ ...p, name: '   ' })).toBe(10);
+    expect(toTray(p)).toEqual({ length: trayLength(p), width: 80, height: 60, wallThickness: 3, floorThickness: 3, layout: p.layout });
+    expect(withLayout(p, { ...toTray(p), length: 999, layout: { ...p.layout, columns: 4 } })).toEqual({ ...p, layout: { ...p.layout, columns: 4 } });
+    expect(metrics.length).toBeCloseTo(trayLength(p), 9);
+    expect(metrics.height).toBeCloseTo(60, 9);
+    expect(metrics.overallDepth).toBeCloseTo(99, 9);
+    expect(metrics.overallHeight).toBe(60);
+    expect(nameMetrics({ ...p, name: '' })).toBeNull();
+  });
+  it('validates ranges, names and pockets', () => {
+    expect(validateNameOrganiser(p)).toEqual([]);
+    expect(validateNameOrganiser({ ...p, name: '   ' })).toEqual(['Type a name with at least one letter.']);
+    expect(validateNameOrganiser({ ...p, name: 'Zo★' })[0]).toContain('does not contain: ★');
+    expect(validateNameOrganiser({ ...p, wallThickness: 1.4 })).toContain('Wall thickness must be at least 1.6 mm so the 1 mm pockets leave 0.6 mm of wall.');
+    expect(validateNameOrganiser({ ...p, letterHeight: 5 })).toContain('Letter height must be between 10 and 200 mm.');
+    expect(validateNameOrganiser({ ...p, lengthMode: 'custom' })).toContain('Tray length must be between 10 and 500 mm.');
+    expect(validateNameOrganiser({ ...p, name: 'i', trayHeight: 20, letterHeight: 60 })).toContain('Part of the name sits above the tray with nothing behind it. Increase the tray height or reduce the letter height.');
+    expect(validateNameOrganiser({ ...p, lengthMode: 'custom', trayLength: 60 })).toContain('Part of the name falls beyond the tray ends. Increase the tray length or reduce the letter size.');
+    expect(validateNameOrganiser({ ...p, lengthMode: 'custom', trayLength: trayLength(p) - 10 })).toEqual([]);
+    expect(validateNameOrganiser({ ...p, layout: { ...p.layout, columns: 200 } })).not.toEqual([]);
+    expect(validateNameOrganiser({ ...p, pocketDepth: 0, wallThickness: 0.6 })).toEqual([]);
+  });
+  it('warns about build plates', () => {
+    expect(nameOrganiserWarnings(p)).toEqual([`Overall length ${formatMm(trayLength(p))} mm exceeds a 180 mm bed (A1 mini).`]);
+    expect(nameOrganiserWarnings({ ...p, name: 'Jo' })).toEqual([]);
+    expect(nameOrganiserWarnings({ ...p, name: 'Melanie Rose' })).toEqual([expect.stringContaining('exceeds a 256 mm bed')]);
+    expect(nameOrganiserWarnings({ ...p, name: '' })).toEqual([]);
+  });
+  it('rescales arranged dividers when an edit changes the fitted length', () => {
+    const arranged: NameOrganiserParameters = { ...p, layout: { ...p.layout, columnPositions: [50, 150] } };
+    const longer = editNameOrganiserNumber(arranged, 'letterSpacing', 10);
+    expect(longer.letterSpacing).toBe(10);
+    expect(longer.layout.columnPositions![0] / (trayLength(longer) - 6)).toBeCloseTo(50 / (trayLength(arranged) - 6), 9);
+    const columns = editNameOrganiserNumber(arranged, 'columns', 4);
+    expect(columns.layout.columns).toBe(4);
+    expect(columns.layout.columnPositions).toBeUndefined();
+    expect(editNameOrganiserNumber(p, 'trayLength', 300)).toEqual({ ...p, trayLength: 300 });
   });
 });
