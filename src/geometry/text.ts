@@ -1,5 +1,6 @@
 import { FontLoader, type FontData } from 'three/examples/jsm/loaders/FontLoader.js';
 import fontData from 'three/examples/fonts/helvetiker_regular.typeface.json';
+import type { Shape } from 'three';
 import type { Point2 } from './types';
 
 const font = new FontLoader().parse(fontData as FontData);
@@ -24,15 +25,16 @@ function contour(points: { x: number; y: number }[], positive: boolean): Point2[
   return result;
 }
 
+/** Sample one glyph shape into CAD contours: the outer contour first, then its holes. */
+export function shapeContours(shape: Shape): Point2[][] {
+  const points = shape.extractPoints(16);
+  return [contour(points.shape, true), ...points.holes.map((hole) => contour(hole, false))];
+}
+
 /** Flatten the bundled font into real CAD contours, preserving counters/holes. */
 export function textContours(label: string, size: number): Point2[][] {
   const shapes = font.generateShapes(label.trim(), size);
-  const polygons: Point2[][] = [];
-  for (const shape of shapes) {
-    const points = shape.extractPoints(16);
-    polygons.push(contour(points.shape, true));
-    for (const hole of points.holes) polygons.push(contour(hole, false));
-  }
+  const polygons: Point2[][] = shapes.flatMap(shapeContours);
   if (!polygons.length) return [];
   const all = polygons.flat();
   const xs = all.map(([x]) => x);
