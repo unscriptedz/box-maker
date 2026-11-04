@@ -128,3 +128,17 @@ describe('partColours', () => {
     expect(Array.from(colours.slice(9, 12))).toEqual(Array.from(new Float32Array(PART_PALETTE[1])));
   });
 });
+
+describe('partColours with coloured pieces', () => {
+  it('uses each piece colour in order', () => {
+    const single: GeometryMesh = { positions: new Float32Array(9), indices: new Uint32Array([0, 1, 2]), volume: 1, surfaceArea: 1, triangleCount: 1, bounds: { min: [0, 0, 0], max: [1, 1, 1] } };
+    const mesh: GeometryMesh = { ...single, positions: new Float32Array(27), indices: new Uint32Array([0, 1, 2, 3, 4, 5, 6, 7, 8]), triangleCount: 3, parts: [
+      { id: 'box', label: 'box', filename: 'box', mesh: single, previewTriangles: 1, previewPieces: [{ triangles: 1, colour: [0.6, 0.7, 0.6] }] },
+      { id: 'plate', label: 'plate', filename: 'plate', mesh: single, previewTriangles: 2, previewPieces: [{ triangles: 1, colour: [1, 1, 1] }, { triangles: 1, colour: [1, 0.5, 0.5] }] },
+    ] };
+    const colours = partColours(mesh)!;
+    expect(Array.from(colours.slice(0, 3))).toEqual(Array.from(new Float32Array([0.6, 0.7, 0.6])));
+    expect(Array.from(colours.slice(9, 12))).toEqual([1, 1, 1]);
+    expect(Array.from(colours.slice(18, 21))).toEqual([1, 0.5, 0.5]);
+  });
+});

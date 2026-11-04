@@ -1,5 +1,13 @@
 export type Point2 = [number, number];
 
+export type Colour = readonly [number, number, number];
+
+/** A run of preview triangles drawn in one colour (for example a plate and its letters). */
+export interface PreviewPiece {
+  triangles: number;
+  colour: Colour;
+}
+
 /** One separately printed piece of a multi-part design. */
 export interface GeometryPart {
   id: string;
@@ -11,6 +19,8 @@ export interface GeometryPart {
   mesh: GeometryMesh;
   /** Triangles this part contributes to the preview mesh, in part order. */
   previewTriangles: number;
+  /** Colours for the part's preview triangles, in order; absent parts use the default palette. */
+  previewPieces?: readonly PreviewPiece[];
 }
 
 /** Coordinates and thicknesses use millimetres, area mm² and volume mm³. Z is up. */

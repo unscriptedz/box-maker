@@ -108,3 +108,20 @@ describe('composeParts', () => {
     expect(composed.parts!.map((part) => [part.id, part.label, part.filename, part.previewTriangles, part.mesh.bounds.min[0]])).toEqual([['a', 'A', 'a', 4, 10], ['b', 'B', 'b', 4, 20]]);
   });
 });
+
+describe('multi-colour preview pieces', () => {
+  const tetra = (offset: number): GeometryMesh => ({
+    positions: new Float32Array([offset, 0, 0, 1 + offset, 0, 0, offset, 1, 0, offset, 0, 1]),
+    indices: new Uint32Array([0, 2, 1, 0, 1, 3, 0, 3, 2, 1, 2, 3]),
+    volume: 1 / 6, surfaceArea: 2, triangleCount: 4, bounds: { min: [offset, 0, 0], max: [1 + offset, 1, 1] },
+  });
+  it('records each preview piece of a part with its colour', () => {
+    const composed = composeParts([
+      { id: 'box', label: 'box', filename: 'box', preview: tetra(0), mesh: tetra(0), colour: [0.6, 0.7, 0.6] },
+      { id: 'plate', label: 'plate', filename: 'plate', preview: [{ mesh: tetra(5), colour: [1, 1, 1] }, { mesh: tetra(10), colour: [1, 0.5, 0.6] }], mesh: tetra(20) },
+    ]);
+    expect(composed.triangleCount).toBe(12);
+    expect(composed.parts!.map((part) => part.previewTriangles)).toEqual([4, 8]);
+    expect(composed.parts!.map((part) => part.previewPieces)).toEqual([[{ triangles: 4, colour: [0.6, 0.7, 0.6] }], [{ triangles: 4, colour: [1, 1, 1] }, { triangles: 4, colour: [1, 0.5, 0.6] }]]);
+  });
+});

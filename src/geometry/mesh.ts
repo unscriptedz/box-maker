@@ -1,18 +1,27 @@
 import type { Manifold, Mesh } from 'manifold-3d';
-import type { GeometryMesh, GeometryPart } from './types';
+import type { Colour, GeometryMesh, GeometryPart, PreviewPiece } from './types';
 
-export interface PartInput extends Omit<GeometryPart, 'previewTriangles'> {
-  /** The part as it sits in the assembled design, for the viewport. */
-  preview: GeometryMesh;
+export interface PartInput extends Omit<GeometryPart, 'previewTriangles' | 'previewPieces'> {
+  /** The part as it sits in the assembled design, for the viewport, optionally
+   * as several coloured pieces (a plate and its letters print as one part). */
+  preview: GeometryMesh | readonly { mesh: GeometryMesh; colour: Colour }[];
+  /** Preview colour for a single-mesh preview; omitted parts use the default palette. */
+  colour?: Colour;
+}
+
+function previewMeshes(part: PartInput): { mesh: GeometryMesh; colour?: Colour }[] {
+  return Array.isArray(part.preview) ? [...part.preview] : [{ mesh: part.preview as GeometryMesh, colour: part.colour }];
 }
 
 /** Combine separately printed parts into one preview mesh that still carries each part's export mesh. */
 export function composeParts(parts: readonly PartInput[]): GeometryMesh {
-  const positions = new Float32Array(parts.reduce((total, { preview }) => total + preview.positions.length, 0));
-  const indices = new Uint32Array(parts.reduce((total, { preview }) => total + preview.indices.length, 0));
+  const pieces = parts.map(previewMeshes);
+  const meshes = pieces.flat().map(({ mesh }) => mesh);
+  const positions = new Float32Array(meshes.reduce((total, mesh) => total + mesh.positions.length, 0));
+  const indices = new Uint32Array(meshes.reduce((total, mesh) => total + mesh.indices.length, 0));
   const bounds = { min: [Infinity, Infinity, Infinity] as [number, number, number], max: [-Infinity, -Infinity, -Infinity] as [number, number, number] };
   let vertexOffset = 0, indexOffset = 0;
-  for (const { preview } of parts) {
+  for (const preview of meshes) {
     positions.set(preview.positions, vertexOffset * 3);
     for (let index = 0; index < preview.indices.length; index++) indices[indexOffset + index] = preview.indices[index] + vertexOffset;
     for (let axis = 0; axis < 3; axis++) {
@@ -24,10 +33,16 @@ export function composeParts(parts: readonly PartInput[]): GeometryMesh {
   }
   return {
     positions, indices, bounds,
-    volume: parts.reduce((total, { preview }) => total + preview.volume, 0),
-    surfaceArea: parts.reduce((total, { preview }) => total + preview.surfaceArea, 0),
-    triangleCount: parts.reduce((total, { preview }) => total + preview.triangleCount, 0),
-    parts: parts.map(({ id, label, filename, mesh, preview }) => ({ id, label, filename, mesh, previewTriangles: preview.triangleCount })),
+    volume: meshes.reduce((total, mesh) => total + mesh.volume, 0),
+    surfaceArea: meshes.reduce((total, mesh) => total + mesh.surfaceArea, 0),
+    triangleCount: meshes.reduce((total, mesh) => total + mesh.triangleCount, 0),
+    parts: parts.map(({ id, label, filename, mesh }, index) => {
+      const own = pieces[index];
+      const previewTriangles = own.reduce((total, piece) => total + piece.mesh.triangleCount, 0);
+      const coloured = own.every((piece) => piece.colour);
+      const previewPieces: PreviewPiece[] | undefined = coloured ? own.map((piece) => ({ triangles: piece.mesh.triangleCount, colour: piece.colour! })) : undefined;
+      return { id, label, filename, mesh, previewTriangles, ...(previewPieces ? { previewPieces } : {}) };
+    }),
   };
 }
 

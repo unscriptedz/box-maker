@@ -63,14 +63,17 @@ export function partColours(mesh: GeometryMesh): Float32Array | null {
   if (!mesh.parts) return null;
   const colours = new Float32Array(mesh.positions.length);
   let triangle = 0;
-  mesh.parts.forEach((part, index) => {
-    const [r, g, b] = PART_PALETTE[index % PART_PALETTE.length];
-    for (let end = triangle + part.previewTriangles; triangle < end; triangle++) {
+  const paint = (count: number, [r, g, b]: readonly [number, number, number]) => {
+    for (let end = triangle + count; triangle < end; triangle++) {
       for (let corner = 0; corner < 3; corner++) {
         const vertex = mesh.indices[triangle * 3 + corner] * 3;
         colours[vertex] = r; colours[vertex + 1] = g; colours[vertex + 2] = b;
       }
     }
+  };
+  mesh.parts.forEach((part, index) => {
+    if (part.previewPieces) for (const piece of part.previewPieces) paint(piece.triangles, piece.colour);
+    else paint(part.previewTriangles, PART_PALETTE[index % PART_PALETTE.length]);
   });
   return colours;
 }
