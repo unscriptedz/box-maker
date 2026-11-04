@@ -1,0 +1,96 @@
+import type { Manifold } from 'manifold-3d';
+import type { ManifoldModule } from '../../geometry/manifold';
+import { composeParts, extractMesh } from '../../geometry/mesh';
+import type { GeometryMesh } from '../../geometry/types';
+import { resolveGrid } from '../storage-organiser/layout';
+import { trayWithWallsSolid } from '../storage-organiser/generate';
+import { renderedName, toTray, validateNameOrganiser } from './layout';
+import type { NameOrganiserParameters } from './parameters';
+
+type Own = <T extends { delete(): void }>(value: T) => T;
+
+/** Hidden overlap so a pocket cut starts outside the front face rather than on it. */
+const POCKET_OVERLAP = 0.05;
+/** Pocket regions this close to a tray face are carried straight through it. */
+const SKIRT_BAND = 0.5;
+/** How far a skirt reaches past the face it crosses. */
+const SKIRT_REACH = 1;
+/** Pocket outline vertices closer than this (mm) are merged; far below print resolution. */
+const POCKET_SIMPLIFY = 0.001;
+
+type CrossSection = InstanceType<ManifoldModule['CrossSection']>;
+
+/** Letters stand on Z = 0 and often reach the rim or the fitted tray ends, so a
+ * pocket outline can graze a tray face at a shallow angle and leave slivers that
+ * collapse in Float32 STL. Wherever the outline comes within SKIRT_BAND of the
+ * underside, rim or either end, add a rectangle spanning that part of the outline
+ * that crosses the face at right angles. The pocket only widens near the face,
+ * so the letters still fit with at least the configured clearance. */
+function skirtedPocket(module: ManifoldModule, pocket: CrossSection, length: number, height: number, own: Own): CrossSection {
+  const far = length / 2 + height + 10;
+  const rectangle = (x0: number, z0: number, x1: number, z1: number) => own(new module.CrossSection([[[x0, z0], [x1, z0], [x1, z1], [x0, z1]]], 'Positive'));
+  const bands = [
+    { band: rectangle(-far, -far, far, SKIRT_BAND), skirt: (b: { min: number[]; max: number[] }) => rectangle(b.min[0], -SKIRT_REACH, b.max[0], SKIRT_BAND) },
+    { band: rectangle(-far, height - SKIRT_BAND, far, far), skirt: (b: { min: number[]; max: number[] }) => rectangle(b.min[0], height - SKIRT_BAND, b.max[0], height + SKIRT_REACH) },
+    { band: rectangle(-far, -far, -length / 2 + SKIRT_BAND, far), skirt: (b: { min: number[]; max: number[] }) => rectangle(-length / 2 - SKIRT_REACH, b.min[1], -length / 2 + SKIRT_BAND, b.max[1]) },
+    { band: rectangle(length / 2 - SKIRT_BAND, -far, far, far), skirt: (b: { min: number[]; max: number[] }) => rectangle(length / 2 - SKIRT_BAND, b.min[1], length / 2 + SKIRT_REACH, b.max[1]) },
+  ];
+  const skirts: CrossSection[] = [];
+  for (const { band, skirt } of bands) {
+    for (const piece of own(pocket.intersect(band)).decompose()) {
+      own(piece);
+      if (piece.area() > 0) skirts.push(skirt(piece.bounds()));
+    }
+  }
+  const outline = skirts.length ? own(module.CrossSection.union([pocket, ...skirts])) : pocket;
+  // Booleans and offsets can leave vertices closer than Float32 resolution, or
+  // collinear on a skirt edge exactly where a tray face crosses it. Remove them.
+  return own(outline.simplify(POCKET_SIMPLIFY));
+}
+
+/** The assembled solids: the pocketed tray and the letters seated in front of
+ * it, in design coordinates. Every Manifold object is registered with `own`. */
+export function buildNameOrganiserSolids(module: ManifoldModule, p: NameOrganiserParameters, own: Own): { tray: Manifold; letters: Manifold } {
+  const errors = validateNameOrganiser(p);
+  if (errors.length) throw new Error(errors.join(' '));
+  const trayParameters = toTray(p);
+  let tray = trayWithWallsSolid(module, trayParameters, resolveGrid(trayParameters), own);
+  const rendered = renderedName(p)!;
+  const letters2D = own(new module.CrossSection(rendered.polygons, 'Positive'));
+  // The tray is centred on the origin, so its front face lies at -trayDepth / 2.
+  const frontY = -p.trayDepth / 2;
+  // Extruding along +Z then rotating +90° about X turns the 2D outline's Y into
+  // design Z (up) and the extrusion into -Y (towards the front).
+  const standing = (section: InstanceType<ManifoldModule['CrossSection']>, depth: number) =>
+    own(own(own(section.extrude(depth)).rotate([90, 0, 0])).translate([0, frontY + p.pocketDepth, 0]));
+  if (p.pocketDepth > 0) {
+    const outline = p.pocketClearance > 0 ? own(letters2D.offset(p.pocketClearance, 'Round', 2, 16)) : letters2D;
+    const pocket = standing(skirtedPocket(module, outline, trayParameters.length, p.trayHeight, own), p.pocketDepth + POCKET_OVERLAP);
+    // A pocket corner can land exactly on a rim triangulation diagonal, leaving
+    // a zero-area triangle; Manifold's tolerance-based simplify removes it.
+    tray = own(own(tray.subtract(pocket)).simplify(POCKET_SIMPLIFY));
+  }
+  const letters = standing(letters2D, p.letterDepth);
+  return { tray, letters };
+}
+
+/** Preview mesh of both parts assembled, carrying the tray and the face-down letters for export. */
+export function buildNameOrganiser(module: ManifoldModule, p: NameOrganiserParameters): GeometryMesh {
+  const allocated: { delete(): void }[] = [];
+  const own: Own = (value) => { allocated.push(value); return value; };
+  try {
+    const { tray, letters } = buildNameOrganiserSolids(module, p, own);
+    // Lay the letters on their front face: a second +90° about X puts the front
+    // face at the bottom; translate it onto Z = 0 and centre the name on Y.
+    const rotated = own(letters.rotate([90, 0, 0]));
+    const box = rotated.boundingBox();
+    const flat = own(rotated.translate([0, -(box.min[1] + box.max[1]) / 2, -box.min[2]]));
+    const trayMesh = extractMesh(tray);
+    return composeParts([
+      { id: 'tray', label: 'tray', filename: 'tray', preview: trayMesh, mesh: trayMesh },
+      { id: 'letters', label: 'letters', filename: 'letters', preview: extractMesh(letters), mesh: extractMesh(flat) },
+    ]);
+  } finally {
+    for (let index = allocated.length - 1; index >= 0; index--) allocated[index].delete();
+  }
+}

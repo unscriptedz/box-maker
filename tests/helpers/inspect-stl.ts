@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 
 /** Independent check of the serialized Float32 STL, without the CAD engine. */
-export function inspectStl(buffer: ArrayBuffer | Uint8Array) {
+/** Pass the expected number of separate pieces for multi-island parts such as face-down letters. */
+export function inspectStl(buffer: ArrayBuffer | Uint8Array, options: { components?: number } = {}) {
   const bytes = buffer instanceof Uint8Array ? buffer : new Uint8Array(buffer);
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
   assert.ok(bytes.length >= 84, 'STL header');
@@ -44,7 +45,8 @@ export function inspectStl(buffer: ArrayBuffer | Uint8Array) {
     volume += (a[0] * (b[1] * c[2] - b[2] * c[1]) + a[1] * (b[2] * c[0] - b[0] * c[2]) + a[2] * (b[0] * c[1] - b[1] * c[0])) / 6;
   }
   assert.ok([...edges.values()].every(({ count, direction }) => count === 2 && direction === 0), 'Closed, consistently oriented material surface');
-  assert.equal(new Set(parents.map((_, id) => root(id))).size, 1, 'One connected material surface');
+  const components = new Set(parents.map((_, id) => root(id))).size;
+  assert.equal(components, options.components ?? 1, 'Expected number of connected material surfaces');
   assert.ok(volume > 0, 'Positive signed volume');
-  return { triangles, volume, size: max.map((value, axis) => value - min[axis]) };
+  return { triangles, volume, components, size: max.map((value, axis) => value - min[axis]) };
 }

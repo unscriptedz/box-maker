@@ -1,3 +1,4 @@
+import { nameOrganiserGenerator } from '../src/generators/name-organiser/definition';
 import { createHash } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { beforeAll, describe, expect, it } from 'vitest';
@@ -14,8 +15,9 @@ describe('headless generator dispatch and preserved printable geometry', () => {
     module = await initManifold({ wasmBinary: await readFile(new URL('../node_modules/manifold-3d/manifold.wasm', import.meta.url)) });
   }, 20_000);
 
-  it('registers the implemented box and organiser and creates independent defaults', () => {
-    expect(generators.map(({ id }) => id)).toEqual(['storage-box', 'storage-organiser']);
+  it('registers the implemented box, organiser and name organiser and creates independent defaults', () => {
+    expect(generators.map(({ id }) => id)).toEqual(['storage-box', 'storage-organiser', 'name-organiser']);
+    expect(getGenerator('name-organiser')).toBe(nameOrganiserGenerator);
     expect(getGenerator('storage-organiser')).toBe(storageOrganiserGenerator);
     expect(getGenerator('storage-box')).toBe(storageBoxGenerator);
     const first = storageBoxGenerator.createDefaultParameters();
