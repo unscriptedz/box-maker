@@ -1,0 +1,6 @@
+.font-select { width: 100%; min-height: 40px; padding: 8px 12px; border: 1px solid var(--border); border-radius: var(--radius-small); color: var(--text); background: var(--surface); font: inherit; }
+.font-select:focus-visible { outline: 3px solid var(--accent-light); outline-offset: 3px; }
+.length-mode { display: flex; flex-wrap: wrap; gap: 8px 18px; margin-bottom: 14px; font-size: 13px; }
+.length-mode label { display: inline-flex; align-items: center; gap: 8px; cursor: pointer; }
+.plate-warning { color: var(--warning, #e8b04b); }
+.print-instructions { color: var(--text); }

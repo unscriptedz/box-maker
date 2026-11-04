@@ -17,10 +17,20 @@ export const NAME_RANGES = {
 
 export type NameNumericKey = keyof typeof NAME_RANGES | 'rows' | 'columns' | 'dividerThickness' | 'dividerHeight';
 
+// The editor, layout, summaries and 3D adapters all ask for the same rendering
+// on every render; keep the few most recent results. Results are never mutated.
+const renderCache = new Map<string, RenderedName | null>();
+const RENDER_CACHE_SIZE = 8;
+
 /** The rendered name, or null when the parameters cannot produce outlines. */
 export function renderedName(p: NameOrganiserParameters): RenderedName | null {
   if (typeof p.name !== 'string' || !Number.isFinite(p.letterHeight) || p.letterHeight <= 0 || !Number.isFinite(p.letterSpacing)) return null;
-  return renderName(p.name, p.font, p.letterHeight, p.letterSpacing);
+  const key = JSON.stringify([p.name, p.font, p.letterHeight, p.letterSpacing]);
+  if (renderCache.has(key)) return renderCache.get(key)!;
+  const rendered = renderName(p.name, p.font, p.letterHeight, p.letterSpacing);
+  renderCache.set(key, rendered);
+  if (renderCache.size > RENDER_CACHE_SIZE) renderCache.delete(renderCache.keys().next().value!);
+  return rendered;
 }
 
 /** Exterior tray length: the custom value, or the name width plus both end margins. */

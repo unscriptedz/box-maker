@@ -2,17 +2,21 @@ import { useRef, useState } from 'react';
 import { DesignStudio } from './studio/DesignStudio';
 import { storageBoxStudioModule } from './generators/storage-box/studio';
 import { storageOrganiserStudioModule } from './generators/storage-organiser/studio';
+import { nameOrganiserStudioModule } from './generators/name-organiser/studio';
 import type { Draft } from './designs/types';
 import type { AnyStudioModule, StudioWorkspace } from './studio/workspace';
 import './App.css';
 
-const modules: readonly AnyStudioModule[] = [storageBoxStudioModule, storageOrganiserStudioModule];
+const modules: readonly AnyStudioModule[] = [storageBoxStudioModule, storageOrganiserStudioModule, nameOrganiserStudioModule];
 
 export default function App() {
   // In-memory drafts survive switching even when browser storage cannot be written.
   const drafts = useRef<Record<string, Draft<unknown>>>({});
   const [active, setActive] = useState<{ id: string; toast?: string }>(() => {
-    try { return { id: localStorage.getItem('formbox.active-generator.v1') === 'storage-organiser' ? 'storage-organiser' : 'storage-box' }; }
+    try {
+      const stored = localStorage.getItem('formbox.active-generator.v1');
+      return { id: modules.some(({ generator }) => generator.id === stored) ? stored! : 'storage-box' };
+    }
     catch { return { id: 'storage-box' }; }
   });
   const workspace: StudioWorkspace = {

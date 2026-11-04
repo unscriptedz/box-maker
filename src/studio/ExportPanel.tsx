@@ -34,12 +34,13 @@ export function ExportPanel({ readiness, currentMesh, summary, operation, onExpo
           </div>
         </div>
         <div className="export-actions">
-          {currentMesh?.parts ? currentMesh.parts.map((part) => (
-            <Button key={part.id} variant="primary" className="export-stl" aria-label={`Export ${part.label} STL`} aria-describedby="export-message" aria-busy={operation === 'stl'} disabled={!readiness.canExport} onClick={() => onExportPart(part)}>
+          {currentMesh?.parts || summary.partLabels ? (currentMesh?.parts ?? summary.partLabels!.map((label) => ({ id: label, label, part: null }))).map((entry) => {
+            const part = 'mesh' in entry ? entry : null;
+            return <Button key={entry.id} variant="primary" className="export-stl" aria-label={`Export ${entry.label} STL`} aria-describedby="export-message" aria-busy={operation === 'stl'} disabled={!readiness.canExport || !part} onClick={() => { if (part) onExportPart(part); }}>
               {operation === 'stl' ? <LoaderCircle size={16} className="spin" aria-hidden="true" /> : <ArrowDownToLine size={16} aria-hidden="true" />}
-              {operation === 'stl' ? 'Exporting…' : `Export ${part.label} STL`}<span className="button-unit">.stl</span>
-            </Button>
-          )) : <Button variant="primary" className="export-stl" aria-label="Export STL" aria-describedby="export-message" aria-busy={operation === 'stl'} disabled={!readiness.canExport} onClick={onExportStl}>
+              {operation === 'stl' ? 'Exporting…' : `Export ${entry.label} STL`}<span className="button-unit">.stl</span>
+            </Button>;
+          }) : <Button variant="primary" className="export-stl" aria-label="Export STL" aria-describedby="export-message" aria-busy={operation === 'stl'} disabled={!readiness.canExport} onClick={onExportStl}>
             {operation === 'stl' ? <LoaderCircle size={16} className="spin" aria-hidden="true" /> : <ArrowDownToLine size={16} aria-hidden="true" />}
             {operation === 'stl' ? 'Exporting…' : 'Export STL'}<span className="button-unit">.stl</span>
           </Button>}

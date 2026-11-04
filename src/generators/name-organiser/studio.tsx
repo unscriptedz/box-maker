@@ -1,0 +1,70 @@
+import { Type } from 'lucide-react';
+import type { GeneratorLayoutProps, StudioModule } from '../../studio/types';
+import { FONT_LABELS } from '../../fonts';
+import { OrganiserLayout } from '../storage-organiser/OrganiserLayout';
+import { clearSpaceSummary, formatMm, validateOrganiser } from '../storage-organiser/layout';
+import { actOnOrganiserSurface, moveOrganiserSurface, organiserSurfaces } from '../storage-organiser/viewport-editing';
+import '../storage-organiser/organiser.css';
+import './name-organiser.css';
+import { nameOrganiserDescriptor, type NameOrganiserParameters } from './parameters';
+import { nameOrganiserFiles, nameOrganiserStorage } from './persistence';
+import { NameOrganiserEditor } from './NameOrganiserEditor';
+import { nameMetrics, toTray, trayLength, withLayout } from './layout';
+
+function NameOrganiserHelp() {
+  return <ol className="help-steps">
+    <li><span>01</span><div><strong>Type a name</strong><p>Choose a font and letter size. The tray fits the name automatically, or choose a custom length.</p></div></li>
+    <li><span>02</span><div><strong>Arrange the compartments</strong><p>Choose rows and columns, then drag a divider in the top-down layout or the 3D view. Undo reverses an edit.</p></div></li>
+    <li><span>03</span><div><strong>Print in two parts</strong><p>Export the tray and the letters as separate STL files. Print the tray upright and the letters face down, in any colours, then glue the letters into their pockets. No supports are needed.</p></div></li>
+  </ol>;
+}
+
+/** The organiser's top-down layout, editing only this design's grid. */
+function NameOrganiserLayout(props: GeneratorLayoutProps<NameOrganiserParameters>) {
+  return <OrganiserLayout {...props} parameters={toTray(props.parameters)} onChange={(tray) => props.onChange(withLayout(props.parameters, tray))} />;
+}
+
+/** Only internal dividers are editable in 3D; the length follows the name. */
+const isDivider = (id: string) => /^(column|row)-\d+$/.test(id);
+
+const size = (p: NameOrganiserParameters): [number, number, number] => {
+  const metrics = nameMetrics(p);
+  return metrics ? [metrics.length, metrics.overallDepth, metrics.overallHeight] : [trayLength(p), p.trayDepth, p.trayHeight];
+};
+
+export const nameOrganiserStudioModule: StudioModule<NameOrganiserParameters> = {
+  generator: nameOrganiserDescriptor, storage: nameOrganiserStorage, files: nameOrganiserFiles,
+  label: 'Name Organiser', description: 'A compartment tray fronted by a name in bulky 3D letters, printed as two parts.',
+  defaultName: 'Name caddy', untitledName: 'Untitled name organiser', filename: 'name-organiser',
+  backToEditorLabel: 'Back to your name organiser', Editor: NameOrganiserEditor, Layout: NameOrganiserLayout, history: true,
+  viewportEditing: {
+    surfaces: (p) => organiserSurfaces(toTray(p)).filter(({ id }) => isDivider(id)),
+    move: (p, id, position) => isDivider(id) ? withLayout(p, moveOrganiserSurface(toTray(p), id, position)) : p,
+    act: (p, id, action) => {
+      if (!isDivider(id)) return { parameters: p, selectedId: null };
+      const result = actOnOrganiserSurface(toTray(p), id, action);
+      return { parameters: withLayout(p, result.parameters), selectedId: result.selectedId };
+    },
+  },
+  formatFieldError: (fields) => fields.size ? 'Finish the highlighted measurements. Rows and columns must be whole numbers; all sizes are in millimetres.' : null,
+  Thumbnail: () => <Type size={26} />,
+  measurements: size,
+  summaryRows: (p) => [
+    { label: 'Name', value: `“${p.name}” in ${FONT_LABELS[p.font]}` },
+    { label: 'Letters', value: `${formatMm(p.letterHeight)} mm tall · ${formatMm(p.letterDepth)} mm deep · ${formatMm(p.letterSpacing)} mm spacing` },
+    { label: 'Overall length × depth × height', value: `${size(p).map(formatMm).join(' × ')} mm`, detail: p.lengthMode === 'fit' ? `Tray fits the name with ${formatMm(p.endMargin)} mm at each end.` : 'Custom tray length.' },
+    { label: 'Tray depth × height', value: `${formatMm(p.trayDepth)} × ${formatMm(p.trayHeight)} mm` },
+    { label: 'Layout', value: `${p.layout.rows} rows × ${p.layout.columns} columns` },
+    { label: 'Wall / floor thickness', value: `${formatMm(p.wallThickness)} / ${formatMm(p.floorThickness)} mm` },
+    { label: 'Letter pockets', value: p.pocketDepth > 0 ? `${formatMm(p.pocketDepth)} mm deep · ${formatMm(p.pocketClearance)} mm clearance` : 'None (flat front)' },
+  ],
+  exportSummary: (p) => ({ partCount: 2, partLabels: ['tray', 'letters'], properties: [
+    { label: 'Name', value: p.name.trim() || '—' },
+    { label: 'Clear space', value: validateOrganiser(toTray(p)).length ? 'Check settings' : clearSpaceSummary(toTray(p)) },
+  ] }),
+  help: { eyebrow: 'MADE FOR SOMEONE', title: 'A name organiser, your way', Content: NameOrganiserHelp },
+  viewport: {
+    ariaLabel: 'Interactive 3D view of the name organiser, showing the tray and the letters in place. Drag dividers sideways, or select one for add/remove controls. Drag empty space or Alt-drag to orbit, scroll to zoom and right-drag to pan. Home resets the view.',
+    loadingTitle: 'Building your name organiser',
+  },
+};

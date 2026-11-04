@@ -33,6 +33,8 @@ export interface DesignSummaryRow {
 export interface ExportSummary {
   partCount: number;
   properties: readonly DesignSummaryRow[];
+  /** Labels of separately exported parts, so their buttons stay visible while no mesh is ready. */
+  partLabels?: readonly string[];
 }
 
 export interface GeneratorLayoutProps<P> {

@@ -157,6 +157,8 @@ test('starting or opening a design never discards unsaved work without confirmat
   await edit(page, 'Width', '150');
   await page.getByRole('button', { name: 'New design', exact: true }).click();
   const choose = page.getByRole('dialog', { name: 'New design' });
+  await expect(choose.getByRole('button', { name: /^(Storage Box|Storage Organiser|Name Organiser)/ })).toHaveCount(3);
+  await expect(choose.getByRole('button', { name: /^Name Organiser/ })).toContainText('printed as two parts');
   await choose.getByRole('button', { name: /^Storage Box/ }).click();
   await expect(discard(page)).toContainText('Your unsaved changes to “Everyday box” will be discarded.');
   await discard(page).getByRole('button', { name: 'Keep editing', exact: true }).click();
