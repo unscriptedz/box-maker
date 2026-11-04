@@ -106,15 +106,20 @@ export function plateHeight(p: NameOrganiserParameters): number {
 
 /** Exterior tray length: the custom value, or the name (block) or plate (plaque) width plus both end margins. */
 export function trayLength(p: NameOrganiserParameters): number {
+  // A cloud box follows the plate exactly: custom length and end margin do not apply.
+  if (isCloudBox(p)) return renderedName(p) ? plateWidth(p) : 10;
   if (p.lengthMode === 'custom') return p.trayLength ?? NaN;
   const rendered = renderedName(p);
   if (!rendered) return 10;
   return (p.frontStyle === 'plaque' ? plateWidth(p) : rendered.width) + 2 * p.endMargin;
 }
 
-/** Exterior tray height: a plaque box can match the plate's top. */
+/** A plaque on a cloud box: the box takes the plate's shape. */
+export const isCloudBox = (p: NameOrganiserParameters) => p.frontStyle === 'plaque' && p.boxShape === 'cloud';
+
+/** Exterior tray height: a plaque box can match the plate's top (a cloud box always does). */
 export function trayHeight(p: NameOrganiserParameters): number {
-  if (p.frontStyle === 'plaque' && p.trayHeightMode === 'plate') {
+  if (p.frontStyle === 'plaque' && (p.trayHeightMode === 'plate' || p.boxShape === 'cloud')) {
     const height = p.letterLift + plateHeight(p);
     return Number.isFinite(height) ? height : p.trayHeight;
   }
@@ -185,8 +190,13 @@ export function validateNameOrganiser(p: NameOrganiserParameters): string[] {
   const rendered = renderedName(p);
   if (!rendered) return ['Type a name with at least one letter.'];
   const length = trayLength(p);
+  const rims = p.rimCloud.back || p.rimCloud.left || p.rimCloud.right;
+  // A cloud box's side bumps shape its footprint; they must stay small next to the depth.
+  if (rims && isCloudBox(p) && p.rimBumpSize > p.trayDepth / 4 + 1e-9) {
+    errors.push(`Cloud side bumps must be at most ${formatMm(p.trayDepth / 4)} mm for a box ${formatMm(p.trayDepth)} mm deep.`);
+  }
   // Rim bumps rise from the wall top; they must stay smaller than the wall above the floor.
-  if ((p.rimCloud.back || p.rimCloud.left || p.rimCloud.right) && p.rimBumpSize > trayHeight(p) - p.floorThickness + 1e-9) {
+  if (rims && !isCloudBox(p) && p.rimBumpSize > trayHeight(p) - p.floorThickness + 1e-9) {
     errors.push(`Rim bumps must be at most ${formatMm(trayHeight(p) - p.floorThickness)} mm for this box height.`);
   }
   if (!block) return [...errors, ...validatePlaque(p, length), ...validateOrganiser(toTray(p))];
@@ -221,8 +231,8 @@ function validatePlaque(p: NameOrganiserParameters, length: number): string[] {
   if (p.plateBorder < p.plateEdgeRadius + 1 - 1e-9) errors.push(`Plate border must be at least ${formatMm(p.plateEdgeRadius + 1)} mm so the rounded edge leaves 1 mm around the letters.`);
   const solid = p.plateEdgeRadius + BOTTOM_CHAMFER + MIN_WALL_BEHIND_POCKET;
   if (p.plateThickness < solid - 1e-9) errors.push(`Plate thickness must be at least ${formatMm(solid)} mm so the chamfer and rounded edge leave a solid plate.`);
-  const rounded = p.boxShape === 'rounded';
-  if (rounded && length < p.trayDepth - 1e-9) errors.push('A rounded box must be at least as long as it is deep. Lengthen the box or reduce its depth.');
+  const rounded = p.boxShape === 'rounded' || p.boxShape === 'cloud';
+  if (rounded && length < p.trayDepth - 1e-9) errors.push(`A ${p.boxShape} box must be at least as long as it is deep. ${p.boxShape === 'cloud' ? 'Use a longer name or larger letters, or' : 'Lengthen the box or'} reduce its depth.`);
   const width = plateWidth(p), height = plateHeight(p);
   if (width > length + 1e-9) errors.push(`The plate is wider than the box. Use a box length of at least ${formatMm(width)} mm, or Fit the plate.`);
   // The plate is glued to the flat part of the box front.

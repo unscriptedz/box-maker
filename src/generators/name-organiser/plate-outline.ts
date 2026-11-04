@@ -86,6 +86,24 @@ function bumpCentres(ring: Point2[], radius: number): Point2[] {
   return accepted;
 }
 
+/** Put a bump exactly on the ring's leftmost, rightmost and topmost points
+ * (above the bottom bump zone), replacing any bump crowding them, so the cloud is
+ * as wide and tall as the name, border and one bump: the box then fits closely. */
+function withEndBumps(bumps: Point2[], ring: Point2[], radius: number, above: number): Point2[] {
+  const spacing = BUMP_SPACING * radius;
+  const upper = ring.filter(([, v]) => v > above);
+  if (!upper.length) return bumps;
+  const middle = (values: number[]) => { const sorted = [...values].sort((a, b) => a - b); return (sorted[0] + sorted[sorted.length - 1]) / 2; };
+  const left = Math.min(...upper.map(([u]) => u)), right = Math.max(...upper.map(([u]) => u)), top = Math.max(...upper.map(([, v]) => v));
+  const ends: Point2[] = [
+    [left, middle(upper.filter(([u]) => Math.abs(u - left) < 1e-6).map(([, v]) => v))],
+    [right, middle(upper.filter(([u]) => Math.abs(u - right) < 1e-6).map(([, v]) => v))],
+    [middle(upper.filter(([, v]) => Math.abs(v - top) < 1e-6).map(([u]) => u)), top],
+  ];
+  const clear = bumps.filter(([u, v]) => ends.every(([eu, ev]) => Math.hypot(u - eu, v - ev) >= 0.75 * spacing));
+  return [...clear, ...ends];
+}
+
 /** The plaque's 2D outline around the name, in the chosen style. */
 export function plateOutline(module: ManifoldModule, p: NameOrganiserParameters, own: Own): PlateOutlineResult {
   const rendered = renderedName(p);
@@ -115,7 +133,7 @@ export function plateOutline(module: ManifoldModule, p: NameOrganiserParameters,
       const smooth = reachDown(close(outline, p.bumpSize, own));
       const ring = smooth.toPolygons().map((polygon) => polygon as Point2[]).reduce((largest, polygon) => (signedArea(polygon) > signedArea(largest) ? polygon : largest));
       // No bumps along the bottom: the straight cut would leave notches at the corners.
-      bumps = bumpCentres(ring, p.bumpSize).filter(([, v]) => v > cut + p.bumpSize);
+      bumps = withEndBumps(bumpCentres(ring, p.bumpSize).filter(([, v]) => v > cut + p.bumpSize), ring, p.bumpSize, cut + p.bumpSize);
       const circles = bumps.map(([x, y]) => own(own(module.CrossSection.circle(p.bumpSize, SEGMENTS)).translate([x, y])));
       outline = own(module.CrossSection.union([smooth, ...circles]));
     }

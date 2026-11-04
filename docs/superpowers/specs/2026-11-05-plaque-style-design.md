@@ -87,3 +87,14 @@ Unit: outline modes (no holes, straight bottom at v = 0, border distance, bump c
 ## Out of scope
 
 Name signs without a box, pins or recess joints, preview colour pickers, 3MF export, rims on the front wall, block-style rounded boxes.
+
+## Addendum (2026-11-05): cloud box
+
+Owner request: "the box needs to curve with the letters instead of a plate on the front", choosing **both** a cloud front view and a cloud footprint, with the letters still on the thin one-piece plate.
+
+- `boxShape` gains `cloud`, the default for new plaques (`rounded` and `square` remain).
+- **Front view.** The box is the intersection of its footprint (extruded up) with the plate's own outline (extruded front to back), placed at the letter lift and extended down to the desk. Every wall's top, and every divider's top (0.05 mm lower), follows the plate's cloud silhouette, so the glued plate and the box read as one cloud.
+- **Footprint (top view).** A stadium (length = plate width, end radius = depth / 2) with a straight front for the plate to glue to. The chosen `rimCloud` sides (back, left, right) get rounded bumps of radius `rimBumpSize`, placed inside the stadium so the footprint never exceeds length × depth.
+- **Sizes.** A cloud box always fits the plate: its length is the plate width (custom length and end margin do not apply) and its height follows the plate. The cloud plate outline places a bump at its leftmost and rightmost points, keeping its width within 0.5 mm of the formula (never wider); the box itself is built from the real plate outline, 0.5 mm shorter at each end so their edges never graze.
+- Rim bumps (the vertical scallops) apply to rounded and square boxes only.
+- Validation: a cloud box needs length ≥ depth, the glue rule as before, and rim bumps no larger than a quarter of the depth.

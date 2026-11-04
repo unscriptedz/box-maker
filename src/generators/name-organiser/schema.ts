@@ -40,7 +40,7 @@ export function parseNameOrganiserParameters(value: unknown): NameOrganiserParam
     plateThickness: number('plateThickness', 'Plate thickness'),
     letterRelief: number('letterRelief', 'Letter relief'),
     plateEdgeRadius: number('plateEdgeRadius', 'Plate edge rounding'),
-    boxShape: has('boxShape') ? enumChoice(p.boxShape, 'Box shape', ['rounded', 'square']) : PLAQUE_DEFAULTS.boxShape,
+    boxShape: has('boxShape') ? enumChoice(p.boxShape, 'Box shape', ['cloud', 'rounded', 'square']) : PLAQUE_DEFAULTS.boxShape,
     trayHeightMode: has('trayHeightMode') ? enumChoice(p.trayHeightMode, 'Box height mode', ['plate', 'custom']) : PLAQUE_DEFAULTS.trayHeightMode,
     rimCloud: has('rimCloud') ? parseRimSides(p.rimCloud) : { ...PLAQUE_DEFAULTS.rimCloud },
     rimBumpSize: number('rimBumpSize', 'Rim bump size'),

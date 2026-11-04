@@ -3,7 +3,8 @@ import type { GridLayout } from '../storage-organiser/parameters';
 
 export type FrontStyle = 'block' | 'plaque';
 export type PlateOutline = 'follow' | 'cloud' | 'rounded';
-export type BoxShape = 'rounded' | 'square';
+/** `cloud`: the box follows the plate's cloud from the front and has cloud sides from above. */
+export type BoxShape = 'cloud' | 'rounded' | 'square';
 export interface RimSides { back: boolean; left: boolean; right: boolean }
 export const RIM_SIDES = ['back', 'left', 'right'] as const;
 
@@ -51,11 +52,11 @@ export interface NameOrganiserParameters {
   letterRelief: number;
   /** Rounded top edge of the plate, mm. */
   plateEdgeRadius: number;
-  /** Plaque box footprint; block style is always square. */
+  /** Plaque box shape; block style is always square. */
   boxShape: BoxShape;
   /** `plate`: the box rim matches the plate top; `custom`: trayHeight. */
   trayHeightMode: 'plate' | 'custom';
-  /** Sides whose rim gets cloud bumps; the front never does. */
+  /** Sides that get cloud bumps (on the rim, or around the footprint of a cloud box); never the front. */
   rimCloud: RimSides;
   /** Rim bump radius, mm. */
   rimBumpSize: number;
@@ -77,7 +78,7 @@ export const DEFAULT_NAME_ORGANISER: NameOrganiserParameters = {
   lengthMode: 'fit', endMargin: 0, pocketDepth: 1, pocketClearance: 0.15,
   layout: { kind: 'grid', rows: 1, columns: 3, dividerThickness: 2, dividerHeight: 47, heightMode: 'tray' },
   ...PLAQUE_DEFAULTS,
-  frontStyle: 'plaque', trayHeightMode: 'plate', rimCloud: { back: true, left: true, right: true },
+  frontStyle: 'plaque', boxShape: 'cloud', trayHeightMode: 'plate', rimCloud: { back: true, left: true, right: true },
 };
 
 export const nameOrganiserDescriptor = {

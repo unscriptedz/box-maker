@@ -22,7 +22,8 @@ function withOwn<T>(run: (own: Own) => T): T {
   const own: Own = (value) => { allocated.push(value); return value; };
   try { return run(own); } finally { for (const value of allocated.reverse()) value.delete(); }
 }
-const plaque = (overrides: Partial<NameOrganiserParameters> = {}): NameOrganiserParameters => ({ ...DEFAULT_NAME_ORGANISER, rimCloud: { back: false, left: false, right: false }, ...overrides });
+// These tests exercise rounded and square boxes; the cloud box has its own tests.
+const plaque = (overrides: Partial<NameOrganiserParameters> = {}): NameOrganiserParameters => ({ ...DEFAULT_NAME_ORGANISER, boxShape: 'rounded', rimCloud: { back: false, left: false, right: false }, ...overrides });
 
 describe('plaque box size', () => {
   it('fits the box to the plate and matches its height to the plate top', () => withOwn((own) => {

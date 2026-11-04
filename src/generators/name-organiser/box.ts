@@ -2,8 +2,10 @@ import type { Manifold } from 'manifold-3d';
 import type { ManifoldModule } from '../../geometry/manifold';
 import { resolveGrid } from '../storage-organiser/layout';
 import { trayWithWallsSolid } from '../storage-organiser/generate';
-import { toTray } from './layout';
+import { isCloudBox, toTray } from './layout';
 import type { NameOrganiserParameters } from './parameters';
+import { plateOutline } from './plate-outline';
+import type { Point2 } from '../../geometry/types';
 
 type CrossSection = InstanceType<ManifoldModule['CrossSection']>;
 type Own = <T extends { delete(): void }>(value: T) => T;
@@ -116,6 +118,7 @@ function rimBumps(module: ManifoldModule, p: NameOrganiserParameters, outer: Cro
  * grid dividers are clipped to the rounded inside, with cloud bumps on the
  * chosen rims. Centred on X/Y, floor on Z = 0. */
 export function boxSolid(module: ManifoldModule, p: NameOrganiserParameters, own: Own): Manifold {
+  if (isCloudBox(p)) return cloudBox(module, p, own);
   const tray = toTray(p);
   const { length, width: depth, height, wallThickness: wall } = tray;
   const rounded = p.frontStyle === 'plaque' && p.boxShape === 'rounded';
@@ -154,4 +157,99 @@ function roundedBox(module: ManifoldModule, p: NameOrganiserParameters, own: Own
     parts.push(own(own(dividers.extrude(rise + OVERLAP)).translate([0, 0, floor - OVERLAP])));
   }
   return parts.length === 1 ? parts[0] : own(module.Manifold.union(parts));
+}
+
+/** A cloud box sits this far inside the plate at each end, so their edges never graze (mm). */
+const FOOTPRINT_INSET = 0.5;
+/** Footprint bump tips stay this far inside the stadium (mm). */
+const TIP_GAP = 0.3;
+/** The rectangle carrying the outline to the desk reaches this far into the plate (mm). */
+const BASE_REACH = 0.5;
+const BASE_INSET = 0.3;
+/** Footprint bumps are spaced about this many radii apart. */
+const FOOTPRINT_SPACING = 1.5;
+/** Valley softening of the footprint, as a share of the bump radius. */
+const FOOTPRINT_SOFTEN = 0.3;
+
+/** A stadium footprint with a straight front for the plate, and rounded bumps
+ * (radius rimBumpSize) along the chosen sides, kept inside length × depth. */
+export function cloudFootprint(module: ManifoldModule, p: NameOrganiserParameters, length: number, depth: number, own: Own): CrossSection {
+  const base = stadium(module, length, depth, own);
+  const { back, left, right } = p.rimCloud;
+  if (!back && !left && !right) return base;
+  // Bump tips stay TIP_GAP inside the stadium: a tip exactly touching its edge
+  // would leave near-duplicate points in the Float32 STL.
+  const r = p.rimBumpSize, radius = depth / 2, reach = Math.max(0, length / 2 - radius), centre = radius - r - TIP_GAP;
+  const centres: Point2[] = [];
+  const place = (span: number, at: (t: number) => Point2) => {
+    const count = Math.max(1, Math.round(span / (FOOTPRINT_SPACING * r)));
+    for (let i = 0; i <= count; i++) centres.push(at(i / count));
+  };
+  if (back && reach > 0) place(2 * reach, (t) => [-reach + 2 * reach * t, centre]);
+  const arc = (cx: number, from: number, to: number) => place(Math.PI * centre, (t) => {
+    const a = (from + (to - from) * t) * Math.PI / 180;
+    return [cx + centre * Math.cos(a), centre * Math.sin(a)];
+  });
+  if (left) arc(-reach, 90, 270);
+  if (right) arc(reach, -90, 90);
+  const rect = (x0: number, y0: number, x1: number, y1: number) => own(new module.CrossSection([[[x0, y0], [x1, y0], [x1, y1], [x0, y1]]], 'Positive'));
+  const far = length + depth;
+  // Unchosen sides and the front keep the plain stadium edge.
+  const keep = [rect(-reach, -far, reach, 0), ...(back ? [] : [rect(-reach, 0, reach, far)]), ...(left ? [] : [rect(-far, -far, -reach, far)]), ...(right ? [] : [rect(reach, -far, far, far)])]
+    .map((region) => own(base.intersect(region)));
+  const circles = centres.map(([x, y]) => own(own(module.CrossSection.circle(r, SEGMENTS)).translate([x, y])));
+  const bumpy = own(module.CrossSection.union([own(base.offset(-r - TIP_GAP, 'Round', 2, SEGMENTS)), ...circles, ...keep]));
+  const soften = FOOTPRINT_SOFTEN * r;
+  // A closing never leaves the convex stadium, so no trim against it is needed.
+  return own(own(own(bumpy.offset(soften, 'Round', 2, SEGMENTS)).offset(-soften, 'Round', 2, SEGMENTS)).simplify(RIM_SIMPLIFY));
+}
+
+/** A box shaped like its plate: the footprint (straight front, cloud sides)
+ * extruded up, cut by the plate's own outline extruded front to back, so every
+ * wall and divider top follows the plate's cloud. */
+function cloudBox(module: ManifoldModule, p: NameOrganiserParameters, own: Own): Manifold {
+  const plate = plateOutline(module, p, own);
+  const tray = { ...toTray(p), length: plate.width - 2 * FOOTPRINT_INSET };
+  const walls = resolveGrid(tray);
+  const { length, width: depth, wallThickness: wall, floorThickness: floor } = tray;
+  const top = p.letterLift + plate.height;
+  const footprint = cloudFootprint(module, p, length, depth, own);
+  // The plate's outline at the letter lift, carried down past the desk by a
+  // rectangle under its straight bottom edge (a shifted copy could graze itself).
+  const lifted = own(plate.outline.translate([0, p.letterLift]));
+  // Measure the plate's straight bottom edge and keep the rectangle BASE_INSET
+  // inside it, so no rectangle corner lands on the plate's curved corners.
+  const bottom = own(lifted.intersect(own(new module.CrossSection([[[-1e4, p.letterLift - 1], [1e4, p.letterLift - 1], [1e4, p.letterLift + 0.01], [-1e4, p.letterLift + 0.01]]], 'Positive')))).bounds();
+  const [x0, x1] = [bottom.min[0] + BASE_INSET, bottom.max[0] - BASE_INSET];
+  const base = own(new module.CrossSection([[[x0, -1], [x1, -1], [x1, p.letterLift + BASE_REACH], [x0, p.letterLift + BASE_REACH]]], 'Positive'));
+  const silhouette = own(own(module.CrossSection.union([lifted, base])).simplify(RIM_SIMPLIFY));
+  // Extrude the silhouette along +Z, then turn it so it runs front to back (Y).
+  const prism = (section: CrossSection) => own(own(own(section.extrude(depth + 2)).rotate([90, 0, 0])).translate([0, depth / 2 + 1, 0]));
+  // Insetting a bumpy outline leaves points closer than Float32 can separate; merge them.
+  const inside = own(own(footprint.offset(-wall, 'Round', 2, SEGMENTS)).simplify(RIM_SIMPLIFY));
+  const outer = own(own(footprint.extrude(top + 1)).intersect(prism(silhouette)));
+  // The cavity is inset from the silhouette too, so where the plate's outline
+  // slopes in at the ends the walls keep their full thickness. A copy of the
+  // outline shifted up keeps the cavity open at the top while following its sides.
+  const raised = own(lifted.translate([0, plate.height - p.plateBorder]));
+  const cavitySilhouette = own(own(own(module.CrossSection.union([silhouette, raised])).offset(-wall, 'Round', 2, SEGMENTS)).simplify(RIM_SIMPLIFY));
+  const cavity = own(own(own(inside.extrude(top + 2)).translate([0, 0, floor])).intersect(prism(cavitySilhouette)));
+  const parts: Manifold[] = [own(outer.subtract(cavity))];
+  if (walls.length) {
+    const ox = -length / 2 + wall, oy = -depth / 2 + wall;
+    const footprints = walls.map(({ start: a, end: b, thickness }) => {
+      const alongX = a.y === b.y;
+      const x0 = alongX ? Math.min(a.x, b.x) - OVERLAP : a.x - thickness / 2, x1 = alongX ? Math.max(a.x, b.x) + OVERLAP : a.x + thickness / 2;
+      const y0 = alongX ? a.y - thickness / 2 : Math.min(a.y, b.y) - OVERLAP, y1 = alongX ? a.y + thickness / 2 : Math.max(a.y, b.y) + OVERLAP;
+      return own(new module.CrossSection([[[ox + x0, oy + y0], [ox + x1, oy + y0], [ox + x1, oy + y1], [ox + x0, oy + y1]]], 'Positive'));
+    });
+    const clip = own(own(inside.offset(OVERLAP, 'Round', 2, SEGMENTS)).simplify(RIM_SIMPLIFY));
+    const dividers = own(own(own(module.CrossSection.union(footprints)).intersect(clip)).simplify(RIM_SIMPLIFY));
+    // Divider tops follow the cloud DIVIDER_DROP below the walls' tops (never coplanar).
+    const rise = Math.min(walls[0].heightAboveFloor, top - floor);
+    const raised = own(own(dividers.extrude(rise + OVERLAP)).translate([0, 0, floor - OVERLAP]));
+    parts.push(own(raised.intersect(prism(own(silhouette.translate([0, -DIVIDER_DROP]))))));
+  }
+  const solid = parts.length === 1 ? parts[0] : own(module.Manifold.union(parts));
+  return own(solid.simplify(RIM_SIMPLIFY));
 }
