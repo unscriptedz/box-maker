@@ -1,5 +1,35 @@
 import type { Manifold, Mesh } from 'manifold-3d';
-import type { GeometryMesh } from './types';
+import type { GeometryMesh, GeometryPart } from './types';
+
+export interface PartInput extends Omit<GeometryPart, 'previewTriangles'> {
+  /** The part as it sits in the assembled design, for the viewport. */
+  preview: GeometryMesh;
+}
+
+/** Combine separately printed parts into one preview mesh that still carries each part's export mesh. */
+export function composeParts(parts: readonly PartInput[]): GeometryMesh {
+  const positions = new Float32Array(parts.reduce((total, { preview }) => total + preview.positions.length, 0));
+  const indices = new Uint32Array(parts.reduce((total, { preview }) => total + preview.indices.length, 0));
+  const bounds = { min: [Infinity, Infinity, Infinity] as [number, number, number], max: [-Infinity, -Infinity, -Infinity] as [number, number, number] };
+  let vertexOffset = 0, indexOffset = 0;
+  for (const { preview } of parts) {
+    positions.set(preview.positions, vertexOffset * 3);
+    for (let index = 0; index < preview.indices.length; index++) indices[indexOffset + index] = preview.indices[index] + vertexOffset;
+    for (let axis = 0; axis < 3; axis++) {
+      bounds.min[axis] = Math.min(bounds.min[axis], preview.bounds.min[axis]);
+      bounds.max[axis] = Math.max(bounds.max[axis], preview.bounds.max[axis]);
+    }
+    vertexOffset += preview.positions.length / 3;
+    indexOffset += preview.indices.length;
+  }
+  return {
+    positions, indices, bounds,
+    volume: parts.reduce((total, { preview }) => total + preview.volume, 0),
+    surfaceArea: parts.reduce((total, { preview }) => total + preview.surfaceArea, 0),
+    triangleCount: parts.reduce((total, { preview }) => total + preview.triangleCount, 0),
+    parts: parts.map(({ id, label, filename, mesh, preview }) => ({ id, label, filename, mesh, previewTriangles: preview.triangleCount })),
+  };
+}
 
 /** Honor Manifold's topological merge map without welding by spatial proximity. */
 function indexedPositions(source: Mesh): Pick<GeometryMesh, 'positions' | 'indices'> {

@@ -1,5 +1,5 @@
 import { AlertCircle, ArrowDownToLine, Check, ChevronDown, FileJson, Info, LoaderCircle, LockKeyhole } from 'lucide-react';
-import type { GeometryMesh } from '../geometry/types';
+import type { GeometryMesh, GeometryPart } from '../geometry/types';
 import type { ExportSummary } from './types';
 import type { ExportReadiness, FileOperation } from './export-state';
 import './ExportPanel.css';
@@ -12,13 +12,14 @@ interface ExportPanelProps {
   summary: ExportSummary;
   operation: FileOperation;
   onExportStl: () => void;
+  onExportPart: (part: GeometryPart) => void;
   onExportJson: () => void;
 }
 
 const number = (value: number, digits = 1) => new Intl.NumberFormat(undefined, { maximumFractionDigits: digits }).format(value);
 
 /** Metadata comes from the active generator; this panel knows no box parameters. */
-export function ExportPanel({ readiness, currentMesh, summary, operation, onExportStl, onExportJson }: ExportPanelProps) {
+export function ExportPanel({ readiness, currentMesh, summary, operation, onExportStl, onExportPart, onExportJson }: ExportPanelProps) {
   const StateIcon = readiness.phase === 'generating' ? LoaderCircle : readiness.phase === 'ready' ? Check : readiness.phase === 'blocked' ? LockKeyhole : AlertCircle;
   const dimensions = currentMesh?.bounds.max.map((value, axis) => value - currentMesh.bounds.min[axis]);
 
@@ -33,10 +34,15 @@ export function ExportPanel({ readiness, currentMesh, summary, operation, onExpo
           </div>
         </div>
         <div className="export-actions">
-          <Button variant="primary" className="export-stl" aria-label="Export STL" aria-describedby="export-message" aria-busy={operation === 'stl'} disabled={!readiness.canExport} onClick={onExportStl}>
+          {currentMesh?.parts ? currentMesh.parts.map((part) => (
+            <Button key={part.id} variant="primary" className="export-stl" aria-label={`Export ${part.label} STL`} aria-describedby="export-message" aria-busy={operation === 'stl'} disabled={!readiness.canExport} onClick={() => onExportPart(part)}>
+              {operation === 'stl' ? <LoaderCircle size={16} className="spin" aria-hidden="true" /> : <ArrowDownToLine size={16} aria-hidden="true" />}
+              {operation === 'stl' ? 'Exporting…' : `Export ${part.label} STL`}<span className="button-unit">.stl</span>
+            </Button>
+          )) : <Button variant="primary" className="export-stl" aria-label="Export STL" aria-describedby="export-message" aria-busy={operation === 'stl'} disabled={!readiness.canExport} onClick={onExportStl}>
             {operation === 'stl' ? <LoaderCircle size={16} className="spin" aria-hidden="true" /> : <ArrowDownToLine size={16} aria-hidden="true" />}
             {operation === 'stl' ? 'Exporting…' : 'Export STL'}<span className="button-unit">.stl</span>
-          </Button>
+          </Button>}
           <Button className="export-json" aria-label="Export design JSON" aria-describedby="export-message" aria-busy={operation === 'json'} disabled={!readiness.canExport} onClick={onExportJson}>
             {operation === 'json' ? <LoaderCircle size={15} className="spin" aria-hidden="true" /> : <FileJson size={15} aria-hidden="true" />}
             {operation === 'json' ? 'Exporting…' : 'Export design JSON'}
@@ -47,7 +53,7 @@ export function ExportPanel({ readiness, currentMesh, summary, operation, onExpo
       <dl className="export-metrics" aria-label="Print summary">
         <div className="export-dimensions"><dt>Overall dimensions</dt><dd>{dimensions ? dimensions.map((value) => number(value, 2)).join(' × ') : '—'}{dimensions && <small>mm</small>}</dd></div>
         <div><dt>Material volume</dt><dd>{currentMesh ? number(currentMesh.volume / 1000) : '—'}{currentMesh && <small>cm³</small>}</dd></div>
-        <div><dt>Printable parts</dt><dd>{currentMesh ? number(summary.partCount, 0) : '—'}</dd></div>
+        <div><dt>Printable parts</dt><dd>{currentMesh ? number(currentMesh.parts?.length ?? summary.partCount, 0) : '—'}</dd></div>
       </dl>
 
       <div className="export-properties" aria-label="Design summary">

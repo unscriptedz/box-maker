@@ -17,7 +17,8 @@ workerScope.onmessage = async ({ data }) => {
     modulePromise ??= initManifold({ locateFile: () => wasmUrl });
     const module = await modulePromise;
     const mesh = generateGeometry(module, data.generator, data.parameters);
-    workerScope.postMessage({ id: data.id, mesh }, [mesh.positions.buffer as ArrayBuffer, mesh.indices.buffer as ArrayBuffer]);
+    const buffers = [mesh, ...(mesh.parts ?? []).map((part) => part.mesh)].flatMap((entry) => [entry.positions.buffer as ArrayBuffer, entry.indices.buffer as ArrayBuffer]);
+    workerScope.postMessage({ id: data.id, mesh }, [...new Set(buffers)]);
   } catch (error) {
     workerScope.postMessage({ id: data.id, error: error instanceof Error ? error.message : 'The CAD engine could not generate this design.' });
   }

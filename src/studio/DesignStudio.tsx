@@ -6,6 +6,7 @@ import { useGeometry } from '../hooks/useGeometry';
 import { downloadStl } from '../export';
 import { chooseDesignFile, downloadDesignJson, validateDesignGeometry } from '../design-io';
 import type { Draft, EditableDesign, StoredDesign } from '../designs/types';
+import type { GeometryPart } from '../geometry/types';
 import type { DesignSummaryRow, EditorReset, StudioModule } from './types';
 import { ExportPanel } from './ExportPanel';
 import { getExportReadiness, type FileOperation } from './export-state';
@@ -284,11 +285,12 @@ function StudioSession<P extends object>({ module, workspace, initialDraft, init
     }
   };
 
-  const exportStl = async () => {
+  /** Export the whole mesh, or one printable part of a multi-part design. */
+  const exportStl = async (part?: GeometryPart) => {
     if (!mesh || !canExport) return;
     setExportError(null);
     setExporting(true);
-    try { if (await downloadStl(mesh, name.trim() || module.filename)) setToast({ text: 'STL exported. Ready for your slicer.' }); }
+    try { if (await downloadStl(part?.mesh ?? mesh, name.trim() || module.filename, part?.filename)) setToast({ text: `${part ? `${part.label[0].toUpperCase()}${part.label.slice(1)} STL` : 'STL'} exported. Ready for your slicer.` }); }
     catch (cause) {
       const message = `STL not exported. ${cause instanceof Error ? cause.message : 'Please try again.'}`;
       setExportError({ key: exportKey, message });
@@ -453,7 +455,7 @@ function StudioSession<P extends object>({ module, workspace, initialDraft, init
                 onEditCancel={() => { editSource.current = null; dispatchHistory({ type: 'cancel' }); setEditingLayout(false); }} />}
               <div className="viewport" ref={viewportRef}><button className="fullscreen-exit" onClick={toggleFullscreen}><Minimize2 size={15} />Exit fullscreen</button><Viewport mesh={effectiveError ? null : mesh} busy={busy} error={effectiveError} gridVisible={gridVisible} resetToken={resetToken} fitToken={fitToken} ariaLabel={module.viewport.ariaLabel} loadingTitle={module.viewport.loadingTitle} interaction={viewportInteraction} /><div className="viewport-measurement">{formatNumber(dimensions[0])}<span>×</span>{formatNumber(dimensions[1])}<span>×</span>{formatNumber(dimensions[2])}<small>mm</small></div></div>
             </div>
-            <ExportPanel readiness={readiness} currentMesh={currentMesh} summary={module.exportSummary(parameters)} operation={operation} onExportStl={exportStl} onExportJson={exportDesignJson} />
+            <ExportPanel readiness={readiness} currentMesh={currentMesh} summary={module.exportSummary(parameters)} operation={operation} onExportStl={() => exportStl()} onExportPart={exportStl} onExportJson={exportDesignJson} />
           </section>
         </div>
         <footer className="app-footer"><span><WifiOff size={12} /> Your ideas stay on your device.</span><span>formbox <small>v{version}</small></span></footer>

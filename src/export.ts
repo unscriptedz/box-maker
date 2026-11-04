@@ -7,9 +7,10 @@ export function stlFilename(name: string): string {
   return `${stem}.stl`;
 }
 
-export async function downloadStl(mesh: GeometryMesh, name: string): Promise<boolean> {
+/** Export one mesh; a part suffix names the file `<design>-<suffix>.stl`. */
+export async function downloadStl(mesh: GeometryMesh, name: string, suffix?: string): Promise<boolean> {
   const bytes = encodeBinaryStl(mesh);
-  const filename = stlFilename(name);
+  const filename = suffix ? stlFilename(name).replace(/\.stl$/i, `-${suffix}.stl`) : stlFilename(name);
   if ('__TAURI_INTERNALS__' in window) {
     const { save } = await import('@tauri-apps/plugin-dialog');
     const path = await save({ defaultPath: filename, filters: [{ name: 'Binary STL (millimetres)', extensions: ['stl'] }] });

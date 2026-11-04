@@ -1,7 +1,7 @@
 import { readFile } from 'node:fs/promises';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { initManifold, type ManifoldModule } from '../src/geometry/manifold';
-import { extractMesh } from '../src/geometry/mesh';
+import { composeParts, extractMesh } from '../src/geometry/mesh';
 import { encodeBinaryStl } from '../src/geometry/stl';
 import type { GeometryMesh } from '../src/geometry/types';
 
@@ -85,5 +85,26 @@ describe('shared Manifold mesh extraction', () => {
       expect(() => extractMesh(shifted)).toThrow(/STL coordinate precision/);
       expect(shifted.status()).toBe('NoError');
     } finally { shifted.delete(); original.delete(); }
+  });
+});
+
+describe('composeParts', () => {
+  const tetra = (offset: number): GeometryMesh => ({
+    positions: new Float32Array([offset, 0, 0, 1 + offset, 0, 0, offset, 1, 0, offset, 0, 1]),
+    indices: new Uint32Array([0, 2, 1, 0, 1, 3, 0, 3, 2, 1, 2, 3]),
+    volume: 1 / 6, surfaceArea: 2, triangleCount: 4, bounds: { min: [offset, 0, 0], max: [1 + offset, 1, 1] },
+  });
+  it('concatenates previews, keeps part meshes and records preview ranges', () => {
+    const composed = composeParts([
+      { id: 'a', label: 'A', filename: 'a', preview: tetra(0), mesh: tetra(10) },
+      { id: 'b', label: 'B', filename: 'b', preview: tetra(5), mesh: tetra(20) },
+    ]);
+    expect(composed.triangleCount).toBe(8);
+    expect(composed.positions).toHaveLength(24);
+    expect(Array.from(composed.indices.slice(12))).toEqual([4, 6, 5, 4, 5, 7, 4, 7, 6, 5, 6, 7]);
+    expect(composed.volume).toBeCloseTo(1 / 3, 12);
+    expect(composed.surfaceArea).toBeCloseTo(4, 12);
+    expect(composed.bounds).toEqual({ min: [0, 0, 0], max: [6, 1, 1] });
+    expect(composed.parts!.map((part) => [part.id, part.label, part.filename, part.previewTriangles, part.mesh.bounds.min[0]])).toEqual([['a', 'A', 'a', 4, 10], ['b', 'B', 'b', 4, 20]]);
   });
 });
