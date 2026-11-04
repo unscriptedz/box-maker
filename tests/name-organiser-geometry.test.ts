@@ -1,3 +1,4 @@
+import { BLOCK_NAME_ORGANISER } from './helpers/name-organiser';
 import { readFile } from 'node:fs/promises';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { initManifold, type ManifoldModule } from '../src/geometry/manifold';
@@ -15,7 +16,7 @@ beforeAll(async () => {
   module = await initManifold({ wasmBinary: await readFile(new URL('../node_modules/manifold-3d/manifold.wasm', import.meta.url)) });
 }, 20_000);
 
-const build = (overrides: Partial<NameOrganiserParameters> = {}) => generateGeometry(module, 'name-organiser', { ...DEFAULT_NAME_ORGANISER, ...overrides });
+const build = (overrides: Partial<NameOrganiserParameters> = {}) => generateGeometry(module, 'name-organiser', { ...BLOCK_NAME_ORGANISER, ...overrides });
 
 describe('name organiser CAD', () => {
   it('builds a tray with pockets and face-down letters as two closed parts', () => {
@@ -29,7 +30,7 @@ describe('name organiser CAD', () => {
     expect(letters.mesh.bounds.max[2]).toBeCloseTo(20, 5);
     expect(letters.mesh.bounds.max[1] - letters.mesh.bounds.min[1]).toBeCloseTo(45, 4);
     expect(letters.mesh.bounds.max[1] + letters.mesh.bounds.min[1]).toBeCloseTo(0, 4);
-    const plain = generateGeometry(module, 'storage-organiser', toTray(DEFAULT_NAME_ORGANISER));
+    const plain = generateGeometry(module, 'storage-organiser', toTray(BLOCK_NAME_ORGANISER));
     expect(tray.mesh.volume).toBeLessThan(plain.volume);
     expect(plain.volume - tray.mesh.volume).toBeLessThan(renderName('CHLOE', 'archivo-black', 45, 2)!.width * 45 * 1 * 1.2);
     expect(tray.mesh.bounds).toEqual(plain.bounds);
@@ -44,9 +45,9 @@ describe('name organiser CAD', () => {
     const allocated: { delete(): void }[] = [];
     const own = <T extends { delete(): void }>(value: T): T => { allocated.push(value); return value; };
     try {
-      const { tray, letters } = buildNameOrganiserSolids(module, DEFAULT_NAME_ORGANISER, own);
+      const { tray, letters } = buildNameOrganiserSolids(module, BLOCK_NAME_ORGANISER, own);
       expect(own(tray.intersect(letters)).volume()).toBeCloseTo(0, 6);
-      const tight = buildNameOrganiserSolids(module, { ...DEFAULT_NAME_ORGANISER, pocketClearance: 0 }, own).tray;
+      const tight = buildNameOrganiserSolids(module, { ...BLOCK_NAME_ORGANISER, pocketClearance: 0 }, own).tray;
       expect(tight.volume()).toBeGreaterThan(tray.volume());
       expect(own(tight.intersect(letters)).volume()).toBeCloseTo(0, 6);
       // Letters reach pocketDepth into the tray's front face.
@@ -60,6 +61,11 @@ describe('name organiser CAD', () => {
   });
 
   it.each(FONT_IDS)('builds every font with accented capitals and J (%s)', (font) => {
+    // Block letters stand on the desk, so a font whose J hangs below the line rejects it.
+    if (renderName('ÉLISE JO', font, 50, 2)!.descenders.length) {
+      expect(() => build({ font, name: 'ÉLISE JO', letterHeight: 50, trayHeight: 50 })).toThrow(/cannot stand flat: J./);
+      return;
+    }
     const mesh = build({ font, name: 'ÉLISE JO', letterHeight: 50, trayHeight: 50 });
     expect(mesh.parts).toHaveLength(2);
     expect(inspectStl(encodeBinaryStl(mesh.parts![0].mesh)).volume).toBeGreaterThan(0);
@@ -68,7 +74,7 @@ describe('name organiser CAD', () => {
   // Regression: pockets grazing the tray's underside, rim or fitted ends left
   // slivers that collapsed at Float32 STL precision.
   it.each(FONT_IDS)('builds closed trays when letters touch the tray faces (%s)', (font) => {
-    for (const name of ['JODI', 'CHLOE', 'MIA', 'NOAH', 'ZOË', 'WYATT'])
+    for (const name of ['JODI', 'CHLOE', 'MIA', 'NOAH', 'ZOË', 'WYATT'].filter((candidate) => !renderName(candidate, font, 40, 2)!.descenders.length))
       for (const [letterHeight, trayHeight] of [[40, 40], [60, 60], [75, 75], [60, 67]])
         for (const pocketClearance of [0, 0.15])
           for (const endMargin of [0, 1]) {
@@ -84,7 +90,7 @@ describe('name organiser CAD', () => {
   // rim across the gap between the stems of an arch.
   it('keeps the rim intact between letter strokes that cross it', () => {
     // The legs of an A cross the rim and join above it at the apex.
-    const p = { ...DEFAULT_NAME_ORGANISER, name: 'A', letterHeight: 60, trayHeight: 40 };
+    const p = { ...BLOCK_NAME_ORGANISER, name: 'A', letterHeight: 60, trayHeight: 40 };
     const rendered = renderName('A', 'archivo-black', 60, 2)!;
     const rim = p.trayHeight - 0.25 - p.letterLift;
     const inside = (x: number, y: number) => rendered.polygons.reduce((count, polygon) => count + polygon.filter((a, i) => {
@@ -111,12 +117,12 @@ describe('name organiser CAD', () => {
       const allocated: { delete(): void }[] = [];
       const own = <T extends { delete(): void }>(value: T): T => { allocated.push(value); return value; };
       try {
-        const { tray, letters } = buildNameOrganiserSolids(module, { ...DEFAULT_NAME_ORGANISER, font, name }, own);
+        const { tray, letters } = buildNameOrganiserSolids(module, { ...BLOCK_NAME_ORGANISER, font, name }, own);
         expect(tray.boundingBox().min[2]).toBe(0);
         const bottoms = letters.decompose().map((piece) => { own(piece); return piece.boundingBox().min[2]; });
-        expect(Math.min(...bottoms), name).toBeCloseTo(DEFAULT_NAME_ORGANISER.letterLift, 9);
+        expect(Math.min(...bottoms), name).toBeCloseTo(BLOCK_NAME_ORGANISER.letterLift, 9);
         // Every piece shares one flat bottom except an accent, which sits in its pocket above its letter.
-        expect(bottoms.filter((bottom) => Math.abs(bottom - DEFAULT_NAME_ORGANISER.letterLift) > 1e-9).length, name).toBe((name.match(/É/g) ?? []).length);
+        expect(bottoms.filter((bottom) => Math.abs(bottom - BLOCK_NAME_ORGANISER.letterLift) > 1e-9).length, name).toBe((name.match(/É/g) ?? []).length);
       } finally { for (const value of allocated.reverse()) value.delete(); }
     }
   });
@@ -132,10 +138,10 @@ describe('name organiser CAD', () => {
 
   it('builds without pockets and with custom lengths', () => {
     const noPockets = build({ pocketDepth: 0 });
-    expect(noPockets.parts![0].mesh.volume).toBeCloseTo(generateGeometry(module, 'storage-organiser', toTray({ ...DEFAULT_NAME_ORGANISER, pocketDepth: 0 })).volume, 6);
+    expect(noPockets.parts![0].mesh.volume).toBeCloseTo(generateGeometry(module, 'storage-organiser', toTray({ ...BLOCK_NAME_ORGANISER, pocketDepth: 0 })).volume, 6);
     expect(noPockets.bounds.min[1]).toBeCloseTo(-60, 5);
     expect(build({ lengthMode: 'custom', trayLength: 300 }).parts![0].mesh.bounds.max[0]).toBeCloseTo(150, 5);
     // A tray shorter than the name would let letters overhang its ends.
-    expect(() => build({ lengthMode: 'custom', trayLength: trayLength(DEFAULT_NAME_ORGANISER) - 10 })).toThrow(/wider than the tray/);
+    expect(() => build({ lengthMode: 'custom', trayLength: trayLength(BLOCK_NAME_ORGANISER) - 10 })).toThrow(/wider than the tray/);
   });
 });

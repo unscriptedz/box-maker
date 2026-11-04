@@ -1,15 +1,25 @@
 // Convert the bundled display fonts from Google Fonts TTFs into three.js
 // typeface JSON. Run with `npm run fonts:convert` while connected. The JSON
 // and licence texts are committed; the TTF sources are not.
+// `npm run fonts:convert -- titan-one` converts only the named fonts, so
+// existing outlines (and the STL fixtures built from them) never change.
+//
+// Some licences reserve the font's name for unmodified copies. Converted
+// outlines are shown and stored under a neutral style name; the original
+// name, copyright and licence stay in the licence file and source field.
 import { mkdir, writeFile } from 'node:fs/promises';
 import opentype from 'opentype.js';
 
 const SOURCE = 'https://raw.githubusercontent.com/google/fonts/main/';
-const FONTS = [
-  ['archivo-black', 'ofl/archivoblack/ArchivoBlack-Regular.ttf', 'ofl/archivoblack/OFL.txt'],
-  ['sniglet', 'ofl/sniglet/Sniglet-ExtraBold.ttf', 'ofl/sniglet/OFL.txt'],
-  ['lilita-one', 'ofl/lilitaone/LilitaOne-Regular.ttf', 'ofl/lilitaone/OFL.txt'],
+const ALL_FONTS = [
+  ['archivo-black', 'Chunky block', 'ofl/archivoblack/ArchivoBlack-Regular.ttf', 'ofl/archivoblack/OFL.txt'],
+  ['sniglet', 'Rounded', 'ofl/sniglet/Sniglet-ExtraBold.ttf', 'ofl/sniglet/OFL.txt'],
+  ['lilita-one', 'Playful', 'ofl/lilitaone/LilitaOne-Regular.ttf', 'ofl/lilitaone/OFL.txt'],
+  ['titan-one', 'Bubble', 'ofl/titanone/TitanOne-Regular.ttf', 'ofl/titanone/OFL.txt'],
+  ['bowlby-one', 'Extra block', 'ofl/bowlbyone/BowlbyOne-Regular.ttf', 'ofl/bowlbyone/OFL.txt'],
 ];
+const only = process.argv.slice(2);
+const FONTS = only.length ? ALL_FONTS.filter(([id]) => only.includes(id)) : ALL_FONTS;
 const fontDirectory = new URL('../src/fonts/', import.meta.url);
 const licenceDirectory = new URL('../public/licenses/', import.meta.url);
 
@@ -45,7 +55,7 @@ function characters() {
 
 await mkdir(fontDirectory, { recursive: true });
 await mkdir(licenceDirectory, { recursive: true });
-for (const [id, ttfPath, licencePath] of FONTS) {
+for (const [id, label, ttfPath, licencePath] of FONTS) {
   const font = opentype.parse(await fetchBytes(ttfPath));
   const glyphs = {};
   for (const character of characters()) {
@@ -58,7 +68,7 @@ for (const [id, ttfPath, licencePath] of FONTS) {
   const family = names.fontFamily?.en ?? id;
   const data = {
     glyphs,
-    familyName: family,
+    familyName: label,
     ascender: round(font.ascender),
     descender: round(font.descender),
     underlinePosition: round(font.tables.post?.underlinePosition ?? -100),

@@ -4,7 +4,7 @@ import { TRAY_HELP } from '../storage-organiser/help';
 export const NAME_HELP = {
   ...TRAY_HELP,
   name: 'The name on the front, up to 24 characters. Letters are always capitals so they all stand on one flat line.',
-  font: 'The letter style. Archivo Black is chunky and square, Sniglet is round and bubbly, and Lilita One is bold and playful.',
+  font: 'The letter style: Chunky block, Rounded, Playful, Bubble or Extra block. Each is a free font that is fine to sell prints with.',
   letterHeight: 'How tall the tallest letter is. Taller letters also make the whole caddy longer.',
   letterDepth: 'How thick each letter is from front to back. Thicker letters look bolder and are stronger.',
   letterSpacing: 'Extra gap between the letters. Use a negative number to squeeze them closer together.',

@@ -6,7 +6,7 @@ import { readFileSync } from 'node:fs';
 // Every emitted asset (including lazy chunks, worker and WASM) is available offline.
 // Content-derived cache names ensure an application update never mixes releases.
 function offlineBundle(): Plugin {
-  const publicAssets = ['favicon.svg', 'manifest.webmanifest', 'licenses/helvetiker.txt', 'licenses/archivo-black.txt', 'licenses/sniglet.txt', 'licenses/lilita-one.txt'];
+  const publicAssets = ['favicon.svg', 'manifest.webmanifest', 'licenses/helvetiker.txt', 'licenses/archivo-black.txt', 'licenses/sniglet.txt', 'licenses/lilita-one.txt', 'licenses/titan-one.txt', 'licenses/bowlby-one.txt'];
   return {
     name: 'formbox-offline',
     apply: 'build',

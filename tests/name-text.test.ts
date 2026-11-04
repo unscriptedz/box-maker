@@ -66,3 +66,11 @@ describe('baseline and descenders', () => {
     expect(renderName('Quinn', 'lilita-one', 60, 2)!.descenders).toEqual(['Q']);
   });
 });
+
+describe('style-named fonts', () => {
+  it('offers five fonts under style names with neutral family names', () => {
+    expect(FONT_IDS).toEqual(['archivo-black', 'sniglet', 'lilita-one', 'titan-one', 'bowlby-one']);
+    expect(FONT_IDS.map((id) => FONT_LABELS[id])).toEqual(['Chunky block', 'Rounded', 'Playful', 'Bubble', 'Extra block']);
+    for (const id of FONT_IDS) expect(getFont(id).data.familyName).toBe(FONT_LABELS[id]);
+  });
+});

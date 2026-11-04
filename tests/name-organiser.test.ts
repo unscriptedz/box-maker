@@ -1,5 +1,6 @@
+import { BLOCK_NAME_ORGANISER } from './helpers/name-organiser';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { DEFAULT_NAME_ORGANISER, nameOrganiserDescriptor, type NameOrganiserParameters } from '../src/generators/name-organiser/parameters';
+import { DEFAULT_NAME_ORGANISER, nameOrganiserDescriptor, PLAQUE_DEFAULTS, type NameOrganiserParameters } from '../src/generators/name-organiser/parameters';
 import { parseNameOrganiserParameters, parseStoredNameOrganiser } from '../src/generators/name-organiser/schema';
 import { nameOrganiserFiles, nameOrganiserStorage } from '../src/generators/name-organiser/persistence';
 import { editNameOrganiserNumber, nameMetrics, nameOrganiserWarnings, toTray, trayLength, validateNameOrganiser, withLayout } from '../src/generators/name-organiser/layout';
@@ -38,16 +39,16 @@ describe('name organiser schema and persistence', () => {
     ['a name over 24 characters', { name: 'x'.repeat(25) }],
     ['a non-numeric depth', { letterDepth: '20' }],
     ['a missing layout', { layout: undefined }],
-    ['positions that do not match the columns', { layout: { ...DEFAULT_NAME_ORGANISER.layout, columnPositions: [80] } }],
+    ['positions that do not match the columns', { layout: { ...BLOCK_NAME_ORGANISER.layout, columnPositions: [80] } }],
   ])('rejects %s', (_, overrides) => {
-    const candidate: Record<string, unknown> = { ...DEFAULT_NAME_ORGANISER, ...overrides };
+    const candidate: Record<string, unknown> = { ...BLOCK_NAME_ORGANISER, ...overrides };
     if (overrides.layout === undefined && 'layout' in overrides) delete candidate.layout;
     expect(() => parseNameOrganiserParameters(candidate)).toThrow();
     expect(parseStoredNameOrganiser(candidate)).toBeNull();
   });
 
   it('accepts a custom length and arranged dividers', () => {
-    const p: NameOrganiserParameters = { ...DEFAULT_NAME_ORGANISER, lengthMode: 'custom', trayLength: 250, layout: { ...DEFAULT_NAME_ORGANISER.layout, columnPositions: [80, 160] } };
+    const p: NameOrganiserParameters = { ...BLOCK_NAME_ORGANISER, lengthMode: 'custom', trayLength: 250, layout: { ...BLOCK_NAME_ORGANISER.layout, columnPositions: [80, 160] } };
     expect(parseNameOrganiserParameters(JSON.parse(JSON.stringify(p)))).toEqual(p);
     expect(parseStoredNameOrganiser(p)).toEqual(p);
   });
@@ -58,17 +59,17 @@ describe('name organiser schema and persistence', () => {
 
   it('uses its own storage keys', () => {
     expect(nameOrganiserStorage.loadDesigns()).toEqual([]);
-    nameOrganiserStorage.saveDesign({ id: 'n1', name: 'Chloe', parameters: DEFAULT_NAME_ORGANISER, updatedAt: '2026-11-04T00:00:00.000Z' });
-    nameOrganiserStorage.saveDraft({ id: 'n1', name: 'Chloe', parameters: DEFAULT_NAME_ORGANISER });
+    nameOrganiserStorage.saveDesign({ id: 'n1', name: 'Chloe', parameters: BLOCK_NAME_ORGANISER, updatedAt: '2026-11-04T00:00:00.000Z' });
+    nameOrganiserStorage.saveDraft({ id: 'n1', name: 'Chloe', parameters: BLOCK_NAME_ORGANISER });
     expect(JSON.parse(items.get('formbox.name-organisers.v1')!).designs).toHaveLength(1);
-    expect(JSON.parse(items.get('formbox.name-organiser-draft.v1')!).parameters).toEqual(DEFAULT_NAME_ORGANISER);
+    expect(JSON.parse(items.get('formbox.name-organiser-draft.v1')!).parameters).toEqual(BLOCK_NAME_ORGANISER);
     expect(items.has('formbox.organisers.v1')).toBe(false);
-    expect(nameOrganiserStorage.loadDesigns()[0].parameters).toEqual(DEFAULT_NAME_ORGANISER);
+    expect(nameOrganiserStorage.loadDesigns()[0].parameters).toEqual(BLOCK_NAME_ORGANISER);
   });
 });
 
 describe('name organiser layout', () => {
-  const p = DEFAULT_NAME_ORGANISER;
+  const p = BLOCK_NAME_ORGANISER;
   it('fits the tray to the name and derives the organiser tray', () => {
     const metrics = nameMetrics(p)!;
     expect(trayLength(p)).toBeCloseTo(metrics.width, 9);
@@ -115,7 +116,7 @@ describe('name organiser layout', () => {
 });
 
 describe('name organiser contact and depth rules', () => {
-  const p = DEFAULT_NAME_ORGANISER;
+  const p = BLOCK_NAME_ORGANISER;
   // Regression: bounding boxes overlapped the tray while the outlines did not.
   it('rejects letters whose outlines miss the tray even when their bounding boxes overlap it', () => {
     const tt = { ...p, name: 'TT', letterHeight: 60, lengthMode: 'custom' as const, trayHeight: 5, layout: { ...p.layout, columns: 1 } };
@@ -141,7 +142,7 @@ describe('name organiser contact and depth rules', () => {
 });
 
 describe('name organiser never overhangs', () => {
-  const p = DEFAULT_NAME_ORGANISER;
+  const p = BLOCK_NAME_ORGANISER;
   it('rejects descenders that would hang below the letters', () => {
     // Capital Q's tail dips below the line in Archivo Black and Lilita One, not in Sniglet.
     expect(validateNameOrganiser({ ...p, name: 'QUINN', font: 'lilita-one' })).toContain('These letters hang below the others and cannot stand flat: Q. Choose another font.');
@@ -155,7 +156,7 @@ describe('name organiser never overhangs', () => {
 });
 
 describe('letter lift', () => {
-  const p = DEFAULT_NAME_ORGANISER;
+  const p = BLOCK_NAME_ORGANISER;
   it('defaults to 2 mm and counts toward the overall height', () => {
     expect(p.letterLift).toBe(2);
     expect(nameMetrics({ ...p, letterHeight: 60, trayHeight: 50 })!.overallHeight).toBeCloseTo(62, 9);
@@ -174,11 +175,44 @@ describe('letter lift', () => {
 
 describe('capitals only', () => {
   it('defaults to a capital name and rejects lowercase letters', () => {
-    expect(DEFAULT_NAME_ORGANISER.name).toBe('CHLOE');
-    expect(validateNameOrganiser({ ...DEFAULT_NAME_ORGANISER, name: 'Chloe' })).toContain('Block letters use capitals only: h l o e.');
-    expect(validateNameOrganiser({ ...DEFAULT_NAME_ORGANISER, name: 'ZOË 2' })).toEqual([]);
+    expect(BLOCK_NAME_ORGANISER.name).toBe('CHLOE');
+    expect(validateNameOrganiser({ ...BLOCK_NAME_ORGANISER, name: 'Chloe' })).toContain('Block letters use capitals only: h l o e.');
+    expect(validateNameOrganiser({ ...BLOCK_NAME_ORGANISER, name: 'ZOË 2' })).toEqual([]);
   });
   it('fits the default capital name on a 256 mm plate', () => {
-    expect(trayLength(DEFAULT_NAME_ORGANISER)).toBeLessThanOrEqual(256);
+    expect(trayLength(BLOCK_NAME_ORGANISER)).toBeLessThanOrEqual(256);
+  });
+});
+
+describe('plaque parameters', () => {
+  it('starts new designs as a plaque with the approved defaults', () => {
+    expect(nameOrganiserDescriptor.createDefaultParameters()).toMatchObject({
+      frontStyle: 'plaque', plateOutline: 'follow', plateBorder: 7, bumpSize: 10, plateThickness: 2.4, letterRelief: 1.2,
+      plateEdgeRadius: 1, boxShape: 'rounded', trayHeightMode: 'plate', rimCloud: { back: true, left: true, right: true }, rimBumpSize: 5,
+    });
+  });
+  it('reads files saved before plaques existed as block letters with plain rims', () => {
+    const old: Record<string, unknown> = JSON.parse(JSON.stringify(BLOCK_NAME_ORGANISER));
+    for (const key of ['frontStyle', 'plateOutline', 'plateBorder', 'bumpSize', 'plateThickness', 'letterRelief', 'plateEdgeRadius', 'boxShape', 'trayHeightMode', 'rimCloud', 'rimBumpSize']) delete old[key];
+    expect(parseNameOrganiserParameters(old)).toEqual({ ...old, ...PLAQUE_DEFAULTS });
+    expect(PLAQUE_DEFAULTS).toMatchObject({ frontStyle: 'block', trayHeightMode: 'custom', rimCloud: { back: false, left: false, right: false } });
+  });
+  it.each([
+    ['an unknown front style', { frontStyle: 'sign' }], ['an unknown outline', { plateOutline: 'star' }], ['an unknown box shape', { boxShape: 'oval' }],
+    ['a rim side that is not a boolean', { rimCloud: { back: 1, left: false, right: false } }], ['an extra rim side', { rimCloud: { back: true, left: true, right: true, front: true } }],
+    ['a non-numeric border', { plateBorder: '7' }],
+  ])('rejects %s', (_, overrides) => {
+    expect(() => parseNameOrganiserParameters({ ...BLOCK_NAME_ORGANISER, ...overrides })).toThrow();
+  });
+});
+
+describe('new fonts in block style', () => {
+  it('checks tray contact for overlapping glyph pieces together', () => {
+    // Extra block draws part of the Ë dot as a separate sliver that overlaps the dot.
+    expect(validateNameOrganiser({ ...BLOCK_NAME_ORGANISER, name: 'ZOË', font: 'bowlby-one', letterHeight: 40, trayHeight: 40 })).toEqual([]);
+  });
+  it('rejects a hanging J in block style only', () => {
+    expect(validateNameOrganiser({ ...BLOCK_NAME_ORGANISER, name: 'JO', font: 'titan-one' })).toContain('These letters hang below the others and cannot stand flat: J. Choose another font.');
+    expect(validateNameOrganiser({ ...DEFAULT_NAME_ORGANISER, name: 'JO', font: 'titan-one' }).join(' ')).not.toContain('hang below');
   });
 });

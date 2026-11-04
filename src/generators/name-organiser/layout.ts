@@ -33,6 +33,23 @@ function clippedArea(polygon: readonly Point2[], x0: number, x1: number, y0: num
   return points.reduce((sum, [x, y], index) => { const [nx, ny] = points[(index + 1) % points.length]; return sum + x * ny - nx * y; }, 0) / 2;
 }
 
+/** Group glyph shapes whose bounding boxes overlap into pieces (each a list of contours). */
+function overlappingPieces(shapes: readonly Point2[][][]): Point2[][][] {
+  const boxes = shapes.map((shape) => {
+    const points = shape.flat();
+    return [Math.min(...points.map(([x]) => x)), Math.max(...points.map(([x]) => x)), Math.min(...points.map(([, y]) => y)), Math.max(...points.map(([, y]) => y))];
+  });
+  const parent = shapes.map((_, index) => index);
+  const root = (index: number): number => parent[index] === index ? index : (parent[index] = root(parent[index]));
+  for (let a = 0; a < shapes.length; a++) for (let b = a + 1; b < shapes.length; b++) {
+    const [ax0, ax1, ay0, ay1] = boxes[a], [bx0, bx1, by0, by1] = boxes[b];
+    if (ax0 <= bx1 && bx0 <= ax1 && ay0 <= by1 && by0 <= ay1) parent[root(a)] = root(b);
+  }
+  const groups = new Map<number, Point2[][]>();
+  shapes.forEach((shape, index) => groups.set(root(index), [...(groups.get(root(index)) ?? []), ...shape]));
+  return [...groups.values()];
+}
+
 /** Area of one glyph shape (outer contour minus holes) inside a rectangle. */
 function contactArea(shape: readonly Point2[][], x0: number, x1: number, y0: number, y1: number): number {
   return shape.reduce((sum, polygon) => sum + clippedArea(polygon, x0, x1, y0, y1), 0);
@@ -130,14 +147,17 @@ export function validateNameOrganiser(p: NameOrganiserParameters): string[] {
   const rendered = renderedName(p);
   if (!rendered) return ['Type a name with at least one letter.'];
   const length = trayLength(p);
-  // Letters stand flat on the desk: nothing may hang below the others.
-  if (rendered.descenders.length) errors.push(`These letters hang below the others and cannot stand flat: ${rendered.descenders.join(' ')}. Choose another font.`);
+  // Block letters stand flat on the desk: nothing may hang below the others.
+  // On a plaque the plate carries every letter, so a J or Q tail may hang lower.
+  if (p.frontStyle === 'block' && rendered.descenders.length) errors.push(`These letters hang below the others and cannot stand flat: ${rendered.descenders.join(' ')}. Choose another font.`);
   // Nothing may reach past the tray ends.
   if (rendered.width > length + 1e-9) errors.push(`The name is wider than the tray. Use a tray length of at least ${formatMm(rendered.width)} mm, or Fit the name.`);
   // Each glyph shape needs real glue area on the tray face, not just an
   // overlapping bounding box. Clip its outline (holes subtract) to the face.
+  // Shapes that overlap print as one piece (some fonts draw an accent in two
+  // overlapping parts), so their contact counts together.
   let above = false, beyond = false;
-  for (const shape of rendered.shapes) {
+  for (const shape of overlappingPieces(rendered.shapes)) {
     // Rendered letters stand on y = 0; on the tray they stand letterLift higher.
     if (contactArea(shape, -length / 2, length / 2, -p.letterLift, p.trayHeight - p.letterLift) >= MIN_CONTACT_AREA) continue;
     // Name each limit that cuts it off: the rim (it would touch within the tray's
