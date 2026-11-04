@@ -13,13 +13,15 @@ const STEP = 0.2;
 /** Hidden overlap between stacked steps, so no faces are coincident. */
 const OVERLAP = 0.01;
 const SEGMENTS = 48;
+const SIMPLIFY = 0.001;
 
 interface Layer { from: number; to: number; inset: number }
 
 /** Extrude a stack of inset layers and join them into one solid. */
 function stack(module: ManifoldModule, section: CrossSection, layers: readonly Layer[], own: Own): Manifold {
   const solids = layers.map(({ from, to, inset }, index) => {
-    const shape = inset > 0 ? own(section.offset(-inset, 'Round', 2, SEGMENTS)) : section;
+    // Insetting can leave a doubled corner point; merge points closer than 1 µm.
+    const shape = inset > 0 ? own(own(section.offset(-inset, 'Round', 2, SEGMENTS)).simplify(SIMPLIFY)) : section;
     const top = index < layers.length - 1 ? to + OVERLAP : to;
     return own(own(shape.extrude(top - from)).translate([0, 0, from]));
   });
@@ -55,4 +57,12 @@ export function plateSolids(module: ManifoldModule, p: NameOrganiserParameters, 
       ...steps(t + relief - LETTER_BEVEL, t + relief).map(([from, to]) => ({ from, to, inset: from - (t + relief - LETTER_BEVEL) + LETTER_BEVEL / 2 }))]
     : [{ from: t - OVERLAP, to: t + relief, inset: 0 }];
   return { slab, letters: stack(module, letters, letterLayers, own) };
+}
+
+/** The printable plate: slab and letters as one piece. Capital letters' flat
+ * bottoms line up on the slab's top face; merge the collinear points that leaves
+ * (within 1 µm) so no zero-area triangle reaches the Float32 STL. */
+export function plateSolid(module: ManifoldModule, p: NameOrganiserParameters, own: Own, pieces = plateSolids(module, p, own)): Manifold {
+  const { slab, letters } = pieces;
+  return own(own(slab.add(letters)).simplify(SIMPLIFY));
 }

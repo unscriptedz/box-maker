@@ -188,7 +188,7 @@ describe('plaque parameters', () => {
   it('starts new designs as a plaque with the approved defaults', () => {
     expect(nameOrganiserDescriptor.createDefaultParameters()).toMatchObject({
       frontStyle: 'plaque', plateOutline: 'follow', plateBorder: 7, bumpSize: 14, plateThickness: 2.4, letterRelief: 1.2,
-      plateEdgeRadius: 1, boxShape: 'rounded', trayHeightMode: 'plate', rimCloud: { back: true, left: true, right: true }, rimBumpSize: 5,
+      plateEdgeRadius: 1, boxShape: 'rounded', trayHeightMode: 'plate', rimCloud: { back: true, left: true, right: true }, rimBumpSize: 8,
     });
   });
   it('reads files saved before plaques existed as block letters with plain rims', () => {
@@ -214,5 +214,13 @@ describe('new fonts in block style', () => {
   it('rejects a hanging J in block style only', () => {
     expect(validateNameOrganiser({ ...BLOCK_NAME_ORGANISER, name: 'JO', font: 'titan-one' })).toContain('These letters hang below the others and cannot stand flat: J. Choose another font.');
     expect(validateNameOrganiser({ ...DEFAULT_NAME_ORGANISER, name: 'JO', font: 'titan-one' }).join(' ')).not.toContain('hang below');
+  });
+});
+
+describe('plaque default size', () => {
+  it('fits the default plaque on a 256 mm plate', () => {
+    expect(DEFAULT_NAME_ORGANISER.frontStyle).toBe('plaque');
+    expect(trayLength(DEFAULT_NAME_ORGANISER)).toBeLessThanOrEqual(256);
+    expect(nameOrganiserWarnings(DEFAULT_NAME_ORGANISER).join(' ')).not.toContain('256 mm');
   });
 });

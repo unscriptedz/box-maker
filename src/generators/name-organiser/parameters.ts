@@ -67,12 +67,12 @@ export type PlaqueKey = (typeof PLAQUE_KEYS)[number];
 /** Values for fields missing from designs saved before plaques existed: they stay block letters, unchanged. */
 export const PLAQUE_DEFAULTS: Pick<NameOrganiserParameters, PlaqueKey> = {
   frontStyle: 'block', plateOutline: 'follow', plateBorder: 7, bumpSize: 14, plateThickness: 2.4, letterRelief: 1.2,
-  plateEdgeRadius: 1, boxShape: 'rounded', trayHeightMode: 'custom', rimCloud: { back: false, left: false, right: false }, rimBumpSize: 5,
+  plateEdgeRadius: 1, boxShape: 'rounded', trayHeightMode: 'custom', rimCloud: { back: false, left: false, right: false }, rimBumpSize: 8,
 };
 
 export const DEFAULT_NAME_ORGANISER: NameOrganiserParameters = {
   name: 'CHLOE', font: 'archivo-black',
-  letterHeight: 45, letterDepth: 20, letterSpacing: 2, letterLift: 2,
+  letterHeight: 42, letterDepth: 20, letterSpacing: 2, letterLift: 2,
   trayDepth: 80, trayHeight: 50, wallThickness: 3, floorThickness: 3,
   lengthMode: 'fit', endMargin: 0, pocketDepth: 1, pocketClearance: 0.15,
   layout: { kind: 'grid', rows: 1, columns: 3, dividerThickness: 2, dividerHeight: 47, heightMode: 'tray' },

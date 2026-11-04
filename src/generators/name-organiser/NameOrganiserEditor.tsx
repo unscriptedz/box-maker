@@ -1,22 +1,38 @@
-import { Grid2X2, Layers3, RotateCcw, Ruler, Settings2, Type } from 'lucide-react';
+import { Cloud, Grid2X2, Layers3, RotateCcw, Ruler, Settings2, Type } from 'lucide-react';
+import { useId } from 'react';
 import { ControlSection } from '../../components/ui/ControlSection';
 import { PrecisionControl } from '../../components/ui/PrecisionControl';
 import { Button } from '../../components/ui/Button';
+import { InfoTip } from '../../components/ui/InfoTip';
 import { FONT_IDS, FONT_LABELS, isFontId } from '../../fonts';
 import type { GeneratorEditorProps } from '../../studio/types';
 import { formatMm, gridMeasurements, MAX_GRID_COUNT } from '../storage-organiser/layout';
-import type { NameOrganiserParameters } from './parameters';
-import { InfoTip } from '../../components/ui/InfoTip';
+import { RIM_SIDES, type NameOrganiserParameters } from './parameters';
 import { NAME_HELP } from './help';
-import { editNameOrganiserNumber, NAME_MAX_LENGTH, NAME_RANGES, nameMetrics, nameOrganiserWarnings, toTray, trayLength, withRescaledLayout, type NameNumericKey } from './layout';
+import { editNameOrganiserNumber, NAME_MAX_LENGTH, NAME_RANGES, nameMetrics, nameOrganiserWarnings, toTray, trayHeight, trayLength, withRescaledLayout, type NameNumericKey } from './layout';
 
 export const PRINT_INSTRUCTIONS = 'Print the tray upright and the letters face down, each in its own colour. Glue the letters into their pockets.';
+export const plaquePrintInstructions = (p: NameOrganiserParameters) =>
+  `Print the box upright. Print the plate flat and change filament at ${formatMm(p.plateThickness)} mm so the letters come out in their own colour. No supports are needed. Glue the plate to the front of the box.`;
+
+/** A labelled group of radio buttons with a hover explanation. */
+function Choice<T extends string>({ label, info, value, options, onChange }: { label: string; info: string; value: T; options: readonly (readonly [T, string])[]; onChange: (value: T) => void }) {
+  const id = useId().replace(/:/g, '');
+  return <div className="has-info choice-group">
+    <span className="field-label length-mode-label"><InfoTip id={`${id}-info`} text={info}>{label}</InfoTip></span>
+    <div className="length-mode" role="radiogroup" aria-label={label} aria-describedby={`${id}-info`}>
+      {options.map(([option, text]) => <label key={option}><input type="radio" name={id} checked={value === option} onChange={() => onChange(option)} />{text}</label>)}
+    </div>
+  </div>;
+}
 
 export function NameOrganiserEditor(props: GeneratorEditorProps<NameOrganiserParameters>) {
   const { parameters: p, onChange, onEditStart, onEditEnd, onValidity, invalidFields, reset, onResetDefaults, resetDisabled } = props;
+  const plaque = p.frontStyle === 'plaque';
   const metrics = nameMetrics(p);
   const grid = gridMeasurements(toTray(p));
   const warnings = nameOrganiserWarnings(p);
+  const rims = p.rimCloud.back || p.rimCloud.left || p.rimCloud.right;
   const issues = (...fields: string[]) => fields.filter((key) => invalidFields.has(key)).length;
   const change = (next: NameOrganiserParameters) => onChange(withRescaledLayout(p, next));
   const field = (key: NameNumericKey, label: string, integer = false) => {
@@ -36,40 +52,52 @@ export function NameOrganiserEditor(props: GeneratorEditorProps<NameOrganiserPar
     else delete next.trayLength;
     change(next);
   };
+  const setHeightMode = (match: boolean) => {
+    onValidity('trayHeight', false);
+    // Switching to a custom height starts from the matched height, so nothing jumps.
+    change({ ...p, trayHeightMode: match ? 'plate' : 'custom', trayHeight: match ? p.trayHeight : Math.round(trayHeight(p) * 10) / 10 });
+  };
   return <aside className="inspector organiser-inspector name-organiser-inspector" id="model-settings" aria-label="Name organiser settings" tabIndex={-1}>
     <div className="inspector-heading"><div><Settings2 size={17} /><div><h1>Model settings</h1></div></div><Button variant="ghost" className="inspector-reset" disabled={resetDisabled} onClick={onResetDefaults}><RotateCcw size={14} />Reset to Defaults</Button></div>
     <div className="inspector-scroll" key={reset.revision}>
-      <ControlSection title="Name" icon={Type} issues={issues('letterHeight', 'letterDepth', 'letterSpacing')}>
+      <ControlSection title="Name" icon={Type} issues={issues('letterHeight', 'letterDepth', 'letterSpacing', 'letterLift')}>
         <label className="text-field"><span className="field-label"><InfoTip id="name-organiser-name-info" text={NAME_HELP.name} placement="below">Name</InfoTip></span><input aria-label="Name" aria-describedby="name-organiser-name-info" maxLength={NAME_MAX_LENGTH} placeholder="e.g. CHLOE" value={p.name} onChange={(event) => change({ ...p, name: event.target.value.toUpperCase() })} /><span className="text-counter">{p.name.length}/{NAME_MAX_LENGTH}</span></label>
+        <Choice label="Front style" info={NAME_HELP.frontStyle} value={p.frontStyle} options={[['plaque', 'Plaque'], ['block', 'Block letters']]} onChange={(frontStyle) => change({ ...p, frontStyle })} />
         <label className="text-field has-info"><span className="field-label"><InfoTip id="name-organiser-font-info" text={NAME_HELP.font}>Font</InfoTip></span><select aria-label="Font" aria-describedby="name-organiser-font-info" className="font-select" value={p.font} onChange={(event) => { if (isFontId(event.target.value)) change({ ...p, font: event.target.value }); }}>{FONT_IDS.map((id) => <option key={id} value={id}>{FONT_LABELS[id]}</option>)}</select></label>
-        <div className="precision-stack">{field('letterHeight', 'Letter height')}{field('letterDepth', 'Letter depth')}{field('letterSpacing', 'Letter spacing')}{field('letterLift', 'Letter lift')}</div>
+        <div className="precision-stack">{field('letterHeight', 'Letter height')}{!plaque && field('letterDepth', 'Letter depth')}{field('letterSpacing', 'Letter spacing')}{field('letterLift', 'Letter lift')}</div>
         <p className="field-hint" data-testid="name-width">{metrics ? `Name width × height: ${formatMm(metrics.width)} × ${formatMm(metrics.height)} mm` : 'Type a name to see its size.'}</p>
       </ControlSection>
-      <ControlSection title="Tray" icon={Ruler} issues={issues('trayLength', 'endMargin', 'trayDepth', 'trayHeight')}>
-        <div className="has-info">
-        <span className="field-label length-mode-label"><InfoTip id="name-organiser-length-info" text={NAME_HELP.lengthMode}>Tray length</InfoTip></span>
-        <div className="length-mode" role="radiogroup" aria-label="Tray length" aria-describedby="name-organiser-length-info">
-          <label><input type="radio" name="length-mode" checked={p.lengthMode === 'fit'} onChange={() => setLengthMode('fit')} />Fit the name</label>
-          <label><input type="radio" name="length-mode" checked={p.lengthMode === 'custom'} onChange={() => setLengthMode('custom')} />Custom</label>
-        </div>
-        </div>
-        <div className="precision-stack">{p.lengthMode === 'custom' ? field('trayLength', 'Tray length') : field('endMargin', 'End margin')}{field('trayDepth', 'Tray depth')}{field('trayHeight', 'Tray height')}</div>
+      {plaque && <ControlSection title="Plate" icon={Cloud} issues={issues('plateBorder', 'bumpSize', 'plateThickness', 'letterRelief', 'plateEdgeRadius')}>
+        <Choice label="Plate outline" info={NAME_HELP.plateOutline} value={p.plateOutline} options={[['follow', 'Follow the letters'], ['cloud', 'Cloud bumps'], ['rounded', 'Rounded rectangle']]} onChange={(plateOutline) => change({ ...p, plateOutline })} />
+        <div className="precision-stack">{field('plateBorder', 'Plate border')}{p.plateOutline === 'cloud' && field('bumpSize', 'Bump size')}{field('plateThickness', 'Plate thickness')}{field('letterRelief', 'Letter relief')}{field('plateEdgeRadius', 'Plate edge rounding')}</div>
+        <p className="field-hint print-instructions">{plaquePrintInstructions(p)}</p>
+      </ControlSection>}
+      <ControlSection title={plaque ? 'Box' : 'Tray'} icon={Ruler} issues={issues('trayLength', 'endMargin', 'trayDepth', 'trayHeight', 'rimBumpSize')}>
+        {plaque && <Choice label="Box shape" info={NAME_HELP.boxShape} value={p.boxShape} options={[['rounded', 'Rounded ends'], ['square', 'Square']]} onChange={(boxShape) => change({ ...p, boxShape })} />}
+        <Choice label="Tray length" info={NAME_HELP.lengthMode} value={p.lengthMode} options={[['fit', plaque ? 'Fit the plate' : 'Fit the name'], ['custom', 'Custom']]} onChange={setLengthMode} />
+        <div className="precision-stack">{p.lengthMode === 'custom' ? field('trayLength', 'Tray length') : field('endMargin', 'End margin')}{field('trayDepth', 'Tray depth')}{(!plaque || p.trayHeightMode === 'custom') && field('trayHeight', 'Tray height')}</div>
+        {plaque && <label className="match-tray-height has-info"><input type="checkbox" checked={p.trayHeightMode === 'plate'} aria-describedby="name-organiser-height-info" onChange={(event) => setHeightMode(event.target.checked)} /><span><strong><InfoTip id="name-organiser-height-info" text={NAME_HELP.trayHeightMode}>Match the plate</InfoTip></strong><small>{p.trayHeightMode === 'plate' ? `The rim lines up with the plate top, ${formatMm(trayHeight(p))} mm high.` : 'Use the tray height above.'}</small></span></label>}
+        <fieldset className="rim-sides has-info" aria-describedby="name-organiser-rim-info">
+          <legend className="field-label"><InfoTip id="name-organiser-rim-info" text={NAME_HELP.rimCloud}>Cloud rim</InfoTip></legend>
+          {RIM_SIDES.map((side) => <label key={side}><input type="checkbox" checked={p.rimCloud[side]} onChange={(event) => { onValidity('rimBumpSize', false); change({ ...p, rimCloud: { ...p.rimCloud, [side]: event.target.checked } }); }} />{side[0].toUpperCase() + side.slice(1)}</label>)}
+        </fieldset>
+        {rims && <div className="precision-stack">{field('rimBumpSize', 'Rim bump size')}</div>}
         <p className="field-hint" data-testid="overall-size">{metrics ? `Overall ${formatMm(metrics.length)} × ${formatMm(metrics.overallDepth)} × ${formatMm(metrics.overallHeight)} mm (length × depth × height).` : 'The tray follows the name once it has letters.'}</p>
         {warnings.map((warning) => <p key={warning} className="field-hint plate-warning" role="note">{warning}</p>)}
       </ControlSection>
       <ControlSection title="Compartments" icon={Grid2X2} issues={issues('rows', 'columns', 'dividerThickness', 'dividerHeight')}>
         <div className="precision-stack">{field('rows', 'Rows', true)}{field('columns', 'Columns', true)}</div>
-        <p className="field-hint">{grid.wallCount ? `${grid.compartmentCount} spaces. Drag a wall in the layout or 3D view to resize them.` : '1 × 1 makes an open tray with no dividers.'}</p>
+        <p className="field-hint">{grid.wallCount ? `${grid.compartmentCount} spaces. Drag a wall in the layout or 3D view to resize them.${plaque && p.boxShape === 'rounded' ? ' End spaces follow the rounded ends.' : ''}` : '1 × 1 makes an open tray with no dividers.'}</p>
         <label className="match-tray-height"><input type="checkbox" checked={p.layout.heightMode === 'tray'} onChange={(event) => {
           onValidity('dividerHeight', false);
           onChange({ ...p, layout: { ...p.layout, heightMode: event.target.checked ? 'tray' : 'custom', dividerHeight: event.target.checked ? p.layout.dividerHeight : grid.dividerHeight } });
         }} /><span><strong>Match tray height</strong><small>Internal walls reach the tray rim.</small></span></label>
         <div className="precision-stack organiser-divider-controls">{field('dividerThickness', 'Divider thickness')}{p.layout.heightMode !== 'tray' && field('dividerHeight', 'Divider height')}</div>
       </ControlSection>
-      <ControlSection title="Walls, floor and fit" icon={Layers3} issues={issues('wallThickness', 'floorThickness', 'pocketDepth', 'pocketClearance')}>
-        <div className="precision-stack">{field('wallThickness', 'Wall thickness')}{field('floorThickness', 'Floor thickness')}{field('pocketDepth', 'Pocket depth')}{field('pocketClearance', 'Pocket clearance')}</div>
-        <p className="field-hint">Pockets in the tray front locate the letters. Clearance is the gap on each side; 0.15 mm suits most printers. Use 0 mm pocket depth for a flat front.</p>
-        <p className="field-hint print-instructions">{PRINT_INSTRUCTIONS}</p>
+      <ControlSection title={plaque ? 'Walls and floor' : 'Walls, floor and fit'} icon={Layers3} issues={issues('wallThickness', 'floorThickness', 'pocketDepth', 'pocketClearance')}>
+        <div className="precision-stack">{field('wallThickness', 'Wall thickness')}{field('floorThickness', 'Floor thickness')}{!plaque && field('pocketDepth', 'Pocket depth')}{!plaque && field('pocketClearance', 'Pocket clearance')}</div>
+        {!plaque && <p className="field-hint">Pockets in the tray front locate the letters. Clearance is the gap on each side; 0.15 mm suits most printers. Use 0 mm pocket depth for a flat front.</p>}
+        {!plaque && <p className="field-hint print-instructions">{PRINT_INSTRUCTIONS}</p>}
       </ControlSection>
     </div>
   </aside>;

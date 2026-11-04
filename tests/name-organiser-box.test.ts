@@ -40,7 +40,7 @@ describe('plaque box size', () => {
       expect(trayHeight({ ...p, trayHeightMode: 'custom' })).toBe(p.trayHeight);
       expect(toTray(p).height).toBeCloseTo(trayHeight(p), 9);
     }
-    expect(plateWidth(plaque({ plateOutline: 'rounded' }))).toBeCloseTo(plateOutline(module, plaque({ plateOutline: 'rounded' }), own).width, 6);
+    expect(plateWidth(plaque({ plateOutline: 'rounded' }))).toBeCloseTo(plateOutline(module, plaque({ plateOutline: 'rounded' }), own).width, 4);
   }));
 
   it('validates plaque boxes and plates', () => {

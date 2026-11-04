@@ -1,11 +1,16 @@
 import type { Manifold } from 'manifold-3d';
 import type { ManifoldModule } from '../../geometry/manifold';
 import { composeParts, extractMesh } from '../../geometry/mesh';
-import type { GeometryMesh } from '../../geometry/types';
-import { resolveGrid } from '../storage-organiser/layout';
-import { trayWithWallsSolid } from '../storage-organiser/generate';
+import type { Colour, GeometryMesh } from '../../geometry/types';
+import { boxSolid } from './box';
 import { renderedName, toTray, validateNameOrganiser } from './layout';
 import type { NameOrganiserParameters } from './parameters';
+import { plateSolid, plateSolids } from './plate';
+
+/** Preview colours for plaques, close to the owner's reference caddies. */
+const BOX_COLOUR: Colour = [0.45, 0.66, 0.47];
+const PLATE_COLOUR: Colour = [0.95, 0.95, 0.93];
+const LETTER_COLOUR: Colour = [0.93, 0.45, 0.62];
 
 type Own = <T extends { delete(): void }>(value: T) => T;
 
@@ -64,7 +69,8 @@ export function buildNameOrganiserSolids(module: ManifoldModule, p: NameOrganise
   const errors = validateNameOrganiser(p);
   if (errors.length) throw new Error(errors.join(' '));
   const trayParameters = toTray(p);
-  let tray = trayWithWallsSolid(module, trayParameters, resolveGrid(trayParameters), own);
+  // The organiser's tray, with cloud bumps on any chosen rims.
+  let tray = boxSolid(module, p, own);
   const rendered = renderedName(p)!;
   // The font baseline is the desk. Trim round overshoot below it so every
   // letter stands flat on its whole foot instead of rocking on a curve.
@@ -90,11 +96,32 @@ export function buildNameOrganiserSolids(module: ManifoldModule, p: NameOrganise
   return { tray, letters };
 }
 
-/** Preview mesh of both parts assembled, carrying the tray and the face-down letters for export. */
+/** A plaque: the box, and the plate with its raised letters as one flat-printed piece.
+ * The preview stands the plate against the box front, its bottom at the letter lift. */
+function buildPlaque(module: ManifoldModule, p: NameOrganiserParameters, own: Own): GeometryMesh {
+  const errors = validateNameOrganiser(p);
+  if (errors.length) throw new Error(errors.join(' '));
+  const box = boxSolid(module, p, own);
+  const pieces = plateSolids(module, p, own);
+  const { slab, letters } = pieces;
+  // Rotating +90° about X turns the plate's thickness into -Y (towards the front)
+  // and its height into Z; its back face then meets the box front at -depth / 2.
+  const stand = (solid: Manifold) => own(own(solid.rotate([90, 0, 0])).translate([0, -p.trayDepth / 2, p.letterLift]));
+  const boxMesh = extractMesh(box);
+  return composeParts([
+    { id: 'box', label: 'box', filename: 'box', preview: boxMesh, mesh: boxMesh, colour: BOX_COLOUR },
+    { id: 'plate', label: 'plate', filename: 'plate',
+      preview: [{ mesh: extractMesh(stand(slab)), colour: PLATE_COLOUR }, { mesh: extractMesh(stand(letters)), colour: LETTER_COLOUR }],
+      mesh: extractMesh(plateSolid(module, p, own, pieces)) },
+  ]);
+}
+
+/** Preview mesh of both parts assembled, carrying each part's print-ready mesh for export. */
 export function buildNameOrganiser(module: ManifoldModule, p: NameOrganiserParameters): GeometryMesh {
   const allocated: { delete(): void }[] = [];
   const own: Own = (value) => { allocated.push(value); return value; };
   try {
+    if (p.frontStyle === 'plaque') return buildPlaque(module, p, own);
     const { tray, letters } = buildNameOrganiserSolids(module, p, own);
     // Lay the letters on their front face: a second +90° about X puts the front
     // face at the bottom; translate it onto Z = 0 and centre the name on Y.

@@ -35,7 +35,8 @@ describe('plate outline', () => {
         const inset = own(outline.offset(-(p.plateBorder - 0.5), 'Round', 2, 48));
         expect(own(letters.subtract(inset)).area(), name).toBeLessThan(1e-6);
         // The lowest point of any letter sits exactly one border above the plate bottom.
-        expect(letters.bounds().min[1], name).toBeCloseTo(p.plateBorder, 6);
+        // Within 0.1 µm: the 0.01 mm pinch closing nudges curve points imperceptibly.
+        expect(letters.bounds().min[1], name).toBeCloseTo(p.plateBorder, 4);
       });
     }, 60_000);
   }

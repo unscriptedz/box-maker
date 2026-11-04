@@ -20,6 +20,8 @@ const BASE_CORNER = 2;
 const BOTTOM_CUT = 0.4;
 const SEGMENTS = 48;
 const SIMPLIFY = 0.001;
+/** Closing radius that fuses letter pieces touching at a single point, mm. */
+const PINCH = 0.01;
 
 export interface PlateOutlineResult {
   /** Plate outline in plate coordinates: u along the name (centred), v up; bottom edge on v = 0. */
@@ -92,7 +94,9 @@ export function plateOutline(module: ManifoldModule, p: NameOrganiserParameters,
   // Follow and cloud outlines are built a little lower, then cut off straight at
   // v = cut, like a cloud on a shelf: a flat bottom with angled, softened corners.
   const cut = p.plateOutline === 'rounded' ? 0 : Math.max(1, BOTTOM_CUT * p.plateBorder);
-  const rawLetters = own(own(new module.CrossSection(rendered.polygons, 'Positive')).translate([0, p.plateBorder + cut - lowest]));
+  // Some fonts' outlines carry near-duplicate points or pieces touching at a single
+  // point; fuse them with a 0.01 mm closing, then merge points closer than 1 µm.
+  const rawLetters = own(own(close(own(new module.CrossSection(rendered.polygons, 'Positive')), PINCH, own).simplify(SIMPLIFY)).translate([0, p.plateBorder + cut - lowest]));
 
   // One solid shape covering every letter, the gaps between them and their counters.
   const merged = joinIslands(module, fillHoles(module, close(rawLetters, MERGE * p.letterHeight, own), own), own);
@@ -135,12 +139,12 @@ export function plateOutline(module: ManifoldModule, p: NameOrganiserParameters,
   const finished = own(fillHoles(module, trimmed, own).simplify(SIMPLIFY));
   // Centre the plate on u = 0 with its bottom on v = 0; the letters move with it.
   const box = finished.bounds();
-  const shift: [number, number] = [-(box.min[0] + box.max[0]) / 2, -cut];
+  const shift: [number, number] = [-(box.min[0] + box.max[0]) / 2, -box.min[1]];
   return {
     outline: own(finished.translate(shift)),
     letters: own(rawLetters.translate(shift)),
     width: box.max[0] - box.min[0],
-    height: box.max[1] - cut,
+    height: box.max[1] - box.min[1],
     bumps: bumps.map(([x, y]): Point2 => [x + shift[0], y + shift[1]]),
   };
 }

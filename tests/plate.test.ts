@@ -5,7 +5,7 @@ import { encodeBinaryStl } from '../src/geometry/stl';
 import { extractMesh } from '../src/geometry/mesh';
 import { DEFAULT_NAME_ORGANISER, type NameOrganiserParameters } from '../src/generators/name-organiser/parameters';
 import { plateOutline } from '../src/generators/name-organiser/plate-outline';
-import { plateSolids } from '../src/generators/name-organiser/plate';
+import { plateSolid, plateSolids } from '../src/generators/name-organiser/plate';
 import { inspectStl } from './helpers/inspect-stl';
 
 let module: ManifoldModule;
@@ -66,5 +66,34 @@ describe('one-piece plate with raised letters', () => {
       const stl = inspectStl(encodeBinaryStl(extractMesh(own(slab.add(letters)))));
       expect(stl.components, JSON.stringify(overrides)).toBe(1);
     }
+  }));
+});
+
+describe('plate regressions', () => {
+  // A 9 mm border left a doubled corner point in an inset layer.
+  it.each([6, 9, 11.5, 15])('builds a clean plate with a %s mm border', (plateBorder) => withOwn((own) => {
+    for (const plateOutline of ['follow', 'cloud', 'rounded'] as const) {
+      const { slab, letters } = plateSolids(module, plaque({ plateBorder, plateOutline }), own);
+      expect(inspectStl(encodeBinaryStl(extractMesh(own(slab.add(letters))))).components, plateOutline).toBe(1);
+    }
+  }));
+});
+
+describe('plate letter regressions', () => {
+  // Extra block glyph outlines carry near-duplicate points.
+  it.each([[24.44, 2.7, 'cloud'], [41.78, -1.6, 'rounded']] as const)('builds MAX in Extra block at %s mm', (letterHeight, letterSpacing, plateOutline) => withOwn((own) => {
+    const { slab, letters } = plateSolids(module, plaque({ name: 'MAX', font: 'bowlby-one', letterHeight, letterSpacing, plateOutline, letterRelief: 2, plateEdgeRadius: 0.6 }), own);
+    expect(inspectStl(encodeBinaryStl(extractMesh(own(slab.add(letters))))).components).toBe(1);
+  }));
+});
+
+describe('one-piece plate regressions', () => {
+  // Letter bottoms lined up on the slab top left zero-area triangles in the union.
+  it.each([
+    { name: 'MELANIE', font: 'titan-one' as const, letterHeight: 26.61, plateBorder: 14.04, plateThickness: 3.6, letterRelief: 1.2, plateEdgeRadius: 0, letterSpacing: -1.2 },
+    { name: 'NOAH', font: 'archivo-black' as const, letterHeight: 43.65, plateBorder: 4.48, plateThickness: 2.4, letterRelief: 1.6, plateEdgeRadius: 0.6, letterSpacing: 0.1 },
+    { name: 'MAX', font: 'archivo-black' as const, letterHeight: 52.03, plateBorder: 14.67, plateThickness: 3.6, letterRelief: 2, plateEdgeRadius: 1.4, letterSpacing: 0.4 },
+  ])('builds $name as one clean piece with a rounded rectangle', (overrides) => withOwn((own) => {
+    expect(inspectStl(encodeBinaryStl(extractMesh(plateSolid(module, plaque({ ...overrides, plateOutline: 'rounded' }), own)))).components).toBe(1);
   }));
 });
