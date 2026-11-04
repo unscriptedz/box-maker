@@ -14,7 +14,12 @@ try {
   const { encodeBinaryStl } = await server.ssrLoadModule('/src/geometry/stl.ts');
   const { renderName } = await server.ssrLoadModule('/src/geometry/name-text.ts');
   const module = await initManifold({ wasmBinary: await readFile(new URL('../node_modules/manifold-3d/manifold.wasm', import.meta.url)) });
-  const defaults = nameOrganiserGenerator.createDefaultParameters();
+  // Block-letter cases keep the exact parameters they were first generated with
+  // (from before plaques existed), so their STL bytes never change. Plaque cases
+  // start from the current defaults.
+  const previous = JSON.parse(await readFile(new URL('manifest.json', destination), 'utf8'));
+  const legacy = previous.find(({ file }) => file === '01-default-tray.stl').parameters;
+  const plaque = nameOrganiserGenerator.createDefaultParameters();
   const cases = [
     ['01-default', {}],
     ['02-sniglet-accented', { font: 'sniglet', name: 'ÉLISE' }],
@@ -22,11 +27,14 @@ try {
     ['04-custom-length-arranged', { lengthMode: 'custom', trayLength: 300, layout: { rows: 2, columns: 3, columnPositions: [90, 200], rowPositions: [30] } }],
     ['05-no-pockets', { pocketDepth: 0 }],
     ['06-precision', { name: 'AVA', letterHeight: 55.123456, letterLift: 1.234567, letterDepth: 17.654321, letterSpacing: 1.234567, trayDepth: 83.456789, trayHeight: 61.234567, wallThickness: 2.345678, floorThickness: 2.456789, pocketDepth: 0.876543, pocketClearance: 0.123456 }],
+    ['07-plaque-follow', {}, plaque],
+    ['08-plaque-cloud-square', { name: 'MELANIE', font: 'titan-one', letterHeight: 32, plateOutline: 'cloud', boxShape: 'square' }, plaque],
+    ['09-plaque-rounded-rect-no-rims', { name: 'NOAH', font: 'bowlby-one', plateOutline: 'rounded', rimCloud: { back: false, left: false, right: false }, layout: { rows: 2, columns: 2 } }, plaque],
   ];
   await mkdir(destination, { recursive: true });
   const manifest = [];
-  for (const [name, overrides] of cases) {
-    const parameters = { ...defaults, ...overrides, layout: { ...defaults.layout, ...overrides.layout } };
+  for (const [name, overrides, base = legacy] of cases) {
+    const parameters = { ...base, ...overrides, layout: { ...base.layout, ...overrides.layout } };
     const mesh = nameOrganiserGenerator.generate(module, parameters);
     const pieces = renderName(parameters.name, parameters.font, parameters.letterHeight, parameters.letterSpacing).islands.length;
     for (const part of mesh.parts) {
