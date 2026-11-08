@@ -1,10 +1,141 @@
-# Formbox
+# Script's Boxes
 
-An offline-first parametric storage box and organiser designer built with React, TypeScript, Vite, Three.js and Manifold CAD WASM. The web application and configured Tauri v2 Windows shell share the same UI, geometry engine, local design library and binary STL exporter. No account, external runtime API, CDN, analytics or remote font is required.
+Script's Boxes designs printable storage boxes, one step at a time, and exports millimetre-scale STL files for your slicer. It runs offline in the browser and as a Windows desktop app built with Tauri v2; both share the same interface, geometry engine (Manifold CAD in WebAssembly), local design library and binary STL exporter. It is built with React, TypeScript, Vite and Three.js. No account, external runtime API, CDN, analytics or remote font is required.
 
-**Stable checkpoint:** the audited baseline is commit `d72577c467dcb7bf64fe1374c7527baf2d188ea2`, tagged `stable-audited-2026-10-18`. Its 58 unit tests, 12 browser tests and production build passed before JSON-file work. Existing history and tags are preserved. See [GIT_BACKUP.md](GIT_BACKUP.md) for private-repository backup instructions.
+The interface is black and white, with a dark variant that follows the system setting. The 3D preview shows the box and its parts in neutral greys, because you choose the filament colours when you print. Only error messages use colour (red).
 
-**Generators:** choose Storage Box, Storage Organiser or Name Organiser in the existing studio. Name Organiser makes personalised name caddies in capital letters: a **plaque** (a thick plate with raised letters, printed flat as one piece with a filament change and, by default, sunk into a pocket in the front of a box with rounded back corners so it sits flush; it can also be glued over the whole box front) or **block letters** (letters as tall as the box, joined into one piece per word, printed face down and glued to the tray front); see [NAME_ORGANISERS.md](NAME_ORGANISERS.md). Basic organisers support rectangular trays, equal rows/columns, independent divider thickness and shared height above the floor, a live top-down layout beside the interactive 3D view, Undo/Redo and local/JSON/STL workflows. [ORGANISERS.md](ORGANISERS.md) includes instructions, the model for future Advanced walls, and manual Formbox/Bambu Studio checks. Existing box CAD, saved designs and v1 files remain compatible. [ARCHITECTURE.md](ARCHITECTURE.md) describes the module boundaries.
+## Make a box in four steps
+
+1. **Size.** Set the outside width, depth and height in millimetres and choose a shape: square corners, rounded corners or a polygon with 3–12 sides. Drag the edge handles in the 3D view to resize. Wall and floor thickness, different wall heights and a raised or engraved floor label are under **More settings**.
+2. **Compartments.** Split the box into spaces on the top-down plan: **+** splits a space, drag a wall to resize the spaces beside it, remove a wall to join two spaces, or make the spaces equal. A box can have up to 40 spaces. Divider thickness is on the step; divider height (or **Match the rim**) is under More settings. Polygon boxes have one space and skip this step.
+3. **Front.** Optionally put a name across the front, in capital letters. **Block letters** make the front themselves: letters as tall as the box, joined into one piece per word, printed face down and glued to the box front. A **plaque** is a plate with raised letters, printed flat as one piece with a filament change and sunk into a pocket in the box front. The box width follows the name and the height matches the letters or the plate until you type your own. See [NAME_ORGANISERS.md](NAME_ORGANISERS.md). Polygon boxes have no front.
+4. **Download.** Check each part against your printer's bed (Bambu Lab A1 mini, A1 / P1S / X1C, Prusa MK4 or Creality Ender-3) and see about how many grams of PLA it takes, then export one STL per part. Print notes say how to orient, print and glue each part.
+
+**Back** and **Next** move between steps, and every step keeps its settings while you are on another. Undo and Redo cover every change to the box. The default new box is 180 × 120 × 35 mm with 2.4 mm walls and floor and 2 × 3 equal spaces. [ORGANISERS.md](ORGANISERS.md) explains compartments and walls in detail, and [ARCHITECTURE.md](ARCHITECTURE.md) describes the code.
+
+## Designs, files and links
+
+- **My designs** lists every saved design. Designs made in earlier versions of the app (storage boxes, storage organisers and name organisers) are listed too and open as boxes in the four steps; they print exactly as before. Saving one stores it as a box; the original record is never changed or deleted. The current design is saved as a draft automatically. Designs live in this browser's (or the desktop app's) local storage: clearing site data removes them.
+- **Export design JSON** writes an editable `.formbox.json` file (format `formbox-box`, version 2). **Import design** opens it again, and also opens version 1 files exported by earlier versions of the app. Every file is checked strictly, built once to prove its geometry, and shown in a review before it replaces the current design. See [DESIGN_FILES.md](DESIGN_FILES.md).
+- **Copy link** (browser only) copies a link with the whole design in it. Opening the link shows the same import review. Nothing is uploaded: the design travels in the link itself.
+- STL files contain geometry, not editable settings. **STL has no unit metadata: confirm millimetre dimensions when importing into a slicer.**
+
+All geometry uses millimetres with Z up and the outside bottom at Z = 0. Tests check closed, consistently wound surfaces around an open-top cavity for sampled designs; these checks do not prove a design prints on your printer and do not replace slicer inspection. Invalid settings disable export and say why.
+
+| Setting | Accepted range |
+| --- | --- |
+| Outside width and depth | 10–500 mm |
+| Outside height | 5–500 mm |
+| Wall and floor thickness | 0.6–100 mm |
+| Rounded corner radius | 0, or 0.1–250 mm; at most half the smaller outside dimension |
+| Polygon side count | 3–12, whole numbers |
+| Floor label size | 2–60 mm |
+| Floor label relief or engraving depth | 0.2–10 mm |
+| Floor label | One line, up to 64 characters from the bundled font |
+
+The floor label works on a one-space box without a front. The bundled outline font's licence is in `public/licenses/helvetiker.txt`; the five name fonts are under the SIL Open Font License 1.1, with licences in `public/licenses/`.
+
+## Run locally
+
+Use Node.js 24 and npm (the versions tested here). Install dependencies once while connected:
+
+On Windows PowerShell, use `npm.cmd` and `npx.cmd` if the script execution policy blocks `npm` or `npx`.
+
+```sh
+npm ci
+npm run dev
+```
+
+Open the local URL printed by Vite. For the production application with offline caching:
+
+```sh
+npm run test
+npm run build
+npm run preview
+```
+
+The generated `dist/` directory is a static deployment. All JavaScript, workers, fonts and the Manifold WASM binary are bundled locally.
+
+## Offline behaviour
+
+In a production web build, a generated service worker precaches the application shell, all bundled chunks, the geometry worker, font assets and WASM. Allow the first load to complete while connected; subsequent launches and exports work offline. Service workers require **HTTPS or localhost**. Plain HTTP on a remote hostname or LAN IP cannot provide browser offline caching. Development mode intentionally does not install a service worker.
+
+The native Tauri configuration embeds the frontend and WASM instead of using a web service worker. Native offline startup still needs testing on a built installer. Designs use origin-specific local storage; changing host, port or browser profile creates a separate local library. Dependencies, container images and native packaging tools may need network access at build time. Service-worker upgrades, cache eviction and first-load cache failures do not yet have a user-facing status/recovery flow.
+
+## Windows desktop
+
+Install the [Tauri Windows prerequisites](https://v2.tauri.app/start/prerequisites/): current Rust stable with the MSVC target, Microsoft C++ Build Tools with Desktop development with C++, the Windows SDK, and WebView2 for development.
+
+```sh
+npm ci
+npm run tauri -- dev
+npm run test
+npm run tauri -- build --bundles nsis
+```
+
+The desktop app is named Script's Boxes. Its internal identifier stays `studio.formbox.designer`, so an installed copy keeps finding the designs saved by earlier versions. The configured release output is `src-tauri/target/release/bundle/nsis/`. Tauri is configured to include the [WebView2 offline installer](https://v2.tauri.app/distribute/windows-installer/#offline-installer), downloaded during packaging. The pre-refactor NSIS build passed CI; installation and native operation remain untested. No updater or external network plugin is configured. `Cargo.lock` is not tracked in this workspace, so native dependency locking remains outstanding.
+
+The desktop capability is configured for the main local window to open a save dialog and write a selected STL file; no blanket filesystem scope is granted. Native file selection, write permissions, overwrite and cancellation remain untested. The production CSP permits local scripts, workers and WASM compilation; development additionally permits the local Vite connection. The web preview is browser-tested under an equivalent CSP, which does not verify WebView2 behaviour.
+
+Native artifacts should be built and installation-tested on Windows before distribution. Code signing is a separate release setup and is not configured.
+
+## Docker / Nginx
+
+With Docker Engine or Docker Desktop running:
+
+```sh
+docker compose up --build -d
+```
+
+The intended URL is `http://localhost:8080`. The multi-stage image is configured to run unit tests and the production build, then serve only static assets using non-root Nginx on port 8080. Compose declares a read-only root filesystem, a temporary writable `/tmp`, dropped Linux capabilities and a health check. This configuration has been reviewed but not run locally because Docker is unavailable. The default port binding is local to this machine. Designs use browser storage rather than a server database.
+
+```sh
+docker compose logs -f
+docker compose down
+```
+
+Nginx is configured for `application/wasm`, real 404s for missing assets, immutable caching for fingerprinted assets, app-shell/service-worker revalidation, CSP and common security headers. Container CI checks these against a running Compose service and runs browser tests against Nginx. Those checks passed for pre-refactor commit `1984750`; the current code has not been run in Docker locally. For access from other machines, configure the port binding and put the container behind an HTTPS reverse proxy so browser offline caching remains available.
+
+## Verification and implementation
+
+```sh
+npm run test
+npm run build
+npx playwright install chromium
+npm run test:e2e
+npm run fixtures:stl
+npm run fixtures:organiser
+npm run fixtures:name-organiser
+npm run verify:stl
+```
+
+On Windows the browser tests use installed Microsoft Edge by default. Elsewhere they use Playwright Chromium. Set `PLAYWRIGHT_CHANNEL` to select another installed browser channel.
+
+The geometry engine builds every solid with Manifold boolean operations in a dedicated worker. Outlines, compartments, name fronts, font contours, raised text and engraving are all included before tessellation, and Manifold's topological merge map is preserved in the indexed mesh. The viewport and STL exporter consume that same mesh, so the preview is not a decorative replacement for printable geometry. The 41 STL fixtures (10 storage box, 11 storage organiser, 20 name organiser) still build byte-identically through the box maker, and `verify:stl` checks them independently. Every STL starts with the header `FORMBOX binary STL | coordinates in millimetres | Z up`, kept from the app's earlier name because it is part of every fixture's bytes.
+
+Key source locations:
+
+- `src/generators/box/`: the box maker: the `Box` model, its strict schema, conversions from the earlier design types, the CAD dispatcher, the four step panels, the top-down plan, the combined library and the version 2 file codec.
+- `src/generators/storage-box/`, `storage-organiser/`, `name-organiser/`: the proven CAD builders and version 1 codecs the box maker builds and imports with.
+- `src/generators/index.ts`: worker-safe registry of geometry generators.
+- `src/studio/`: the step-by-step studio, history, library, import review, Copy link and export panel.
+- `src/geometry/`: shared Manifold initialization, mesh extraction, text contours and STL encoding.
+- `src/geometry.worker.ts` and `src/hooks/`: background CAD generation and UI handoff.
+- `src/components/Viewport.tsx`: Three.js rendering and orbit controls, in neutral greys.
+- `src/styles/tokens.css`: the black-and-white colour tokens for both colour schemes; see [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md).
+- `src/designs/`: shared typed storage, editable-file envelope and validation helpers.
+- `src/export.ts`: shared web/native STL save flow.
+- `vite.config.ts`: production offline asset generation.
+- `src-tauri/`: native shell, narrow capabilities and Windows installer configuration.
+- `Dockerfile`, `nginx.conf`, `compose.yaml`: static web deployment.
+
+## History
+
+**One box maker and Script's Boxes (2026-11-08):** the three design types (Storage Box, Storage Organiser and Name Organiser) became one box maker with four steps, a version 2 design file, one My designs list over the earlier libraries, Copy link, bed fit and filament grams, and a black-and-white theme under the new name. Earlier designs, files and STL output are unchanged.
+
+**Stable checkpoint:** the audited baseline is commit `d72577c467dcb7bf64fe1374c7527baf2d188ea2`, tagged `stable-audited-2026-10-18`. Its 58 unit tests, 12 browser tests and production build passed before JSON-file work. Existing history and tags are preserved. See [GIT_BACKUP.md](GIT_BACKUP.md) for private-repository backup instructions, and [AUDIT.md](AUDIT.md) for the baseline audit (both historical records).
+
+The milestones below describe the earlier separate design types; their geometry lives on inside the box maker.
 
 The earlier modular refactor passed **175 unit tests, 19 browser tests and the production build**. Its ten box STL fixtures remain the compatibility baseline; generator tests compare their exact bytes and hashes. The organiser adds separate geometry, persistence, JSON and browser coverage plus independently checked STL fixtures. JSON import/export is documented in [DESIGN_FILES.md](DESIGN_FILES.md).
 
@@ -31,123 +162,3 @@ The earlier modular refactor passed **175 unit tests, 19 browser tests and the p
 **Checkpoint validation (2026-11-02):** 370 unit/geometry tests, 84 browser tests, TypeScript type checking, the production build and independent validation of all 21 STL fixtures (10 Storage Box and 11 Storage Organiser) passed. All box and organiser fixtures regenerate byte-identically. Native runtime, Bambu Studio and physical printing remain manual checks.
 
 Before this refactor, [CI for commit `1984750`](https://github.com/unscriptedz/box-maker/actions/runs/39124745102) passed Windows formatting, NSIS packaging and artifact upload, plus the web and restricted Docker/Nginx browser jobs. The current refactor has been verified locally; its native/container builds have not been rerun. Native installation, file dialogs, Bambu Studio import/slicing and physical printing remain manual checks. See [AUDIT.md](AUDIT.md) for the baseline audit and [the Bambu Studio checklist](validation/README.md).
-
-## Run locally
-
-Use Node.js 24 and npm (the versions tested here). Install dependencies once while connected:
-
-On Windows PowerShell, use `npm.cmd` and `npx.cmd` if the script execution policy blocks `npm` or `npx`.
-
-```sh
-npm ci
-npm run dev
-```
-
-Open the local URL printed by Vite. For the production application with offline caching:
-
-```sh
-npm run test
-npm run build
-npm run preview
-```
-
-The generated `dist/` directory is a static deployment. All JavaScript, workers, fonts and the Manifold WASM binary are bundled locally.
-
-## Design and export
-
-- Set exterior width, depth and height, then wall and floor thickness. Orbit by dragging, zoom with the wheel, pan with the secondary mouse button and use the viewport controls to reset the view or toggle the grid.
-- Choose a rectangle, rounded rectangle or polygon with 3–12 sides. Polygon outlines are scaled to the requested width and depth; wall thickness uses an inward offset of the outline.
-- Add one line of custom text, raised from or engraved into the inside floor. Text is part of the printable solid. A bundled outline font supports its available glyphs; unsupported characters are reported. The font license is included in `public/licenses/helvetiker.txt`. Name Organiser bundles Archivo Black, Sniglet and Lilita One under the SIL Open Font License 1.1; their licences are in `public/licenses/`.
-- Save named designs in the local library. **My designs** lists boxes and organisers together and opens each in its own editor; **New design** starts either type. Replacing unsaved work or deleting a design asks first. The current valid draft is saved automatically. Saved parameters use browser local storage and remain on the current browser profile or desktop application. Clearing application/site data removes them; private browsing and storage quotas may limit persistence.
-- Use **Export design JSON** for a portable, editable `.formbox.json` backup of the current design. **Import design** detects whether the file is a box or organiser, validates schema and real geometry, and opens a review naming the design type before anything changes. Malformed/unsupported files and canceled reviews keep current state; a confirmed import replaces the current draft and receives a fresh identity, leaving saved library entries unchanged. File schema/version details are in [DESIGN_FILES.md](DESIGN_FILES.md). STL contains geometry rather than editable parameters.
-- Export a binary STL. Web download is browser-tested. The Tauri code uses a native save dialog, but that native path remains untested. Both paths use the same encoder and generated mesh. Preview lighting, grid and view controls are excluded.
-
-All geometry coordinates use millimetres with Z up and the exterior bottom at Z = 0. **STL has no unit metadata: confirm millimetre dimensions when importing into a slicer.** Tests check closed, consistently wound material surfaces surrounding an open-top cavity for sampled designs. These checks do not establish printer/nozzle compatibility or replace slicer inspection.
-
-| Parameter | Accepted range |
-| --- | --- |
-| Exterior width and depth | 10–500 mm |
-| Exterior height | 5–500 mm |
-| Wall and floor thickness | 0.6–100 mm |
-| Rounded corner radius | 0, or 0.1–250 mm; at most half the smaller exterior dimension |
-| Polygon side count | 3–12, whole numbers |
-| Text size | 2–60 mm |
-| Text relief/engraving depth | 0.2–10 mm |
-| Text | One line, up to 64 characters from the bundled font |
-
-Additional constraints preserve a usable cavity, at least 0.6 mm of material below engraving, 0.6 mm clearance between text and the interior wall, and 0.6 mm below the rim for raised text. Invalid parameters disable export and show the reason. Printability also depends on the selected printer, material and slicing settings.
-
-## Offline behavior
-
-In a production web build, a generated service worker precaches the application shell, all bundled chunks, the geometry worker, font assets and WASM. Allow the first load to complete while connected; subsequent launches and exports work offline. Service workers require **HTTPS or localhost**. Plain HTTP on a remote hostname or LAN IP cannot provide browser offline caching. Development mode intentionally does not install a service worker.
-
-The native Tauri configuration embeds the frontend and WASM instead of using a web service worker. Native offline startup still needs testing on a built installer. Designs use origin-specific local storage; changing host, port or browser profile creates a separate local library. Dependencies, container images and native packaging tools may need network access at build time. Service-worker upgrades, cache eviction and first-load cache failures do not yet have a user-facing status/recovery flow.
-
-## Windows desktop
-
-Install the [Tauri Windows prerequisites](https://v2.tauri.app/start/prerequisites/): current Rust stable with the MSVC target, Microsoft C++ Build Tools with Desktop development with C++, the Windows SDK, and WebView2 for development.
-
-```sh
-npm ci
-npm run tauri -- dev
-npm run test
-npm run tauri -- build --bundles nsis
-```
-
-The configured release output is `src-tauri/target/release/bundle/nsis/`. Tauri is configured to include the [WebView2 offline installer](https://v2.tauri.app/distribute/windows-installer/#offline-installer), downloaded during packaging. The pre-refactor NSIS build passed CI; installation and native operation remain untested. No updater or external network plugin is configured. `Cargo.lock` is not tracked in this workspace, so native dependency locking remains outstanding.
-
-The desktop capability is configured for the main local window to open a save dialog and write a selected STL file; no blanket filesystem scope is granted. Native file selection, write permissions, overwrite and cancellation remain untested. The production CSP permits local scripts, workers and WASM compilation; development additionally permits the local Vite connection. The web preview is browser-tested under an equivalent CSP, which does not verify WebView2 behavior.
-
-Native artifacts should be built and installation-tested on Windows before distribution. Code signing is a separate release setup and is not configured.
-
-## Docker / Nginx
-
-With Docker Engine or Docker Desktop running:
-
-```sh
-docker compose up --build -d
-```
-
-The intended URL is `http://localhost:8080`. The multi-stage image is configured to run unit tests and the production build, then serve only static assets using non-root Nginx on port 8080. Compose declares a read-only root filesystem, a temporary writable `/tmp`, dropped Linux capabilities and a health check. This configuration has been reviewed but not run locally because Docker is unavailable. The default port binding is local to this machine. Designs use browser storage rather than a server database.
-
-```sh
-docker compose logs -f
-docker compose down
-```
-
-Nginx is configured for `application/wasm`, real 404s for missing assets, immutable caching for fingerprinted assets, app-shell/service-worker revalidation, CSP and common security headers. Container CI checks these against a running Compose service and runs browser tests against Nginx. Those checks passed for pre-refactor commit `1984750`; the current refactor has not been run in Docker locally. For access from other machines, configure the port binding and put the container behind an HTTPS reverse proxy so browser offline caching remains available.
-
-## Verification and implementation
-
-```sh
-npm run test
-npm run build
-npx playwright install chromium
-npm run test:e2e
-npm run fixtures:stl
-npm run fixtures:organiser
-npm run fixtures:name-organiser
-npm run verify:stl
-```
-
-On Windows the browser tests use installed Microsoft Edge by default. Elsewhere they use Playwright Chromium. Set `PLAYWRIGHT_CHANNEL` to select another installed browser channel.
-
-The geometry engine creates the hollow body with Manifold boolean operations in a dedicated worker. Rounded and polygonal outlines, font contours, raised text and engraving are all included before tessellation. Manifold's topological merge map is preserved in the indexed mesh. The viewport and STL exporter consume that same mesh, so the preview is not a decorative replacement for printable geometry.
-
-Implementation was checked incrementally: the rectangular hollow body and binary STL export first, then alternate outlines and printable text, then the UI, persistence, offline assets and deployment scaffolds. Automated tests cover analytical rectangular volume and dimensions, manifold edge incidence and winding, positive signed volume, open cavities and floor thickness, all outlines, text and holes, invalid inputs, binary STL layout and bounds, and local storage validation. Browser tests exercise the real WASM worker, editing, export, persistence, invalid input and offline reload.
-
-The original audit passed **58 unit tests and 12 browser tests**. The modular refactor now passes **175 unit tests, 19 browser tests and the production TypeScript/Vite build**, plus independent checks of ten byte-identical regenerated STL fixtures. New tests cover generator dispatch, rejection of unsupported IDs, shared mesh extraction, independent parameter schemas/storage namespaces and literal legacy design data. The geometry suite still includes more than 1,500 sampled STL reconstruction cases; it is not exhaustive over all parameter combinations. Rust/Cargo, MSVC and Docker are unavailable locally. Prior native/container CI results are identified above; they do not establish native runtime operation or Bambu Studio/physical print success for this refactor.
-
-Key source locations:
-
-- `src/generators/storage-box/`: independent box parameters, schemas, CAD construction, editor and persistence adapters.
-- `src/generators/index.ts`: worker-safe registry of implemented geometry generators.
-- `src/studio/`: shared typed workflow, library, import review and presentation contracts.
-- `src/geometry/`: shared Manifold initialization, mesh extraction, text contours and STL encoding.
-- `src/geometry.worker.ts` and `src/hooks/`: background CAD generation and UI handoff.
-- `src/components/Viewport.tsx`: Three.js rendering and orbit controls.
-- `src/designs/`: shared typed storage, editable-file codec and validation helpers. `src/storage.ts`, `src/design-file.ts` and `src/types.ts` retain legacy box entry points.
-- `src/export.ts`: shared web/native STL save flow.
-- `vite.config.ts`: production offline asset generation.
-- `src-tauri/`: native shell, narrow capabilities and Windows installer configuration.
-- `Dockerfile`, `nginx.conf`, `compose.yaml`: static web deployment.

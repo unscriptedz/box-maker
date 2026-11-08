@@ -1,72 +1,59 @@
-# Storage Organiser
+# Compartments and walls
 
-Choose **Storage Organiser** in the studio's **Design type** menu. Start with rectangular trays and equal compartments, then drag full row/column divider walls in either the top-down layout or the interactive 3D view. Both views follow the same edits. Add/remove dividers, raise each outer side independently, and resize the tray directly in the live view. Partial-length walls, individual internal-divider heights, lids and printer build plates are not included yet.
+Compartments are the **Compartments** step of the box maker, the second of its four steps (Size, Compartments, Front, Download). There is no separate organiser design type any more: a storage organiser is simply a box with walls inside. Organisers saved in earlier versions of Script's Boxes are listed in **My designs** and open as boxes, unchanged.
 
-## Design a tray
+## Split a box into spaces
 
-1. In **Tray size**, enter the exterior **Length** (left to right), **Width** (front to back) and **Height**, in millimetres.
-2. In **Compartments**, choose **Rows** (front to back) and **Columns** (across the length). Use **1 × 1** for an open tray without internal dividers. Counts are whole numbers from 1 to 20; the chosen dimensions must leave at least 0.6 mm clear space in each direction. Drag a wall or its arrow handle in the top-down layout to resize neighbouring spaces. Click a compartment to read its actual clear dimensions. **Make spaces equal** restores uniform spacing in one undoable edit. Changing a row/column count resets spacing only in that direction; resizing the exterior footprint scales arranged positions proportionally.
-3. **Match tray height** is on for new designs: dividers follow the **lowest outer side** and floor thickness automatically. Raising one outer side leaves the dividers unchanged if another side remains lower. Lowering the shortest side also lowers matched dividers. Uncheck it to enter a lower **Divider height**, measured from the **inside floor**. For example, a 2.4 mm floor and 25 mm custom divider place its top at Z = 27.4 mm. Fixed-height dividers prevent a side being dragged below their tops. Existing saved designs/files retain their original fixed divider height until you enable matching. All dividers join the floor. For 1 × 1, divider settings are retained but no dividers are built.
-4. In **Walls and floor**, set the exterior wall and floor thicknesses. The default 2.4 mm is a starting point, not a printer-specific guarantee.
-5. In the 3D view, click a visible internal wall to select it, then drag it sideways to resize spaces. A selected column moves left/right; a selected row moves front/back. The wall's height stays unchanged. The selected wall's position and adjustment buttons appear above the model; each button moves 1 mm (Shift: 10 mm, Alt: 0.1 mm). **Done** clears selection. Dragging snaps movement to 0.1 mm and stops before walls cross.
-6. Choose **Move view** to reposition the whole view with a normal mouse or touch drag. Choose **Rotate view** to return to wall editing; drag empty space or Alt-drag to rotate. Scroll/pinch to zoom, or right-drag to pan. These camera actions leave all design measurements unchanged. **Fit Model** and **Reset view** remain available. Below the top-down layout are the usable compartment sizes, overall interior clearances and height, and the distance from divider tops to the rim. Displayed clearances are rounded to 0.001 mm; exact typed parameter values remain in editable files.
-7. Select an internal divider to reveal **+ / − directly above that wall**. **+** splits the larger adjacent clear space with a parallel divider. **−** removes the selected divider and joins its neighbouring spaces. Existing wall coordinates stay unchanged; row/column counts update automatically. Each action is one Undo step. Add is disabled if the layout reaches 20 rows/columns, a space cannot fit another wall plus two 0.6 mm clearances, or the configured divider height cannot fit. In a 1 × 1 tray, select an outer side and use its **+**: front/back add a row, left/right add a column.
-8. Select any **outer side**, then drag that side or its floating **↕ handle** up/down. The other three sides retain their heights. The readout measures that side from the tray underside; arrow buttons adjust it by 1 mm (Shift: 10 mm, Alt: 0.1 mm). Sides remain joined to the floor and adjoining sides, with stepped corners. **Make walls the same height**, under Tray size or in the selected side's 3D controls, copies the **selected** side's height to all four outer sides in one Undo step, so the selected side is the reference whether it is taller or shorter than the others. It clears individual overrides; matched dividers follow the new rim while custom divider heights stay as entered. The button is disabled when no outer side is selected, heights already match or the design is not ready. The **Height** field also sets all four sides together. Overall/export height is the tallest side; **Lowest inside height** measures the shortest side above the floor. Escape or touch cancellation restores the starting shape; camera framing remains steady during a height drag. Use Fit Model after making a large height change if needed.
-9. Drag the selected outer side's **↔ handle** inward or outward to make the tray smaller or larger in the live view. Left/right sides resize **length**; front/back sides resize **width**. Resizing works about the tray centre: opposite sides move equally, and a 1 mm edge movement changes the full dimension by 2 mm. The selected-side readout shows the exterior dimension; its buttons change that dimension by 1 mm (Shift: 10 mm, Alt: 0.1 mm). Wall/floor thicknesses and individual heights stay unchanged. Arranged divider positions scale proportionally, equal layouts remain equal, and shrinking stops before any compartment's clear width drops below 0.6 mm. One drag is one Undo step; Escape cancels. Exports wait for the gesture and validated current geometry. Use ↕ to change height independently, or Move view to pan the camera.
+1. On the **Size** step, set the outside **Width** (left to right), **Depth** (front to back) and **Height** in millimetres, or drag the box's edge handles in the 3D view. Wall and floor thickness are under **More settings** (2.4 mm by default, a starting point rather than a printer-specific guarantee).
+2. On the **Compartments** step, the 3D view is replaced by a top-down plan with the front at the bottom. Each space has buttons to **split** it with a wall running front to back or side to side. Each new wall goes through the middle of its space. A space too small for another wall and 0.6 mm of clear room on each side says so.
+3. **Drag** a wall's round handle to resize the spaces beside it. Dragging snaps to 1 mm, Shift snaps to 5 mm and Alt moves freely in 0.1 mm steps; within 1.5 mm of the position that makes the two neighbouring spaces equal, the wall snaps there. With a wall focused, the arrow keys move it 1 mm (Shift 5 mm, Alt 0.1 mm) and Home/End move it to its limits. Escape cancels a drag. Every other wall stays exactly where it was.
+4. **Remove** a wall with its × button to join the two spaces beside it. If both sides hold walls, the side with more spaces keeps its walls, stretched across the joined space.
+5. **Make equal** spreads the walls evenly. Walls on one line count as one wall in the plan, even when they were added one space at a time.
+6. **Divider thickness** is on the step (1.8 mm by default). Under More settings, **Match the rim** (on for new boxes) makes the walls inside as tall as the lowest outside wall; untick it to enter a **Divider height**, measured from the inside floor. For example, a 2.4 mm floor and a 25 mm divider put its top at Z = 27.4 mm.
 
-When spaces are equal, for exterior length `L`, width `W`, outer wall thickness `t`, divider thickness `d`, `C` columns and `R` rows:
+A box can have up to **40 spaces**. Organisers made earlier could have up to 20 × 20 = 400; they still open and print unchanged, and the step says "This design has N spaces. New layouts allow up to 40: you can move and remove walls, but not add more."
+
+Rounded boxes can have compartments too; their walls are clipped to the rounded corners. Polygon boxes have one space and skip this step. With a name front (the **Front** step), the walls must run the whole width or depth of the box, because the name organiser builds grids: new walls then run across the whole box, and there can be up to 20 rows and 20 columns.
+
+**Different wall heights** (Size step, More settings, square boxes without a front) gives each outside wall its own height: **Front height**, **Back height**, **Left height** and **Right height**. The box's height is the tallest; walls inside that match the rim follow the lowest side.
+
+When the spaces form an equal grid, for outside width `W` (X), depth `D` (Y), outer wall thickness `t`, divider thickness `d`, `C` columns (across the width) and `R` rows (front to back):
 
 ```text
-inside length = L − 2t
-inside width  = W − 2t
-clear compartment length = (L − 2t − (C − 1)d) / C
-clear compartment width  = (W − 2t − (R − 1)d) / R
-inside height = exterior height − floor thickness
+inside width = W − 2t
+inside depth = D − 2t
+clear space width = (W − 2t − (C − 1)d) / C
+clear space depth = (D − 2t − (R − 1)d) / R
+inside height = outside height − floor thickness
 ```
 
-With default tray size 180 × 120 × 35 mm, 2.4 mm exterior walls and floor, and 1.8 mm dividers:
+With the default box size 180 × 120 × 35 mm, 2.4 mm walls and floor, and 1.8 mm dividers (the default box is 2 × 3):
 
-| Rows × columns | Each clear space, length × width |
+| Rows × columns | Each clear space, width × depth |
 | --- | --- |
 | 1 × 1 | 175.2 × 115.2 mm |
 | 2 × 2 | 86.7 × 56.7 mm |
 | 3 × 4 | 42.45 × 37.2 mm |
 
-## Undo, save and editable files
+## Undo, save and files
 
-**Undo/Redo** applies to organiser parameter edits, not camera movements or library writes. Typing in one field until Enter/blur, one slider drag, or holding a nudge button forms one edit. Up to 100 edits are retained in the current studio session. Ctrl/Cmd+Z and Ctrl/Cmd+Shift+Z work outside text inputs; Ctrl+Y also redoes. Inside an input, normal text undo is preserved. Restoring history also clears unfinished field text. New, load, import, Reset to Defaults, reload and switching generator start a fresh history. Names are not included in parameter history.
+**Undo/Redo** covers every change to the box, including plan edits, but not camera movements, the name or library writes. Typing in one field until Enter or blur, one slider or plan drag, or holding a nudge button is one edit; up to 100 edits are kept. Ctrl/Cmd+Z and Ctrl/Cmd+Shift+Z work outside text inputs; Ctrl+Y also redoes. New, load, import, Reset to Defaults and reload start a fresh history.
 
-One complete divider drag is one Undo step. Escape, pointer cancellation or losing window focus cancels the drag and keeps any existing Redo branch. Walls stop before crossing their neighbours or the tray edge. With a wall focused, arrow keys move it 1 mm, Shift+arrows 10 mm and Alt+arrows 0.1 mm; Home/End move to its allowed limits. Moving a wall affects its X/Y position and neighbouring clear widths, while its physical height follows the separate height policy. Exports and draft autosave wait for the gesture to finish and current CAD geometry to validate.
+Use **Save design** and **My designs** for named designs; the current draft saves automatically. **Export design JSON** writes a `.formbox.json` file in the version 2 format, with the walls as a tree of splits; import still opens version 1 organiser files (`formbox-organiser`) and converts them. See [DESIGN_FILES.md](DESIGN_FILES.md). Exports wait for a finished drag and current, valid geometry.
 
-Use **Save design** and **My designs** for local named designs. Valid drafts autosave; switching design type flushes the valid current draft and retains an in-memory snapshot so a storage failure does not lose it during that session. The selector waits for valid geometry; finish invalid measurements or use Reset to Defaults before switching. Browser storage failures remain visible; export design JSON for a portable backup. Clearing browser data removes local designs, and an in-memory snapshot does not survive closing/reloading the application.
+## How the walls are built
 
-Boxes and organisers keep separate libraries and drafts, shown together in **My designs** with each design's type. Opening a design or importing a file switches to its design type automatically; **New design** asks which type to start. Anything that would discard unsaved work, and every delete, asks for confirmation first. The selected design type is remembered when storage is available.
+The box keeps its compartments as a tree of splits (`spaces` in `src/generators/box/spaces.ts`): each split puts one wall across its region at a centreline position measured from the region's start edge. A square-cornered box with walls is built by the organiser's tray builder from the resolved walls; a rounded box with walls by the box maker's rounded tray builder, which clips the walls to the corners. Organisers made earlier convert to the same tree with their exact wall positions, so they keep their STL bytes.
 
-**Export design JSON** writes a `.formbox.json` file with `format: "formbox-organiser"`, `version: 1` and `units: "mm"`. Import validates the exact schema and actual CAD solid, then asks for review before replacing the editor. Cancellation or rejection keeps the current design. Confirmed imports have a new unsaved identity and do not overwrite library entries. The existing `formbox-design` box format remains unchanged. Both formats use the existing 64 KiB limit.
-
-**Export STL** uses exactly the validated mesh shown by the 3D preview. Unfinished fields, impossible dimensions, CAD errors and pending geometry generation disable both STL and JSON exports. An older worker response cannot make the current design exportable.
-
-## Architecture for future custom walls
-
-`src/generators/storage-organiser/` owns its parameters, strict schemas, layout resolution, CAD construction, controls and persistence adapters. Only its headless definition enters the worker registry; the UI imports lightweight descriptors and pure layout functions. Shared `StudioModule` supports an optional layout component and opt-in parameter history. Existing box CAD and its v1 schema are unchanged.
-
-The stored layout is `{ kind: 'grid', rows, columns, dividerThickness, dividerHeight }`, optionally extended with `heightMode: 'tray' | 'custom'`, `columnPositions` and `rowPositions`. Positions are wall centreline millimetres from the inner left/front edge. Missing position arrays mean equal spacing; missing height mode preserves the original fixed-height interpretation. Old v1 organiser files remain readable with unchanged geometry. Optional fields are validated strictly, including array lengths, ordering/clearance at CAD preflight, finite numbers and accessor/sparse-array rejection.
-
-An optional top-level `sideHeights: { front, back, left, right }` stores four independent exterior top-Z values. All four must be finite and within the tray limits; their maximum must equal `height`. Missing overrides retain the original uniform shell and byte-identical output. The shell builder starts with a ring at the lowest rim and unions overlapping extensions for higher sides, including the corners. The floor, planar divider coordinates and future resolved-wall API are unchanged. The same optional schema is preserved by local drafts/library and editable v1 JSON; older builds do not understand files containing this field.
-
-`resolveGrid()` produces `DividerWall[]`, with stable IDs, start/end **X/Y coordinates** from the inner front-left corner, thickness and a separate **heightAboveFloor**. Future partial/custom layout parsing/editing can produce the same wall array without replacing the CAD builder. Arbitrary custom-layout schemas remain rejected; this step moves complete grid walls.
-
-The optional studio `viewportEditing` adapter maps resolved walls into generic world-space selection surfaces and maps movement back into the same layout operations used by the top-down editor. Ray picking hits the visible CAD mesh before selecting a divider, respecting occlusion by the shell. A camera-facing drag plane contains the wall's movement axis, so editing works after orbiting/panning. Selection overlays are separate scene objects and never enter CAD or STL output. Both views share selection and history; one pointer gesture is one edit, with Escape/blur/pointer cancellation restoring its starting parameters. CAD updates are throttled during dragging, and exports remain blocked until the gesture ends and current geometry validates.
-
-Outer sides have separate Z-height and X/Y-resize targets, exposed through their two handles. Resize targets cannot intercept mesh picking and use signed movement factors for centred resizing; they update the existing `length`/`width` parameters with no new file fields. Resize limits account for material thickness and proportionally arranged centreline gaps, including the first and last compartment. Stepped-side solids use Manifold's own accumulated operation tolerance to remove collinear Boolean vertices before Float32 extraction; no spatial mesh welding or parameter rounding is applied. This fixes collapsed triangles at some lowered matched-rim heights while preserving every existing fixture's STL bytes.
+An optional top-level `sideHeights: { front, back, left, right }` stores four independent exterior top-Z values. All four must be finite and within the tray limits; their maximum must equal `height`. Missing overrides retain the uniform shell and byte-identical output. The shell builder starts with a ring at the lowest rim and unions overlapping extensions for higher sides, including the corners. The floor, planar divider coordinates and future resolved-wall API are unchanged. Version 2 files keep `sideHeights` as an optional field.
 
 `buildTrayWithWalls()` validates resolved walls independently of the grid. It unions wall footprints in 2D, groups them by physical height, extrudes each group into the floor, and unions those solids with the shell. Boundary ends penetrate the shell by a small hidden overlap. Resolving coplanar crossings before triangulation avoids microscopic edges that could collapse in Float32 STL. The shared mesh extraction still rejects collapsed features; no proximity-based mesh welding or changes to existing box algorithms are introduced.
 
 Coordinates remain millimetres, Z up, with the exterior bottom at Z = 0. CAD evaluation, polygon operations and final Float32 STL coordinates have finite precision; exact JSON input retention does not promise arbitrary geometric precision.
 
-## Manual Formbox and Bambu Studio checks
+## Manual Script's Boxes and Bambu Studio checks
 
-Run `npm.cmd run dev` and open the printed localhost URL, or use `npm.cmd run preview` after a production build. Test the three layouts in the table, change divider height to 10 mm and then the full inside height, and compare both views. Test exact values such as 183.456789 mm length and 12.3456789 mm divider height. Try Undo/Redo, save/load, JSON export/import/cancellation, and switching back to your existing box. Try an excessive divider height or too many compartments for a small tray: exports must be disabled and a useful reason shown.
+Run `npm.cmd run dev` and open the printed localhost URL, or use `npm.cmd run preview` after a production build. Make the layouts in the table, change the divider height to 10 mm and then the full inside height, and check the plan and the 3D view agree. Try exact values such as a 183.456789 mm width and a 12.3456789 mm divider height. Try Undo/Redo, save and load, JSON export, import and cancellation, and opening an organiser saved by an earlier version. Try an excessive divider height or a space too small to split: export must be disabled and a useful reason shown.
 
 Export your own STL, or import the fixtures in `validation/organiser-stl/` into Bambu Studio:
 
@@ -77,6 +64,10 @@ Export your own STL, or import the fixtures in `validation/organiser-stl/` into 
 5. Record Bambu Studio version, settings, STL SHA-256, warnings and screenshots. A successful slice and a successful physical print are separate results.
 
 Automated checks cover analytical volume, clearances, floor coverage, wall heights, CAD connectivity, independent parsing of serialized STL, exact-coordinate edge pairing and winding, nonzero triangles, normals, bounds, precision samples, history, file round trips and real browser/offline workflows. Bambu Studio, physical printing and native Tauri runtime/file dialogs remain manual checks.
+
+## History
+
+These validation records describe the earlier Storage Organiser design type, whose tray builder the box maker still uses.
 
 Milestone validation on 2026-10-23: **304 unit/geometry tests, 71 browser tests, the production TypeScript/Vite build and independent validation of all 17 STL fixtures passed**. This includes exact-byte compatibility checks against the ten legacy box STL fixtures and 80 sampled organiser designs with fractional dimensions, thicknesses, floor heights and divider heights. No native installer/container build, Bambu Studio slice or physical print was performed for this milestone.
 

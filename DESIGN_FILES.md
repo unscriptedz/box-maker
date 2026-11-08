@@ -1,63 +1,92 @@
-# Editable design files — version 1
+# Editable design files — version 2
 
-Storage Box continues to use the exact `formbox-design` format below. Storage Organiser uses a separate `formbox-organiser` v1/mm envelope, with `length`, `width`, `height`, `wallThickness`, `floorThickness` and a nested `layout: { kind: "grid", rows, columns, dividerThickness, dividerHeight }`. Divider height is measured above the inside floor. Optional `sideHeights: { front, back, left, right }` holds exterior side heights from the tray underside; `height` must equal their maximum. Without this field the tray has uniform sides. Name Organiser uses a third `formbox-name-organiser` v1/mm envelope, described in [NAME_ORGANISERS.md](NAME_ORGANISERS.md#files); its `trayLength` field is present exactly when `lengthMode` is `"custom"`, its `layout` follows the organiser rules, and its plaque fields (`frontStyle`, `plateOutline`, `plateBorder`, `bumpSize`, `plateThickness`, `letterRelief`, `plateEdgeRadius`, `boxShape`, `trayHeightMode`, `rimCloud`, `rimBumpSize`) are optional and strictly typed when present; a file without them opens as block letters with plain rims. All three formats share strict validation, the 64 KiB limit, geometry preflight and import review. See [ORGANISERS.md](ORGANISERS.md) for organiser details. Existing box files need no migration.
-
-Organiser layouts can also include optional `heightMode` (`"tray"` or `"custom"`), `columnPositions` and `rowPositions`. Positions are interior wall centreline coordinates in millimetres. Missing arrays preserve equal spacing; missing height mode preserves the earlier fixed-height behaviour. `"tray"` derives the divider height from the lowest side minus floor thickness. These optional fields survive local/JSON round trips and undergo schema and CAD validation. The storage box schema remains unchanged.
-
-Use **Export design JSON** to save the current valid editor as `name.formbox.json`. Use **Import design** to choose a file, validate its schema and actual CAD geometry, and review it before replacing the editor. STL remains the mesh export for a slicer; JSON preserves editable parameters.
+Use **Export design JSON** to save the current valid design as `name.formbox.json`, and **Import design** to open one. A file holds one design's editable settings; STL files hold geometry for a slicer and cannot be imported. Script's Boxes writes only version 2 files, and still opens the version 1 files of the three earlier design types.
 
 ## Format
 
-The complete version 1 envelope is:
+A version 2 file has the format id `formbox-box`. The `formbox-` prefix and the `.formbox.json` extension are kept from the app's earlier name, so existing files and tools keep working. This is the default new box (two walls front to back and one side to side, 2 × 3 equal spaces):
 
 ```json
 {
-  "format": "formbox-design",
-  "version": 1,
+  "format": "formbox-box",
+  "version": 2,
   "units": "mm",
   "design": {
-    "name": "Everyday box",
+    "name": "Desk tray",
     "parameters": {
-      "outline": "rectangle",
-      "width": 120,
-      "depth": 90,
-      "height": 50,
+      "origin": "box",
+      "shape": { "outline": "rectangle", "cornerRadius": 12, "polygonSides": 6 },
+      "width": 180,
+      "depth": 120,
+      "height": 35,
       "wallThickness": 2.4,
       "floorThickness": 2.4,
-      "cornerRadius": 12,
-      "polygonSides": 6,
-      "label": "",
-      "labelMode": "raised",
-      "labelSize": 10,
-      "labelDepth": 0.8
+      "spaces": {
+        "kind": "split", "axis": "x", "at": 117.1,
+        "first": {
+          "kind": "split", "axis": "x", "at": 58.099999999999994,
+          "first": { "kind": "split", "axis": "y", "at": 57.6, "first": { "kind": "space" }, "second": { "kind": "space" } },
+          "second": { "kind": "split", "axis": "y", "at": 57.6, "first": { "kind": "space" }, "second": { "kind": "space" } }
+        },
+        "second": { "kind": "split", "axis": "y", "at": 57.6, "first": { "kind": "space" }, "second": { "kind": "space" } }
+      },
+      "dividers": { "thickness": 1.8, "height": 25, "heightMode": "tray" },
+      "label": { "text": "", "mode": "raised", "size": 10, "depth": 0.8 },
+      "front": { "style": "none" }
     }
   }
 }
 ```
 
-The file contains one design. It contains no library IDs, timestamps, credentials, mesh data or printer settings. Geometry and all existing box controls are unchanged.
+The app writes the same fields with two-space indentation and one field per line. The parameters are:
 
-## Validation and failure behavior
+- `origin`: `"box"` for designs made in the box maker, or `"storage-box"`, `"storage-organiser"` or `"name-organiser"` for designs that came from an earlier design type. It only picks which proven CAD builder makes a solid that two builders could make (an open rectangular box fits both), so an earlier design keeps its exact STL bytes.
+- `shape`: `outline` (`"rectangle"`, `"rounded"` or `"polygon"`), `cornerRadius` (mm) and `polygonSides` (3–12).
+- `width` (X, left to right), `depth` (Y, front to back) and `height` (Z): outside sizes in mm. `wallThickness` and `floorThickness` in mm.
+- `sideHeights` (optional): `{ "front", "back", "left", "right" }`, the outside top of each side in mm. `height` must equal the tallest. Without it every side is `height` tall.
+- `spaces`: the compartments as a tree. `{ "kind": "space" }` is one space. `{ "kind": "split", "axis", "at", "first", "second" }` divides a region with one wall: `axis: "x"` measures `at` along X, so the wall runs front to back and `first` is the left part; `axis: "y"` measures along Y, so the wall runs side to side and `first` is the front part. `at` is the wall's centreline in mm from the region's start edge (the inside face of the outer wall, or the centreline of the wall that bounds the region). Walls stay at least 0.6 mm clear of each other. New layouts allow up to 40 spaces; a file may hold up to 400, so organisers made earlier still open.
+- `dividers`: `thickness` (mm), `height` above the inside floor (mm) and optional `heightMode` (`"tray"` follows the lowest side, `"custom"` uses `height`).
+- `label`: the floor label: `text` (one line, up to 64 characters, empty for none), `mode` (`"raised"` or `"engraved"`), `size` and `depth` (mm).
+- `front`: `{ "style": "none" }`, or a name front with `style` `"block"` or `"plaque"` and the name organiser's front settings (`name`, `font`, `letterHeight`, `letterDepth`, `letterSpacing`, `spacingMode`, `letterOverlap`, `letterLift`, `lengthMode`, `endMargin`, `pocketDepth`, `pocketClearance`, `plateOutline`, `plateBorder`, `plateThickness`, `letterRelief`, `plateEdgeRadius`, `trayHeightMode`, `plateInset`), described in [NAME_ORGANISERS.md](NAME_ORGANISERS.md). With `lengthMode: "fit"` the width follows the name; with `trayHeightMode: "plate"` the height matches the letters or the plate.
+
+The file contains no library IDs, timestamps, credentials, mesh data or printer settings.
+
+## Opening older files
+
+Import also accepts the version 1 files of the three earlier design types. Each is checked by its own unchanged version 1 decoder and then converted to a box, and the review names where it came from:
+
+| `format` | Review says | Converted from |
+| --- | --- | --- |
+| `formbox-design` | Storage Box file (older format, converted) | a storage box: shape, size, walls, floor label |
+| `formbox-organiser` | Storage Organiser file (older format, converted) | a tray with a grid of walls, side heights and divider settings |
+| `formbox-name-organiser` | Name Organiser file (older format, converted) | a tray with a grid and a block-letter or plaque front |
+
+A converted design keeps its `origin`, so it builds with the same CAD builder and exports the same STL bytes as before. Exporting it again writes a version 2 file.
+
+For reference, every version 1 file has the same envelope (`format`, `version: 1`, `units: "mm"`, `design: { name, parameters }`). Storage box parameters are flat: `outline`, `width`, `depth`, `height`, `wallThickness`, `floorThickness`, `cornerRadius`, `polygonSides`, `label`, `labelMode`, `labelSize` and `labelDepth`. Organiser parameters are `length` (X), `width` (Y), `height`, `wallThickness`, `floorThickness`, an optional `sideHeights` and `layout: { kind: "grid", rows, columns, dividerThickness, dividerHeight }` with optional `heightMode`, `columnPositions` and `rowPositions` (wall centrelines in mm from the inner left/front edge). Name organiser parameters are listed in [NAME_ORGANISERS.md](NAME_ORGANISERS.md#files).
+
+## Design links
+
+**Copy link** (in the browser; the desktop app hides it, because nobody else can open a desktop link) puts the design in the page address after `#design=`: the version 2 file as minified JSON, encoded as UTF-8 and then base64url. The part after `#` is never sent to a server. Opening a link runs exactly the import below and shows the same review; afterwards the `#design=` part is removed from the address, whether you import, cancel or the link is rejected. A link that is not valid base64url, decodes to more than 64 KiB or fails any check shows `Link not opened.` with the reason and leaves your design unchanged. If the clipboard is unavailable, the link appears in a **Design link** field to copy by hand.
+
+## Validation and failure behaviour
 
 - Files are limited to 64 KiB. The picker checks size before reading; the decoder also checks the UTF-8 byte length. A UTF-8 BOM from a Windows editor is accepted.
-- `format`, `version`, `units`, `design`, `name`, `parameters` and every listed parameter are required. Unknown fields at any level are rejected rather than merged into application state.
-- Import reads `format` to choose the design type: `formbox-design` opens in Storage Box `formbox-organiser` (see [ORGANISERS.md](ORGANISERS.md)) in Storage Organiser and `formbox-name-organiser` (see [NAME_ORGANISERS.md](NAME_ORGANISERS.md)) in Name Organiser, whichever editor is open. That type's strict decoder then validates the whole file unchanged. Other `formbox-…` formats are reported as coming from a different Formbox version; anything else is not a Formbox design.
-- Only `format: "formbox-design"`, numeric `version: 1`, and `units: "mm"` are supported for boxes. Unsupported versions/units are rejected without conversion or fallback. No version migration is currently implemented.
-- Names must be nonblank strings of at most 80 characters. Labels are strings of at most 64 characters. Names/labels must be single lines without control characters. Enum values must match the existing controls; all dimensions/thicknesses/text values must be finite numbers, and side count must be an integer. Numeric strings are rejected.
-- The lightweight schema decoder reconstructs a fresh object containing only known scalar fields. It does not load the CAD engine, execute file contents or write local storage.
-- Before review, a separate local geometry worker applies the existing CAD limits and generates the actual solid. Invalid dimensions, wall/floor relationships, unsupported glyphs, clipped text, precision collapse and other CAD errors reject the candidate.
-- Errors leave the current editor, saved design library and current draft intact. Choosing a file does not itself import it. Canceling the review, closing it, or pressing Escape keeps the current editor, including any invalid typed fields.
+- `format`, `version`, `units`, `design`, `name` and `parameters` are required, and so is every parameter above except `sideHeights` and `dividers.heightMode`. Unknown fields at any level are rejected rather than merged into application state.
+- `formbox-box` files must have numeric `version: 2` and `units: "mm"`; other versions or units are rejected without conversion. Other `formbox-…` formats are reported as coming from a different version of Script's Boxes; anything else is not a Script's Boxes design.
+- Names must be nonblank single lines of at most 80 characters, without control characters. Enum values must match the controls; dimensions must be finite numbers and counts whole numbers. Numeric strings are rejected.
+- The schema decoder rebuilds a fresh object holding only known fields. It does not load the CAD engine, run file contents or write local storage.
+- Before the review, a separate local geometry worker builds the actual solid with the normal CAD limits. Impossible sizes, walls too close together, unsupported characters, clipped text and other CAD errors reject the file.
+- Errors leave the current design, the saved library and the draft unchanged. Choosing a file does not import it by itself. Cancelling or closing the review, or pressing Escape, keeps the current design, including any unfinished fields.
 
-The review names the detected design type. When it differs from the open editor, the review says Formbox will switch; the open design is kept as its own type's draft. If the destination's draft (or the open editor) holds unsaved work, or the open editor has unfinished entries, the review states exactly what will be discarded before you confirm.
+If the current design has unsaved changes or unfinished fields, the review says exactly what will be discarded before you confirm. After confirming, the imported design replaces the current one and its draft. It starts as a new, unsaved design: **Save design** adds a new library entry rather than overwriting the one the file was exported from. If local storage is unavailable, the JSON file is still a portable backup.
 
-After confirmation, the imported parameters replace the destination editor and its current draft through the existing autosave flow. Saved library records remain unchanged. The imported editor has a fresh unsaved identity: **Save design** adds a new library entry rather than overwriting the design from which the file was originally exported. If local storage is unavailable, the JSON file still exists as the portable backup.
-
-The file-input picker is shared between browsers and WebView2; no new broad filesystem read permission is granted. Native JSON export uses the existing Tauri save-dialog/write permission. The native application and native file dialogs have not been executed here.
+The file picker is shared by browsers and WebView2; no broad file-reading permission is granted. Native JSON export uses the existing Tauri save-dialog permission. The native application and its file dialogs have not been run here.
 
 ## Evidence
 
-- 75 codec tests cover strict schema, size/type/enum/field/control-character validation, unsupported versions/units, BOM handling, safe object reconstruction and absence of storage side effects.
-- Nine real-Manifold round trips cover each existing outline with no text, raised text and engraved text. Parameters, mesh data and binary STL bytes match before and after JSON serialization in the current build.
-- Browser tests export a real JSON file, change the editor, disable the network, cancel/review/confirm the import, and verify byte-identical STL and JSON regeneration without overwriting the original library record. Malformed, oversized, unsupported and invalid-geometry files preserve the current state.
+- Codec tests cover the strict schema, size, type, enum and control-character validation, unsupported versions and units, BOM handling, each older format's conversion and source label, and safe object reconstruction without storage side effects.
+- Real-Manifold round trips check that parameters and binary STL bytes match before and after JSON serialization, and that every STL fixture of the earlier design types builds byte-identically after conversion to a box.
+- Browser tests export a real JSON file, change the design, import it back with review, cancel and confirm, and open a design link in a fresh browser context.
 
-Exact STL-byte equality is tested with the current locked dependencies. A future CAD/tessellation update may change mesh ordering or tessellation without changing design parameters. This file format does not promise bit-identical geometry across future engine versions, and JSON round trips do not establish Bambu Studio or physical-print compatibility.
+Exact STL bytes are tested with the current locked dependencies. A future CAD update may change mesh ordering or tessellation without changing design settings, so the format does not promise bit-identical geometry across engine versions, and JSON round trips do not establish Bambu Studio or physical-print compatibility.

@@ -1,131 +1,90 @@
-# Generator architecture
+# Architecture
 
-The application implements two generators: `storage-box` and `storage-organiser`, selected with the studio's Design type menu. Each owns its controls, validation, CAD construction and persistence namespace while reusing the studio, worker, viewport and exports. Existing box CAD algorithms, defaults and v1 files remain unchanged. [ORGANISERS.md](ORGANISERS.md) describes Basic mode and the wall model for future Advanced editing.
+Script's Boxes has one design type, the **box maker** (`src/generators/box/`), shown as four steps: Size, Compartments, Front and Download. A design is one `Box`. The box maker builds it with the proven CAD builders of the three earlier design types (Storage Box, Storage Organiser and Name Organiser), plus one new builder for rounded boxes with compartments, so every earlier design keeps its exact STL bytes. Those earlier types remain only as headless geometry generators and version 1 file codecs; they have no editors any more.
 
 ## Module boundaries
 
 | Location | Responsibility |
 | --- | --- |
-| `src/generators/types.ts` | Pure generator descriptor contract, headless geometry contract and typed `defineGenerator` adapter |
-| `src/generators/index.ts` | Headless registry and dispatch by generator ID |
-| `src/generators/storage-box/parameters.ts` | Storage box parameter types, defaults and pure `storageBoxDescriptor` |
-| `src/generators/storage-box/schema.ts` | Box file-input and stored-record parameter parsers |
-| `src/generators/storage-box/generate.ts`, `outline.ts` | Box-specific outline, CAD construction and validation |
-| `src/generators/storage-box/definition.ts` | Headless `storage-box` definition |
-| `src/generators/storage-box/persistence.ts` | Box storage namespace and JSON file codec |
-| `src/generators/name-organiser/` | Personalised name caddies: parameters, strict schema (plaque fields optional), persistence, derived tray (`toTray`/`withLayout`), validation and build-plate warnings, plate outline (`plate-outline.ts`), one-piece plate (`plate.ts`), square or rounded box with clipped dividers and cloud rims (`box.ts`), two-part CAD for plaques and block letters, and their print notes (`print-notes.ts`) |
-| `src/fonts/`, `src/geometry/name-text.ts` | Bundled OFL display fonts (typeface JSON, `npm run fonts:convert`) and per-character name rendering |
-| `src/generators/storage-organiser/` | Rectangular tray/grid parameters, resolved wall model, CAD, layout maths and separate storage/file adapters |
-| `src/studio/workspace.ts` | Cross-type services: combined library listing, unsaved-work check, file-format detection and the App workspace contract |
-| `src/studio/history.ts` | Bounded, opt-in parameter history with grouped edits; geometry and camera state are excluded |
-| `src/studio/DesignStudio.tsx`, `types.ts` | Shared typed editor lifecycle, library, import review, export and presentation slots |
-| `src/designs/` | Parameter-independent design types, local storage, file envelope and schema helpers |
-| `src/geometry/` | Manifold initialization, generic mesh extraction, convex polygon helpers, worker protocol, text utilities and binary STL encoding |
-| `src/geometry.worker.ts`, `src/hooks/useGeometry.ts` | Generator-aware background requests and stale-response handling |
-| `src/components/Viewport.tsx` | Generic `GeometryMesh` rendering and interaction |
+| `src/generators/box/model.ts` | The `Box` model, its builder choice (`boxBuilder`) and derived sizes; UI-safe (no geometry or WASM imports) |
+| `src/generators/box/spaces.ts` | The compartment tree: split, move, remove, equalise and resize spaces; plan walls; the 40-space editing limit; conversion to and from grids |
+| `src/generators/box/schema.ts`, `parameters.ts` | Strict file and stored-record parsers; the default box (180 × 120 × 35 mm, 2 × 3 spaces) |
+| `src/generators/box/convert.ts` | Conversions from (and, for the builders, to) storage box, organiser and name organiser parameters |
+| `src/generators/box/generate.ts`, `rounded-tray.ts`, `definition.ts` | The CAD dispatcher: combination rules, validation and the builder for each box; the rounded box with compartments; the headless `box` definition |
+| `src/generators/box/front.ts` | The Front step's defaults and fields, wrapping the name organiser |
+| `src/generators/box/library.ts` | One My designs library over the three earlier libraries (read only) and the box's own keys |
+| `src/generators/box/file.ts` | The `formbox-box` version 2 file codec, which also opens the three version 1 formats |
+| `src/generators/box/steps.ts`, `BoxEditor.tsx`, `SizePanel.tsx`, `CompartmentsPanel.tsx`, `FrontPanel.tsx`, `DownloadPanel.tsx`, `SpacePlan.tsx`, `viewport-editing.ts`, `studio.tsx` | The steps, their panels, the top-down plan, edge handles and millimetre labels in the 3D view, and the studio module |
+| `src/generators/storage-box/`, `storage-organiser/`, `name-organiser/` | Headless builders, validation, schemas and version 1 codecs the box maker calls; their geometry files are unchanged |
+| `src/fonts/`, `src/geometry/name-text.ts` | Bundled OFL display fonts and per-character name rendering |
+| `src/generators/types.ts`, `index.ts` | Generator descriptor and headless contract; worker-safe registry and dispatch by generator ID |
+| `src/studio/DesignStudio.tsx`, `types.ts`, `steps.ts` | The shared studio: steps with Back and Next, history, library, import review, Copy link and export |
+| `src/studio/workspace.ts`, `history.ts`, `share-link.ts`, `print-info.ts`, `ExportPanel.tsx` | Library listing and file detection; bounded Undo/Redo; `#design=` links; printer beds and filament grams; the export panel |
+| `src/designs/` | Parameter-independent design types, local storage, file envelope and validation helpers |
+| `src/geometry/` | Manifold initialization, mesh extraction and part composition, convex polygon helpers, worker protocol, text utilities and binary STL encoding |
+| `src/geometry.worker.ts`, `src/hooks/useGeometry.ts` | Background generation requests and stale-response handling |
+| `src/components/Viewport.tsx`, `viewport-rendering.ts` | Three.js rendering in neutral greys, orbit controls and on-demand frames |
+| `src/styles/tokens.css`, `studio.css` | Black-and-white colour tokens with a dark variant, and the studio's styles ([DESIGN_SYSTEM.md](DESIGN_SYSTEM.md)) |
 
-The headless registry imports generator definitions, never React adapters, file dialogs or browser storage services. A definition may import its parameter schema and geometry code. It must remain usable in the worker and Node geometry tests without `window`, `document` or `localStorage`.
-
-React code uses the pure `GeneratorDescriptor<P>` containing only `id` and `createDefaultParameters()`. The box React adapter imports `storageBoxDescriptor` from `parameters.ts`; it must not import `definition.ts` or the headless registry. This keeps CAD construction and Manifold loading out of the UI dependency graph. Types can be imported with `import type` without creating a runtime dependency.
-
-`DesignStudio` starts a fresh internal session when the generator ID changes, disposing the old worker and viewport. Switching waits for valid current geometry, flushes the draft to its module's storage, and retains a typed in-memory snapshot in App even if storage cannot be written. The destination restores its own identity and draft, unless the switch carries an arrival (an opened library design, imported file or new design), which replaces the destination's draft after the user confirms any loss. History and editor validity start fresh; ordinary library loads keep the box's active tab while resetting raw field inputs. Parameters are plain JSON data and editors update them immutably; each schema parser reconstructs trusted values.
+The headless registry imports generator definitions, never React adapters, file dialogs or browser storage. A definition may import its parameter schema and geometry code; it must work in the worker and in Node geometry tests without `window`, `document` or `localStorage`. React code imports the pure descriptor (`id` and `createDefaultParameters()`) and UI-safe modules such as `model.ts`, never `definition.ts` or the registry, so Manifold stays out of the UI bundle.
 
 ```mermaid
 flowchart LR
-    App[React application] --> Studio[DesignStudio of P]
-    Adapter[Generator studio adapter] --> Studio
-    Studio --> Services[Typed storage and file services]
-    Studio --> Worker[Shared geometry worker]
-    Worker --> Registry[Headless generator registry]
-    Registry --> Definition[Generator definition and parameter parser]
-    Definition --> CAD[Generator CAD construction]
-    CAD --> Mesh[GeometryMesh]
-    Mesh --> Viewport[Shared Three.js viewport]
-    Mesh --> STL[Shared binary STL exporter]
+    App[React application] --> Studio[DesignStudio of Box]
+    Steps[Box steps and panels] --> Studio
+    Studio --> Services[Library, files and links]
+    Studio --> Worker[Geometry worker]
+    Worker --> Box[box generator]
+    Box --> Builders[Storage box, tray, rounded tray or name organiser builder]
+    Builders --> Mesh[GeometryMesh]
+    Mesh --> Viewport[Three.js viewport]
+    Mesh --> STL[Binary STL exporter]
 ```
+
+## The Box model
+
+Width is X (left to right), depth is Y (front to back) and height is Z, all outside sizes in millimetres with the outside bottom at Z = 0. A `Box` holds `origin`, `shape` (outline, corner radius, polygon sides), the sizes, wall and floor thickness, optional `sideHeights`, the `spaces` tree, `dividers` (thickness, height above the inside floor, optional `heightMode`), the floor `label` and the `front` (`none`, or a block-letter or plaque name front with the name organiser's settings). [DESIGN_FILES.md](DESIGN_FILES.md) lists every field.
+
+**Spaces** form a binary tree. A split puts one wall across its region, `at` mm along `axis` from the region's start edge (`x`: a wall of constant X, running front to back). Region edges are the inside faces of the outer walls or the centrelines of the walls around them. Walls stay at least 0.6 mm clear apart. In the plan, walls on one line are one wall even when the tree stores several splits. Moving a wall keeps every other wall at its absolute position (nested `at` values are re-based); removing a wall joins its two sides, and when both sides hold walls the side with more spaces keeps them, stretched across the joined space. Splitting stops at 40 spaces; older organisers with up to 400 spaces still open and print, and can have walls moved and removed but not added.
+
+**Builders.** `boxBuilder` picks the CAD builder:
+
+| Builder | Used for |
+| --- | --- |
+| Name organiser | any box with a front |
+| Storage box | one space, no side heights, and a rounded or polygon outline, a floor label, or `origin: "storage-box"` |
+| Tray (organiser) | other square-cornered boxes, with walls or different side heights |
+| Rounded tray | rounded boxes with compartments (walls clipped to the corners) |
+
+`origin` only resolves ambiguous solids: an open rectangular box fits both the storage box and tray builders, so a design keeps the builder it came from and its STL bytes. Combinations no builder can make (a floor label with walls, a front or side heights; side heights on a rounded box or with a front; walls or a front on a polygon; block letters on rounded corners; a front without grid walls) are reported with a clear message before CAD runs. A front needs walls that run the whole width or depth, because the name organiser builds grids (up to 20 rows and columns).
+
+**Fronts.** With a front, the width follows the name (`lengthMode: "fit"`) and the height matches the letters or plate (`trayHeightMode: "plate"`); typing or dragging a size switches just that one to custom. When the fitted width changes, the walls rescale and the layout stays a grid. Undo restores everything.
+
+## Steps and the studio
+
+`StudioModule.steps` lists the steps in order. Each step names its view (the 3D model, or the top-down plan in its place), whether it shows the export panel, and why it is unavailable for a design (polygon boxes skip Compartments and Front). Every step's panel stays mounted while hidden, so unfinished entries and their errors survive moving between steps; the export gate counts invalid fields on every step. **Back** and **Next** move one step; the step bar jumps to any available step.
+
+History is opt-in (`history: true`): up to 100 grouped edits of the parameters, not of the camera, name or library. Typing until Enter or blur, one slider drag, one plan or 3D drag, or holding a nudge button is one edit.
 
 ## Headless geometry contract
 
-`GeometryGenerator` exposes an ID and `generate(module, parameters: unknown): GeometryMesh`. The headless definition combines that contract with `GeneratorDescriptor<P>`. `defineGenerator<P extends object>` accepts the generator's ID, default-parameter factory, schema parser and typed CAD builder. Its adapter parses unknown worker inputs before calling the builder. The box definition composes its pure descriptor with its strict parser and CAD builder.
+`GeometryGenerator` exposes an ID and `generate(module, parameters: unknown): GeometryMesh`. `defineGenerator<P>` combines the ID, default-parameter factory, schema parser and typed CAD builder; its adapter parses unknown worker input before building. The worker request is `{ id, generator, parameters }`; unknown generator IDs are rejected before Manifold loads, with no fallback. The response is `{ id, mesh }` or `{ id, error }`.
 
-The worker request is `{ id, generator, parameters }`. Unsupported generator IDs are rejected before Manifold initialization; there is no fallback to another generator. The shared response remains either `{ id, mesh }` or `{ id, error }`. The mesh contains indexed Float32 positions, Uint32 indices, volume, surface area, triangle count and bounds. Coordinates are in millimetres with Z up. A part may also carry `previewPieces` (coloured runs of preview triangles), so one exported part, such as a plaque plate and its letters, previews in several colours. A multi-part design (Name Organiser) also sets `parts`: each part has an ID, a label, a filename suffix, its own export mesh in print orientation and the number of preview triangles it contributes. `composeParts()` builds the assembled preview from the parts; the worker transfers every part buffer, the viewport tints each part and the export panel shows one STL button per part. Meshes without `parts` are unchanged.
+A mesh holds indexed Float32 positions, Uint32 indices, volume, surface area, triangle count and bounds, in millimetres with Z up. A multi-part design (a box with a front) also sets `parts`: each part has an ID, label, filename suffix, its own export mesh in print orientation and the number of preview triangles it contributes, optionally split into `previewPieces` (a plaque plate and its letters are one part but two pieces). `composeParts()` builds the assembled preview. The viewport paints each preview run, in order, with the next of three neutral greys (`NEUTRAL_PALETTE`), so the box, plate and letters stay distinct without suggesting filament colours; colours recorded by generators are ignored. The Download step lists one STL per part.
 
-Manifold solid construction belongs to the generator. `extractMesh()` preserves topological merges and validates representability at Float32 precision. Binary STL encoding and the viewport both consume that same mesh. The caller of `extractMesh()` retains responsibility for deleting its Manifold objects.
-
-The shared `convex.ts` helpers operate on counter-clockwise convex polygons. They are reusable independently of box parameters; concave outlines require the CAD kernel's cross-section operations rather than these half-plane tests.
+Manifold solid construction belongs to the builder. `extractMesh()` preserves topological merges and validates representability at Float32 precision; the caller deletes its Manifold objects. Binary STL encoding and the viewport consume the same mesh. The STL header text `FORMBOX binary STL | coordinates in millimetres | Z up` is part of every fixture's bytes and never changes.
 
 ## Typed design services
 
-Shared types in `src/designs/types.ts` are parameterized by the generator's parameter type:
+Shared types in `src/designs/types.ts` are parameterized by the parameter type: `EditableDesign<P>` (`name`, `parameters`), `StoredDesign<P>` (adds `id`, `updatedAt`) and `Draft<P>` (adds an optional `id`). `createDesignStorage<P>({ libraryKey, draftKey, parseParameters, untitledName })` returns `loadDesigns()`, `saveDesign()`, `deleteDesign()`, `loadDraft()` and `saveDraft()`; it touches local storage only when a method is called. Library data is `{ version: 1, designs: [...] }`; unreadable or unsupported envelopes are protected against overwrite, and write failures reach the caller.
 
-```ts
-interface EditableDesign<P> {
-  name: string;
-  parameters: P;
-}
+**One library over the earlier ones.** `createBoxLibrary` stores boxes under `formbox.boxes.v1` and `formbox.box-draft.v1`, and lists the earlier libraries (`formbox.designs.v1`, `formbox.organisers.v1`, `formbox.name-organisers.v1`) converted to boxes with IDs `storage-box:<id>`, `storage-organiser:<id>` and `name-organiser:<id>`. The seven earlier keys are only ever read. Saving an opened earlier design stores it under the new key with the same ID, which hides the earlier copy; deleting an earlier entry records its ID in `formbox.boxes.hidden.v1`. Without a box draft, the draft of the last active earlier type (`formbox.active-generator.v1`) opens, converted. The chosen printer is kept in `formbox.printer.v1`.
 
-interface StoredDesign<P> extends EditableDesign<P> {
-  id: string;
-  updatedAt: string;
-}
+**Files and links.** `boxFiles` writes `formbox-box` version 2 and decodes it strictly; the three version 1 formats are decoded by their own unchanged codecs and converted, and `sourceLabel` names the source in the import review. `decodeDesignFile` in `src/studio/workspace.ts` matches a file's `format` against the module's format and `accepts`. Every import, including a `#design=` link (`share-link.ts`), goes through the 64 KiB limit, the strict schema, a CAD preflight in a separate worker and the import review. Codecs never touch storage or generate geometry themselves.
 
-interface Draft<P> extends EditableDesign<P> {
-  id?: string | null;
-}
-```
+## Adding a step later
 
-`createDesignStorage<P>()` takes:
-
-```ts
-{
-  libraryKey: string;
-  draftKey: string;
-  parseParameters(value: unknown): P | null;
-  untitledName: string;
-}
-```
-
-It returns `loadDesigns()`, `saveDesign(design)`, `deleteDesign(id)`, `loadDraft()` and `saveDraft(draft)`. Construction does not access local storage. Reads and writes occur only when these methods are called. The generator owns the keys and stored-parameter parser; generic storage knows no box fields. Methods do not depend on `this`, so they can also be exposed through compatibility exports.
-
-`createDesignFileCodec<P>()` takes:
-
-```ts
-{
-  format: string;
-  parseParameters(value: unknown): P;
-  invalidFormatMessage?: string;
-}
-```
-
-It returns `encode(design): string` and `decode(contents): EditableDesign<P>`. The codec owns the exact envelope, single-line name validation, UTF-8 BOM handling, 64 KiB input limit, version and units checks. The generator parser validates and reconstructs its own parameters. Helpers in `src/designs/validation.ts` support exact plain records, single-line strings, finite numbers and enums. Codec operations do not read or write storage and do not generate CAD geometry.
-
-## Existing data compatibility
-
-`storageBoxStorage` keeps the existing `formbox.designs.v1` and `formbox.draft.v1` keys. Library data remains `{ version: 1, designs: [...] }`; draft data remains `{ version: 1, name, parameters, id? }`. Existing IDs, optional/null draft identity, names and timestamps retain their behavior. Saving updates the selected ID; loading deduplicates IDs and orders valid records by update time. Unreadable or unsupported-version library envelopes remain protected against save/delete overwrites, and write failures still reach the caller.
-
-The box's stored-record parser retains the existing permissive read policy. Its file-input parser remains strict, rejecting extra fields, missing fields, wrong types, unsafe object properties and invalid enum values. These parsers serve different boundaries; they are not interchangeable. Geometry constraints and font fit are still checked by CAD generation after schema decoding. This refactor does not add a storage migration or change the existing draft recovery policy.
-
-`storageBoxFiles` keeps the exact version 1 format:
-
-```ts
-{
-  format: 'formbox-design',
-  version: 1,
-  units: 'mm',
-  design: { name, parameters }
-}
-```
-
-No `generatorId`, library ID, timestamp or mesh field is added to existing files. Unsupported formats, versions or units are rejected. Import chooses the codec from the file's `format` (`decodeDesignFile` in `src/studio/workspace.ts`) and the review names the detected design type before switching to it; each codec's strict validation is unchanged. See `DESIGN_FILES.md` for the public file schema and import-review behavior.
-
-Existing imports from `src/storage.ts`, `src/design-file.ts`, `src/types.ts` and the old box geometry entry points remain compatibility adapters. New shared code should import parameter-independent contracts directly, while box code should import its own module's parameters.
-
-## Adding a generator later
-
-1. Add an independent folder under `src/generators/` with its parameter type/defaults, pure descriptor, schemas, CAD builder and a headless definition created with `defineGenerator`. Reuse the shared Manifold, mesh and STL utilities.
-2. Give its persistence adapter distinct library/draft keys and an appropriate file-format identifier using the shared factories. Keep the existing box namespace and v1 codec unchanged. Its library appears in the combined My designs list automatically once its studio module is in App's module list; storage stays separate and no migration is implied.
-3. Add the headless definition to `src/generators/index.ts`. Keep this registry free of UI imports and browser storage/runtime side effects.
-4. Supply a typed `StudioModule<P>` in a separate React adapter: controls, validation presentation, thumbnails, measurements, import summary rows, help and viewport copy, together with its pure descriptor, storage and codec. Import the descriptor from the parameter module, never from the headless definition or registry. Compose it through `DesignStudio<P>`. The application entry point must deliberately mount the new adapter; headless registration alone does not create navigation or a selector.
-5. Add real CAD geometry/export tests, generator-schema tests, namespace/file compatibility checks and browser coverage for its controls and lifecycle.
-
-`tests/design-services.test.ts` uses a small unrelated parameter shape only inside tests to verify service isolation. It is not a product generator. Literal pre-refactor library and JSON fixtures check compatibility; existing geometry and design-file tests retain real Manifold/STL round trips, and generator-dispatch tests compare exports with the saved STL fixtures.
+1. Add the step to `BOX_STEPS` in `steps.ts`, with its view, whether it exports, and when it is unavailable.
+2. Add its panel to `BoxEditor.tsx`, using `PrecisionControl` and More settings like the other steps, and report each field's validity under its own key so the export gate and the step's error message find it.
+3. Add any new `Box` field as optional in `model.ts`, `schema.ts` (the optional-key list, without a version bump) and the builders, keeping existing designs' STL bytes unchanged.
+4. Cover it with schema tests, real CAD/STL tests and a browser spec for the step.

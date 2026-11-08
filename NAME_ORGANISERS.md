@@ -1,12 +1,12 @@
-# Name Organiser
+# Name fronts
 
-Choose **Name Organiser** in **Design type**, or under **New design**. It makes a personalised compartment caddy with a name in capital letters across the front. Every design prints as **two parts** with no supports and is glued together, so you can use two or three colours without AMS purge waste.
+A name front is the **Front** step of the box maker, the third of its four steps (Size, Compartments, Front, Download). Choose a front style there to put a name in capital letters across the front of any box with square or rounded corners. There is no separate Name Organiser design type any more; name organisers saved in earlier versions of Script's Boxes are listed in **My designs** and open as boxes with a front, unchanged. Every box with a front prints as **two parts** with no supports and is glued together, so you can use two or three colours without AMS purge waste. The preview shows the parts in neutral greys; you choose the colours when you print.
 
 There are two **front styles**:
 
 | Style | Parts | Look |
 | --- | --- | --- |
-| **Plaque** (new designs) | A **box**, and a **plate with raised letters** printed flat as one piece | A thick plate with the name raised on it, sunk into a pocket in the box front so it sits flush (or glued over the whole front). The box has square front corners and rounded back corners. |
+| **Plaque** (the default when you add a front) | A **box**, and a **plate with raised letters** printed flat as one piece | A thick plate with the name raised on it, sunk into a pocket in the box front so it sits flush (or glued over the whole front). The box has square front corners and rounded back corners. |
 | **Block letters** | A **tray**, and a **front** of joined letters printed face down | Thick letters as tall as the box, overlapping into one piece per word, glued flat to the box front |
 
 ## Name and letters
@@ -16,7 +16,7 @@ There are two **front styles**:
 - **Letter height** (10–200 mm, default 42 mm). The height of the tallest letter above the line the letters stand on.
 - **Letter lift** (0–20 mm, default 0 mm). Raises the letters (block) or the plate (plaque) above the desk. At 0 both parts stand on the desk, which also lines them up for gluing. With a sunk plate the box's bottom lip grows by the lift, so the plate still sits on it.
 
-Hover over any setting name for a short explanation. On a touch screen or with the keyboard, the explanation appears while the field is selected.
+The Front step shows the style, name, font and letter height; the other settings below are under **More settings**. Hover over any setting name for a short explanation. On a touch screen or with the keyboard, the explanation appears while the field is selected.
 
 ## Plaque
 
@@ -36,30 +36,31 @@ Hover over any setting name for a short explanation. On a touch screen or with t
 
 **Box**
 
-- **Box shape.** **Rounded back** (default) keeps the front corners square, hidden behind the plate, and rounds the two back corners. **Square** gives straight corners all round.
-- **Corner radius** (1–60 mm, default 15 mm). The outside radius of the two back corners, at most. On a short or shallow box the corners shrink to fit; below 0.5 mm the box is built square.
-- **Tray length.** **Fit the name** makes the box as long as the name plus the plate border and the **End margin** at each end (and, for a sunk plate, the frame and clearance). **Custom** can be longer, never shorter than the name and border (plus frame and clearance).
-- **Match the plate** (default). The box is exactly as tall as the plate: letter lift (plus, for a sunk plate, the lip and clearance) + the name (from its lowest point, such as a J tail, to its top) + one border below and one above, so the plate top lines up with the rim. Untick it to set the height yourself; a lower box lets the plate rise above the rim over the letters. A custom rim must stay at least one border plus 1 mm above the plate's bottom edge, so the plate's whole bottom border glues to the box front.
+- **Box shape.** The box's shape comes from the **Size** step. On a box with **Rounded corners** the plaque keeps the front corners square, hidden behind the plate, and rounds the two back corners by the **Corner radius**; on a short or shallow box the corners shrink to fit, and below 0.5 mm the box is built square. **Square corners** give straight corners all round. Polygon boxes have no front.
+- **Width.** The box's width follows the name: the name plus the plate border and the **End margin** at each end (and, for a sunk plate, the frame and clearance). Type or drag your own width on the Size step to make it longer, never shorter than the name and border (plus frame and clearance); **Fit the name** switches back.
+- **Height: match the plate** (default). The box is exactly as tall as the plate: letter lift (plus, for a sunk plate, the lip and clearance) + the name (from its lowest point, such as a J tail, to its top) + one border below and one above, so the plate top lines up with the rim. Type your own height on the Size step to change it (**Match the plate** switches back); a lower box lets the plate rise above the rim over the letters. A custom rim must stay at least one border plus 1 mm above the plate's bottom edge, so the plate's whole bottom border glues to the box front.
 
 ## Block letters
 
 - **Join letters** (default). The letters of each word are pulled together until neighbours overlap by **Letter overlap** (0.5–10 mm, default 1.5 mm) at their closest point, and print as one piece per word. The overlap never exceeds a quarter of the narrower letter's width (but is at least 0.5 mm), so narrow letters such as I stay visible. Accents, dots and quote marks that would float free are bridged to the nearest part of their word. **Word gap** (−20 to 100 mm) is added to the space between words; words always stay at least 1 mm apart, so each word is its own piece. Untick it to space the letters yourself with **Letter spacing** (−20 to 100 mm).
 - **Letter depth** (2–100 mm, default 15 mm). The thickness of the front, from front to back.
-- **Match the letters** (default). The box is exactly as tall as the letters: letter tops level with the rim, letter bottoms on the desk. Untick it to set the tray height yourself.
-- The tray fits the joined name, or a custom length that is never shorter than the name. Its front wall is flat.
+- **Height: match the letters** (default). The box is exactly as tall as the letters: letter tops level with the rim, letter bottoms on the desk. Type your own height on the Size step to change it; **Match the letters** switches back.
+- The box's width fits the joined name, or a custom width that is never shorter than the name. Its front wall is flat. Block letters need square corners.
 - **Pocket depth** (0–10 mm, default 0 mm) can cut letter-shaped pockets into the tray front; **Pocket clearance** (0–1 mm, default 0.15 mm) is the gap around each letter.
 - Every piece of the name needs at least 1 mm² of its outline in front of the tray face. Anything above the rim or past the ends is reported.
 - Letters that hang below the line cannot stand flat and are reported. Capital J in Bubble and capital Q in Chunky block and Playful hang below; a plaque carries them fine.
 
 ## Shared settings
 
-- **Compartments** work exactly like the Storage Organiser: rows, columns, divider thickness and **Match tray height**.
-  - Drag a divider in the top-down layout or the 3D view, or select it for **+ / −**.
+- **Compartments** are the box's own, from the Compartments step ([ORGANISERS.md](ORGANISERS.md)). With a front the walls must run the whole width or depth of the box (up to 20 rows and 20 columns), and new walls run across the whole box. When the name changes the width, the walls rescale and stay a grid.
   - On a rounded-back box the back corner compartments follow the curve.
   - Full-height dividers on a rounded-back box stop 0.05 mm below the rim, which is invisible in print.
-- **Build plates.** A note appears when the length exceeds 180 mm (A1 mini) or 256 mm (P1, X1, A1). The default plaque “CHLOE” is about 249 mm long.
+- **Build plates.** The **Download** step checks each part against the chosen printer's bed. The default plaque “CHLOE” is about 249 mm wide, which fits the default Bambu Lab A1 / P1S / X1C (256 mm) but not the A1 mini (180 mm).
+- A floor label and different wall heights cannot be combined with a front.
 
 ## Printing
+
+Export on the **Download** step, which also shows how to print each part:
 
 | Style | Button | File | How to print |
 | --- | --- | --- | --- |
@@ -78,7 +79,7 @@ STL has no unit metadata: confirm millimetres at 100% scale when importing.
 
 ## Files
 
-**Export design JSON** writes a `.formbox.json` file with `format: "formbox-name-organiser"`, `version: 1` and `units: "mm"`.
+A box with a front is saved in the version 2 box file (`formbox-box`), with the front settings in `front` ([DESIGN_FILES.md](DESIGN_FILES.md)). Import still opens version 1 name organiser files and converts them to a box with the same front, compartments and STL bytes. The version 1 file (`format: "formbox-name-organiser"`, `version: 1`, `units: "mm"`) holds these parameters:
 
 **Shared parameters:**
 - `name`, `font`, `letterHeight`, `letterDepth`, `letterSpacing`, `letterLift`
@@ -96,7 +97,7 @@ STL has no unit metadata: confirm millimetres at 100% scale when importing.
 
 **Older files.** Files without the style fields open as block letters, unchanged. Settings from older versions that no longer exist are accepted and dropped. An old plate outline that no longer exists opens as `"follow"`, and an old box shape that no longer exists opens as `"rounded"`.
 
-Name organisers have their own library (`formbox.name-organisers.v1`) and draft, shown in **My designs** with the other types.
+Name organisers saved earlier stay in their own library (`formbox.name-organisers.v1`), which is only read: they appear in **My designs** as boxes, and saving one stores it as a box.
 
 ## Fonts and licences
 
@@ -114,7 +115,7 @@ The original names, copyrights and licence texts are in `public/licenses/`. Font
 
 ## Architecture
 
-`src/generators/name-organiser/` follows the organiser's structure:
+The box maker builds every box with a front with the name organiser's geometry (`src/generators/box/front.ts` maps the front settings; the Box dispatcher calls `buildNameOrganiser`). `src/generators/name-organiser/` follows the organiser's structure:
 - **Parameters:** `parameters.ts`.
 - **Strict schema:** `schema.ts`. Style fields are optional.
 - **Persistence:** `persistence.ts`.
@@ -123,9 +124,9 @@ The original names, copyrights and licence texts are in `public/licenses/`. Font
 - **One-piece plate:** `plate.ts`.
 - **Box:** `box.ts`, square or with rounded back corners and clipped dividers.
 - **CAD entry:** `generate.ts`.
-- **Editor and studio adapter.**
+- **Print notes:** shown on the Download step.
 
-`toTray()` turns a design into organiser parameters, so compartments, the top-down layout and 3D divider editing are the organiser's own code.
+`toTray()` turns a design into organiser parameters, so its compartments are built by the organiser's own tray code.
 
 **Joined letters.** `renderName()` in `src/geometry/name-text.ts` moves each letter of a word so that, measured along rows every letter height / 200, its closest point overlaps the previous letter by the letter overlap.
 
@@ -149,7 +150,7 @@ The committed tests pin each case.
 
 **Sweep.** `npm run sweep:name-organiser -- --count 300 --seed 1` generates random designs: names, fonts, both styles, both spacing modes, both outlines, both box shapes, sunk and glued-on plates with 0–1 mm clearance, sizes and compartments. It skips designs that validation rejects and checks every exported part with the independent STL inspector: closed, consistently oriented, non-degenerate Float32 triangles and the expected number of pieces. It prints each failure as JSON and exits with an error if there are any. The same seed always gives the same designs.
 
-**Preview colours.** `GeometryMesh.parts` carries each printable part's export mesh in print orientation. A part may carry several coloured preview pieces, so the plate and its letters preview in their own colours.
+**Preview.** `GeometryMesh.parts` carries each printable part's export mesh in print orientation. A part may carry several preview pieces, so the plate and its letters are told apart: the viewport paints the box, the plate and the letters in three neutral greys. The generator still records preview colours, but the viewport ignores them.
 
 ## Manual checks
 
@@ -158,7 +159,7 @@ Automated tests cover:
 - joined letters, the plate outline and the plate and box solids
 - regression cases from the sweeps
 - fixture hashes for 10 cases (20 STLs)
-- the browser workflow
+- the Front step in the browser
 
 These remain manual:
 
