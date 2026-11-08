@@ -136,14 +136,18 @@ async function worker() {
    * letters give one piece per separate region of the 2D outlines: some fonts draw a
    * capital in several overlapping outlines, and some letter pairs (AV, VY) touch at
    * a small spacing. Near-zero-area slivers in the font data vanish in the CAD and
-   * are not pieces. */
+   * are not pieces. Round overshoot below the baseline is trimmed so every letter
+   * stands flat, which can split letters joined only below it (G and A in Bowlby One). */
   function expectedComponents(p, partId) {
     if (partId !== 'letters') return 1;
     if (p.spacingMode === 'join') return p.name.split(' ').filter(Boolean).length;
     const section = new module.CrossSection(renderedName(p).polygons, 'Positive');
-    const pieces = section.decompose();
+    const span = 1e4;
+    const aboveBaseline = new module.CrossSection([[[-span, 0], [span, 0], [span, span], [-span, span]]], 'Positive');
+    const trimmed = section.intersect(aboveBaseline);
+    const pieces = trimmed.decompose();
     const total = pieces.filter((piece) => piece.area() > 1).length;
-    for (const piece of [section, ...pieces]) piece.delete();
+    for (const piece of [section, aboveBaseline, trimmed, ...pieces]) piece.delete();
     return total;
   }
 

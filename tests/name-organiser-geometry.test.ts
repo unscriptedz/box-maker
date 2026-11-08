@@ -60,6 +60,12 @@ describe('name organiser CAD', () => {
     expect(inspectStl(encodeBinaryStl(build({ name: 'HH', letterSpacing: -15 }).parts![1].mesh), { components: 1 }).components).toBe(1);
   });
 
+  it('splits letters joined only below the baseline, so each stands flat', () => {
+    // Bowlby One's G overshoot touches the A only below the baseline, which is trimmed.
+    const p = { name: 'O IGAXTI', font: 'bowlby-one', letterHeight: 42, letterSpacing: 2.1, spacingMode: 'custom' } as const;
+    expect(inspectStl(encodeBinaryStl(build(p).parts![1].mesh), { components: 7 }).components).toBe(7);
+  });
+
   it.each(FONT_IDS)('builds every font with accented capitals and J (%s)', (font) => {
     // Block letters stand on the desk, so a font whose J hangs below the line rejects it.
     if (renderName('ÉLISE JO', font, 50, 2)!.descenders.length) {
