@@ -2,6 +2,9 @@ import { expect, test, type Page } from '@playwright/test';
 import { DEFAULT_PARAMETERS } from '../src/generators/storage-box/parameters';
 import { BOX_KEYS, boxDraft, download as downloadFile, field, goTo, moreSettings, openBox, openMoreSettings, ready } from './box-helpers';
 
+// Measure the model against the dark viewport, where its neutral greys stand out from the grid.
+test.use({ colorScheme: 'dark' });
+
 const stlButton = (page: Page) => page.getByRole('button', { name: 'Export STL', exact: true });
 const resetButton = (page: Page) => page.getByRole('button', { name: 'Reset to Defaults', exact: true });
 const status = (page: Page) => page.getByTestId('geometry-status');
@@ -262,7 +265,7 @@ async function renderedModel(page: Page) {
       && Math.abs(canvas.width / ratio - host.clientWidth) <= 1
       && Math.abs(canvas.height / ratio - host.clientHeight) <= 1;
   })).toBe(true);
-  const png = await canvas.screenshot({ style: '.viewport-topline, .viewport-help, .axis-key, .viewport-measurement, .fullscreen-exit, .viewport-navigation, .viewport-wall-tools, .viewport-wall-actions { visibility: hidden !important; }' });
+  const png = await canvas.screenshot({ style: '.viewport-topline, .viewport-help, .axis-key, .viewport-measurement, .fullscreen-exit, .viewport-navigation, .viewport-wall-tools, .viewport-wall-actions, .model-label, .toast { visibility: hidden !important; }' });
   return page.evaluate(async (url) => {
     const image = new Image(); image.src = url; await image.decode();
     const surface = document.createElement('canvas'); surface.width = image.width; surface.height = image.height;
@@ -272,7 +275,8 @@ async function renderedModel(page: Page) {
     for (let y = 0; y < image.height; y++) for (let x = 0; x < image.width; x++) {
       const i = (y * image.width + x) * 4;
       const [r, g, b] = [data[i], data[i + 1], data[i + 2]];
-      if (r > 100 && r > g + 8 && r > b + 20 && g > b + 3) { minX = Math.min(minX, x); minY = Math.min(minY, y); maxX = Math.max(maxX, x); maxY = Math.max(maxY, y); count++; }
+      // In the dark scheme the neutral-grey model is far lighter than the background (#202020) and grid (#8c8c8c).
+      if (r > 185 && Math.abs(r - g) < 12 && Math.abs(g - b) < 12) { minX = Math.min(minX, x); minY = Math.min(minY, y); maxX = Math.max(maxX, x); maxY = Math.max(maxY, y); count++; }
     }
     return { minX, minY, maxX, maxY, count, width: image.width, height: image.height, occupancy: Math.max((maxX - minX) / image.width, (maxY - minY) / image.height), centerX: (minX + maxX) / 2, centerY: (minY + maxY) / 2 };
   }, `data:image/png;base64,${png.toString('base64')}`);
