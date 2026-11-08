@@ -17,7 +17,7 @@ function NameOrganiserHelp() {
   return <ol className="help-steps">
     <li><span>01</span><div><strong>Type a name</strong><p>Choose a font and letter size. The tray fits the name automatically, or choose a custom length.</p></div></li>
     <li><span>02</span><div><strong>Arrange the compartments</strong><p>Choose rows and columns, then drag a divider in the top-down layout or the 3D view. Undo reverses an edit.</p></div></li>
-    <li><span>03</span><div><strong>Print in two parts</strong><p>Plaque: print the box upright and the plate flat, changing filament where the letters start, then glue the plate to the box. Block letters: print the tray upright and the letters face down, then glue the letters into their pockets. No supports are needed.</p></div></li>
+    <li><span>03</span><div><strong>Print in two parts</strong><p>Plaque: print the box upright and the plate flat, changing filament where the letters start, then glue the plate to the box. Block letters: print the tray upright and the letters face down, then glue the front flat onto the tray (or into its letter pockets, if you add them). No supports are needed.</p></div></li>
   </ol>;
 }
 
@@ -61,7 +61,7 @@ export const nameOrganiserStudioModule: StudioModule<NameOrganiserParameters> = 
       plaque
         ? { label: 'Plate', value: `${formatMm(p.plateThickness)} mm plate · ${formatMm(p.letterRelief)} mm raised letters · ${formatMm(p.plateBorder)} mm border`, detail: `Change filament at ${formatMm(p.plateThickness)} mm when printing the plate flat.` }
         : { label: 'Letters', value: `${formatMm(p.letterHeight)} mm tall · ${formatMm(p.letterDepth)} mm deep · ${formatMm(p.letterSpacing)} mm spacing` },
-      { label: 'Overall length × depth × height', value: `${size(p).map(formatMm).join(' × ')} mm`, detail: p.lengthMode === 'fit' ? `The ${plaque ? 'box fits the plate' : 'tray fits the name'} with ${formatMm(p.endMargin)} mm at each end.` : 'Custom length.' },
+      { label: 'Overall length × depth × height', value: `${size(p).map(formatMm).join(' × ')} mm`, detail: p.lengthMode === 'fit' ? (plaque ? `The box fits the name and its ${formatMm(p.plateBorder)} mm border, with ${formatMm(p.endMargin)} mm spare at each end.` : `The tray fits the name with ${formatMm(p.endMargin)} mm spare at each end.`) : 'Custom length.' },
       { label: plaque ? 'Box depth × height' : 'Tray depth × height', value: `${formatMm(p.trayDepth)} × ${formatMm(trayHeight(p))} mm`, ...(plaque ? { detail: effectiveCornerRadius(p) > 0 ? `Rounded back corners, ${formatMm(effectiveCornerRadius(p))} mm.` : 'Square corners.' } : {}) },
       { label: 'Layout', value: `${p.layout.rows} rows × ${p.layout.columns} columns` },
       { label: 'Wall / floor thickness', value: `${formatMm(p.wallThickness)} / ${formatMm(p.floorThickness)} mm` },

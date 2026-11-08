@@ -32,10 +32,10 @@ test('hovering a setting name shows its explanation, and the field describes it 
   await expect(bubble).toBeHidden();
   await term.hover();
   await expect(bubble).toBeVisible();
-  await expect(bubble).toContainText('only the tray');
+  await expect(bubble).toContainText('stand on the desk');
   await page.mouse.move(0, 0);
   await expect(bubble).toBeHidden();
-  await expect(page.getByRole('textbox', { name: 'Letter lift', exact: true })).toHaveAccessibleDescription(/only the tray/);
+  await expect(page.getByRole('textbox', { name: 'Letter lift', exact: true })).toHaveAccessibleDescription(/stand on the desk/);
   // Touch and keyboard users see it while the field has focus.
   await page.getByRole('textbox', { name: 'Letter lift', exact: true }).focus();
   await expect(bubble).toBeVisible();

@@ -52,7 +52,7 @@ test('block letters export a tray and a joined, face-down front as tall as the b
   await expect(page.getByRole('button', { name: 'Export STL', exact: true })).toHaveCount(0);
   await expect(page.locator('.export-metrics')).toContainText('Printable parts2');
   await expect(page.getByTestId('name-width')).toContainText('× 42 mm');
-  await expect(page.getByText('Print the tray upright and the letters face down, each in its own colour. Glue the letters into their pockets.')).toBeVisible();
+  await expect(page.getByText('Print the tray upright and the letters face down, each in its own colour. Glue the front flat onto the tray front.')).toBeVisible();
   const tray = await download(page, 'Export tray STL');
   expect(tray.name).toBe('Name caddy-tray.stl');
   const traySize = inspectStl(tray.bytes).size;

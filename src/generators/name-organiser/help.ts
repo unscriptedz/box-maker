@@ -11,7 +11,7 @@ export const NAME_HELP = {
   wordGap: 'Extra gap between words, added to the normal space. Use a negative number to bring the words closer; they always stay at least 1 mm apart so each word prints as its own piece.',
   spacingMode: 'Join pulls the letters of each word together until they overlap, so the word prints as one solid piece. Custom spaces the letters by the letter spacing.',
   letterOverlap: 'How far neighbouring letters overlap where they come closest. More overlap makes the joins stronger.',
-  letterLift: 'Raises the bottom of the letters above the desk, so only the tray touches it and the letters never rub or catch.',
+  letterLift: 'Raises the letters (block letters) or the plate (plaque) above the desk. At 0 both parts stand on the desk, which also lines them up for gluing.',
   lengthMode: 'Fit the name makes the tray exactly as long as the name (for a plaque, the name plus the plate border at each end). Custom lets you choose a longer tray, but never a shorter one.',
   trayLength: 'The outside length of the tray from end to end. It must be at least as long as the name, plus the plate border at each end for a plaque.',
   endMargin: 'Extra tray added beyond the first and last letters, at each end.',

@@ -90,7 +90,7 @@ export function buildNameOrganiserSolids(module: ManifoldModule, p: NameOrganise
   } else outlines = own(new module.CrossSection(rendered.polygons, 'Positive'));
   const span = rendered.width + rendered.height + 10;
   const aboveDesk = own(new module.CrossSection([[[-span, 0], [span, 0], [span, span], [-span, span]]], 'Positive'));
-  // Lift the flat bottoms clear of the desk: only the tray's underside touches it.
+  // Stand the flat bottoms on the letter lift (at 0 they stand on the desk with the tray).
   const letters2D = own(own(outlines.intersect(aboveDesk)).translate([0, p.letterLift]));
   // The tray is centred on the origin, so its front face lies at -trayDepth / 2.
   const frontY = -p.trayDepth / 2;

@@ -11,7 +11,8 @@ import type { FrontStyle, NameOrganiserParameters } from './parameters';
 import { NAME_HELP } from './help';
 import { editNameOrganiserNumber, NAME_MAX_LENGTH, NAME_RANGES, nameMetrics, nameOrganiserWarnings, toTray, trayHeight, trayLength, withRescaledLayout, type NameNumericKey } from './layout';
 
-export const PRINT_INSTRUCTIONS = 'Print the tray upright and the letters face down, each in its own colour. Glue the letters into their pockets.';
+export const blockPrintInstructions = (p: NameOrganiserParameters) =>
+  `Print the tray upright and the letters face down, each in its own colour. ${p.pocketDepth > 0 ? 'Glue the letters into their pockets.' : 'Glue the front flat onto the tray front.'}`;
 export const plaquePrintInstructions = (p: NameOrganiserParameters) =>
   `Print the box upright. Print the plate flat and change filament at ${formatMm(p.plateThickness)} mm so the letters come out in their own colour. No supports are needed. Glue the plate to the front of the box.`;
 
@@ -109,7 +110,7 @@ export function NameOrganiserEditor(props: GeneratorEditorProps<NameOrganiserPar
       <ControlSection title={plaque ? 'Walls and floor' : 'Walls, floor and fit'} icon={Layers3} issues={issues('wallThickness', 'floorThickness', 'pocketDepth', 'pocketClearance')}>
         <div className="precision-stack">{field('wallThickness', 'Wall thickness')}{field('floorThickness', 'Floor thickness')}{!plaque && field('pocketDepth', 'Pocket depth')}{pockets && field('pocketClearance', 'Pocket clearance')}</div>
         {pockets && <p className="field-hint">Pockets in the tray front locate the letters. Clearance is the gap on each side; 0.15 mm suits most printers. Use 0 mm pocket depth for a flat front.</p>}
-        {!plaque && <p className="field-hint print-instructions">{PRINT_INSTRUCTIONS}</p>}
+        {!plaque && <p className="field-hint print-instructions">{blockPrintInstructions(p)}</p>}
       </ControlSection>
     </div>
   </aside>;

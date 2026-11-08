@@ -24,7 +24,7 @@ export interface NameOrganiserParameters {
   spacingMode: 'join' | 'custom';
   /** Join mode: how far neighbouring letters overlap at their closest point, mm. */
   letterOverlap: number;
-  /** Height of the letters' flat bottom above the desk in mm, so only the tray touches it. */
+  /** Height of the block letters' flat bottom, or the plaque's bottom edge, above the desk in mm. */
   letterLift: number;
   /** Tray exterior front-to-back size in mm. */
   trayDepth: number;
