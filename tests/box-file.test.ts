@@ -5,6 +5,7 @@ import nameFixtures from '../validation/name-organiser-stl/manifest.json';
 import { boxFiles } from '../src/generators/box/file';
 import { DEFAULT_BOX } from '../src/generators/box/parameters';
 import { fromNameOrganiser, fromOrganiser, fromStorageBox } from '../src/generators/box/convert';
+import { storageBoxFiles } from '../src/generators/storage-box/persistence';
 import { parseNameOrganiserParameters } from '../src/generators/name-organiser/schema';
 import { decodeDesignFile, type AnyStudioModule } from '../src/studio/workspace';
 
@@ -42,5 +43,38 @@ describe('formbox-box version 2 files', () => {
       expect(result.module.files).toBe(boxFiles);
       expect(result.source).toBe(boxFiles.sourceLabel(format));
     }
+  });
+
+  it('names each file source with the exact wording', () => {
+    expect(boxFiles.sourceLabel('formbox-box')).toBe("Script's Boxes design file");
+    expect(boxFiles.sourceLabel('formbox-design')).toBe('Storage Box file (older format, converted)');
+    expect(boxFiles.sourceLabel('formbox-organiser')).toBe('Storage Organiser file (older format, converted)');
+    expect(boxFiles.sourceLabel('formbox-name-organiser')).toBe('Name Organiser file (older format, converted)');
+  });
+  describe('rejections', () => {
+    const envelope = (over: Record<string, unknown>) => JSON.stringify({ format: 'formbox-box', version: 2, units: 'mm', design: { name: 'Desk', parameters: DEFAULT_BOX }, ...over });
+    it('rejects an unknown format', () => {
+      expect(() => boxFiles.decode(envelope({ format: 'formbox-other' }))).toThrow("This file is not a Script's Boxes design.");
+    });
+    it('rejects wrong units', () => {
+      expect(() => boxFiles.decode(envelope({ units: 'in' }))).toThrow('Unsupported design units. Design files must use millimetres (mm).');
+    });
+    it('rejects an extra envelope key', () => {
+      expect(() => boxFiles.decode(envelope({ extra: 1 }))).toThrow('file contains an unsupported field: extra.');
+    });
+    it('rejects a future formbox-box version', () => {
+      expect(() => boxFiles.decode(envelope({ version: 3 }))).toThrow('Unsupported design file version. This app supports version 2.');
+    });
+    it('rejects an old format claiming version 2 with the old codec message', () => {
+      const text = JSON.stringify({ format: 'formbox-design', version: 2, units: 'mm', design: { name: 'Old', parameters: storage } });
+      expect(() => boxFiles.decode(text)).toThrow('Unsupported design file version. This app supports version 1.');
+    });
+    it('gives a malformed old envelope the same message as the v1 codec', () => {
+      const text = JSON.stringify({ format: 'formbox-design', version: 1, units: 'mm', design: 5 });
+      let expected = '';
+      try { storageBoxFiles.decode(text); } catch (e) { expected = (e as Error).message; }
+      expect(expected).not.toBe('');
+      expect(() => boxFiles.decode(text)).toThrow(expected);
+    });
   });
 });
