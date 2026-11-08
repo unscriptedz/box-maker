@@ -1,3 +1,5 @@
+Cloud parts superseded by 2026-11-08 spec
+
 # Plaque style, rounded box and cloud rims — design
 
 Date: 2026-11-05. Status: approved in chat by the owner (all recommendations accepted; glue only, no pins).
