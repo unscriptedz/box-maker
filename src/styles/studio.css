@@ -209,3 +209,10 @@ a { color: inherit; text-decoration: none; }
 .more-settings[open] .more-settings-chevron { transform: rotate(180deg); }
 .more-settings-content { padding: 6px 0 4px; }
 @media (max-width: 650px) { .step-bar { gap: 8px; }.step-button { padding: 6px 10px 6px 6px; font-size: 12px; }.step-moves { flex: 1; justify-content: flex-end; } }
+/* From the old organiser styles: compact mode bar on phones, the design type picker of a studio with several types, and a side layout beside the 3D view for a studio without steps. */
+.generator-picker { display: flex; align-items: center; gap: 12px; color: var(--text-secondary); font-size: 12px; }
+.generator-picker select { min-height: 40px; padding: 8px 30px 8px 12px; border: 1px solid var(--border); border-radius: var(--radius-small); color: var(--text); background: var(--surface); font: inherit; }
+.generator-picker select:focus-visible { outline: 3px solid var(--accent-light); outline-offset: 3px; }
+.has-layout { display: grid; grid-template-columns: minmax(255px, .8fr) minmax(0, 1.6fr); }
+.has-layout .viewport { border-left: 0; height: 100%; min-height: var(--view-height); }
+@media (max-width: 650px) { .studio-mode-bar { gap: 8px; }.history-actions .button { padding: 8px; min-height: 40px; gap: 4px; font-size: 11px; }.generator-picker { gap: 8px; flex: 1; }.generator-picker > span { font-size: 11px; }.generator-picker select { min-width: 0; max-width: 190px; }.has-layout { display: flex; flex-direction: column; } }

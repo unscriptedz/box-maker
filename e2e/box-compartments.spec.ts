@@ -104,6 +104,7 @@ test('the plan stays readable on desktop and mobile', async ({ page }) => {
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), String(width)).toBe(true);
     await expect(sizes(page)).toHaveCount(6);
     await expect(wall(page, 1)).toBeVisible();
+    await expect(page.locator('.layout-edit-tools')).toHaveCSS('display', 'flex');
   }
   await page.screenshot({ path: 'test-results/box-plan-mobile.png', fullPage: true });
 });

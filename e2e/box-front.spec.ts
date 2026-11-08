@@ -155,3 +155,9 @@ test('a box with block letters keeps square corners: Rounded corners is unavaila
   await page.getByRole('radio', { name: 'Rounded corners' }).check();
   await ready(page);
 });
+test('the font menu is styled like the other fields', async ({ page }) => {
+  await openBox(page);
+  await goTo(page, 'Front');
+  await page.getByRole('radio', { name: 'Plaque', exact: true }).check();
+  await expect(page.getByRole('combobox', { name: 'Font' })).toHaveCSS('min-height', '40px');
+});

@@ -60,3 +60,16 @@
 .download-parts li.too-big [data-testid^="bed-fit-"] { color: var(--danger); font-weight: 500; }
 .front-panel > .box-choice + *, .front-panel > .text-field + * { margin-top: 16px; }
 .box-front-size .field-hint { align-items: center; justify-content: space-between; margin-top: 10px; }
+/* The top-down plan and the font menu; these rules came from the old organiser and name organiser styles. */
+.layout-heading { display: flex; align-items: center; gap: 10px; padding: 17px 16px 8px; }
+.layout-heading > svg { color: var(--accent-light); }
+.layout-heading h2 { margin: 0; font-size: 13px; font-weight: 600; }
+.layout-heading div > span { display: block; margin-top: 5px; font-size: 11px; color: var(--text-secondary); }
+.layout-edit-tools { padding: 0 16px 10px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; grid-column: 1 / -1; }
+.layout-edit-tools p { flex: 1 1 180px; color: var(--text-secondary); font-size: 11px; line-height: 1.7; margin: 0; }
+.layout-edit-tools button { border: 1px solid var(--border); border-radius: 6px; background: var(--surface-raised); padding: 8px 10px; min-height: 36px; color: var(--text); font-size: 11px; }
+.layout-edit-tools button:hover { border-color: var(--accent-light); }
+.layout-invalid { display: flex; flex: 1; flex-direction: column; align-items: center; justify-content: center; min-height: 230px; padding: 20px; color: var(--text-secondary); font-size: 12px; text-align: center; line-height: 1.8; }
+.layout-invalid svg { color: var(--accent-light); }
+.font-select { width: 100%; min-height: 40px; padding: 8px 12px; border: 1px solid var(--border); border-radius: var(--radius-small); color: var(--text); background: var(--surface); font: inherit; }
+.font-select:focus-visible { outline: 3px solid var(--accent-light); outline-offset: 3px; }
