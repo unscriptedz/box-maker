@@ -3,6 +3,7 @@ import { Button } from '../../components/ui/Button';
 import type { GeneratorEditorProps } from '../../studio/types';
 import { CompartmentsPanel } from './CompartmentsPanel';
 import { DownloadPanel } from './DownloadPanel';
+import { FrontPanel } from './FrontPanel';
 import type { Box } from './model';
 import { SizePanel } from './SizePanel';
 import { BOX_STEPS } from './steps';
@@ -18,6 +19,7 @@ export function BoxEditor(props: GeneratorEditorProps<Box>) {
     <div className="inspector-scroll" key={reset.revision}>
       <section className="box-step" hidden={current.id !== 'size'} aria-label="Size settings"><SizePanel {...panel} /></section>
       <section className="box-step" hidden={current.id !== 'compartments'} aria-label="Compartment settings"><CompartmentsPanel {...panel} error={error} /></section>
+      <section className="box-step" hidden={current.id !== 'front'} aria-label="Front settings"><FrontPanel {...panel} /></section>
       <section className="box-step" hidden={current.id !== 'download'} aria-label="Download"><DownloadPanel box={box} mesh={props.mesh} /></section>
     </div>
   </aside>;

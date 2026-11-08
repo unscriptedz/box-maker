@@ -3,6 +3,8 @@ import { PrecisionControl } from '../../components/ui/PrecisionControl';
 import { InfoTip } from '../../components/ui/InfoTip';
 import { MoreSettings } from '../../components/ui/MoreSettings';
 import { ShapeIcon } from '../storage-box/ShapeIcon';
+import { Button } from '../../components/ui/Button';
+import { fitWidth, matchHeight } from './front';
 import { BOX_HELP } from './help';
 import { boxResizeBounds, editBox, hasFront, hasLabel, MAX_BOX_SIZE, MIN_SIDE_HEIGHT, resizeBox, setBoxHeight, setShape, shiftBoxHeight, type Box, type BoxOutline, type BoxSide } from './model';
 import { countSpaces } from './spaces';
@@ -65,6 +67,8 @@ export function SizePanel({ box, onChange, onEditStart, onEditEnd, onValidity, i
   const sideHeightsAvailable = (outline === 'rectangle' && !hasFront(box)) || Boolean(box.sideHeights);
   const moreIssues = MORE_FIELDS.filter((key) => invalidFields.has(key)).length;
   const raised = box.label.mode === 'raised';
+  const front = hasFront(box) ? box.front : null;
+  const topOf = front?.style === 'plaque' ? 'plate' : 'letters';
 
   return <div className="box-panel size-panel">
     <p className="section-description">Outside measurements of your box, in millimetres.</p>
@@ -73,6 +77,12 @@ export function SizePanel({ box, onChange, onEditStart, onEditEnd, onValidity, i
       {number('depth', 'Depth', box.depth, boxResizeBounds(box, 'depth').min, MAX_BOX_SIZE, (depth) => resizeBox(box, 'depth', depth))}
       {number('height', 'Height', box.height, MIN_SIDE_HEIGHT, MAX_BOX_SIZE, (height) => box.sideHeights ? editBox(box, shiftBoxHeight(box, height)) : setBoxHeight(box, height))}
     </div>
+    {front && <div className="box-front-size">
+      {front.lengthMode === 'fit' ? <p className="field-hint">The width follows the name.</p>
+        : <p className="field-hint">The width is your own.<Button variant="ghost" onClick={() => { onValidity('width', false); onChange(fitWidth(box)); }}>Fit the name</Button></p>}
+      {front.trayHeightMode === 'plate' ? <p className="field-hint">The height matches the {topOf}.</p>
+        : <p className="field-hint">The height is your own.<Button variant="ghost" onClick={() => { onValidity('height', false); onChange(matchHeight(box)); }}>Match the {topOf}</Button></p>}
+    </div>}
     <div className="box-choice has-info" data-setting="shape">
       <span className="field-label"><InfoTip id={`${id}-shape-info`} text={BOX_HELP.shape}>Shape</InfoTip></span>
       <div className="box-shape-options" role="radiogroup" aria-label="Shape" aria-describedby={`${id}-shape-info`}>

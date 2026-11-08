@@ -10,6 +10,7 @@ import { boxBuilder, boxMeasurements, hasFront, hasLabel, type Box } from './mod
 import { boxDescriptor } from './parameters';
 import { countSpaces } from './spaces';
 import { BOX_STEPS } from './steps';
+import { FRONT_FIELDS } from './front';
 import { BOX_VIEWPORT_HINT, boxLabels, boxSurfaces, moveBoxSurface } from './viewport-editing';
 import { BOX_PRINT_NOTE } from './DownloadPanel';
 import './box.css';
@@ -58,10 +59,14 @@ export const boxStudioModule: StudioModule<Box> = {
   viewportLabels: boxLabels,
   formatFieldError: (fields) => {
     if (!fields.size) return null;
-    const compartments = [...fields].filter((field) => COMPARTMENT_FIELDS.includes(field));
-    const size = [...fields].filter((field) => !COMPARTMENT_FIELDS.includes(field));
+    const list = [...fields];
+    const front: readonly string[] = FRONT_FIELDS;
+    const compartments = list.filter((field) => COMPARTMENT_FIELDS.includes(field));
+    const onFront = list.filter((field) => front.includes(field));
+    const size = list.filter((field) => !front.includes(field) && !COMPARTMENT_FIELDS.includes(field));
     const more = size.some((field) => !['width', 'depth', 'height', 'cornerRadius', 'polygonSides'].includes(field)) || compartments.includes('dividerHeight');
-    const where = size.length && compartments.length ? 'the Size and Compartments steps' : compartments.length ? 'the Compartments step' : 'the Size step';
+    const steps = [size.length ? 'Size' : '', compartments.length ? 'Compartments' : '', onFront.length ? 'Front' : ''].filter(Boolean);
+    const where = steps.length === 1 ? `the ${steps[0]} step` : `the ${steps.slice(0, -1).join(', ')} and ${steps[steps.length - 1]} steps`;
     return `Finish the highlighted settings on ${where}${more ? ', including under More settings' : ''}. All sizes are in millimetres.`;
   },
   Thumbnail: ({ parameters }) => hasFront(parameters) ? <Type size={26} /> : countSpaces(parameters.spaces) > 1 ? <Grid2X2 size={26} /> : <BoxIcon size={26} />,

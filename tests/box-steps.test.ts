@@ -34,6 +34,18 @@ describe('box steps', () => {
       expect(previousStep(BOX_STEPS, DEFAULT_BOX, id)).toBe(ids[index - 1] ?? null);
     });
   });
+  it('puts Front after Size and the other steps, just before Download', () => {
+    const labels = BOX_STEPS.map(({ label }) => label);
+    expect(labels.indexOf('Front')).toBe(labels.length - 2);
+    expect(BOX_STEPS.find(({ id }) => id === 'front')).toMatchObject({ label: 'Front', view: 'model' });
+  });
+  it('skips Front for polygon boxes', () => {
+    const polygon = setShape(DEFAULT_BOX, 'polygon');
+    const front = BOX_STEPS.find(({ id }) => id === 'front')!;
+    expect(front.unavailable?.(polygon)).toBe('Polygon boxes have no name front.');
+    expect(front.unavailable?.(DEFAULT_BOX)).toBeNull();
+    expect(nextStep(BOX_STEPS, polygon, 'size')).toBe('download');
+  });
   it('skips steps that are unavailable for these parameters', () => {
     const steps: StudioStep<{ skip: boolean }>[] = [
       { id: 'a', label: 'A', view: 'model' },
