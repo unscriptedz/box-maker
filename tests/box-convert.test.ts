@@ -5,7 +5,7 @@ import type { BoxParameters } from '../src/generators/storage-box/parameters';
 import type { OrganiserParameters } from '../src/generators/storage-organiser/parameters';
 import { resolveGrid } from '../src/generators/storage-organiser/layout';
 import { parseNameOrganiserParameters } from '../src/generators/name-organiser/schema';
-import { effectiveCornerRadius, toTray } from '../src/generators/name-organiser/layout';
+import { effectiveCornerRadius, toTray, trayHeight, trayLength } from '../src/generators/name-organiser/layout';
 import { boxWalls, fromNameOrganiser, fromOrganiser, fromStorageBox, toNameOrganiserParameters, toStorageBoxParameters, toTrayDimensions, BoxConversionError } from '../src/generators/box/convert';
 import { boxInner, editBox, NAME_FRONT_KEYS, setShape } from '../src/generators/box/model';
 import { DEFAULT_BOX } from '../src/generators/box/parameters';
@@ -34,6 +34,9 @@ describe('Box conversions', () => {
       for (const key of NAME_FRONT_KEYS) expect(back[key], key).toEqual(p[key]);
       expect(back.frontStyle).toBe(p.frontStyle);
       expect(effectiveCornerRadius(back)).toBe(effectiveCornerRadius(p));
+      expect(trayLength(back)).toBe(trayLength(p));
+      expect(trayHeight(back)).toBe(trayHeight(p));
+      expect(back.trayDepth).toBe(p.trayDepth);
       expect(resolveGrid(toTray(back))).toEqual(resolveGrid(toTray(p)));
     }
   });
