@@ -12,7 +12,7 @@ const OVERLAP = 0.05;
 /** Full-height dividers stop this far below the rim (mm): a divider top level with a
  * curved wall top leaves collapsing slivers where they meet. Invisible. */
 const DIVIDER_DROP = 0.05;
-/** Drops near-duplicate points that would collapse in a Float32 STL. */
+/** Drops near-duplicate points (2D) and sliver triangles (3D) that would collapse in a Float32 STL. */
 const SIMPLIFY = 0.001;
 
 /** A rounded box with compartments: the Storage Box shell, its walls clipped to the
@@ -27,7 +27,7 @@ export function buildRoundedTray(module: ManifoldModule, box: Box): GeometryMesh
     const cavity = own(outer.offset(-wall, 'Miter', 10));
     const shell = own(own(outer.extrude(height)).subtract(own(own(cavity.extrude(height)).translate([0, 0, floor]))));
     const walls = boxWalls(box);
-    if (!walls.length) return extractMesh(shell);
+    if (!walls.length) return extractMesh(own(shell.simplify(SIMPLIFY)));
     // Divider footprints from the inside front-left corner, each end carried into the walls.
     const ox = -width / 2 + wall, oy = -depth / 2 + wall;
     const footprints = walls.map(({ start: a, end: b, thickness }) => {
@@ -38,9 +38,14 @@ export function buildRoundedTray(module: ManifoldModule, box: Box): GeometryMesh
     });
     const clip = own(own(cavity.offset(OVERLAP, 'Round')).simplify(SIMPLIFY));
     const dividers = own(own(own(module.CrossSection.union(footprints)).intersect(clip)).simplify(SIMPLIFY));
+    // Every wall has the same height: boxWalls gives them all one heightAboveFloor, and a
+    // rounded box cannot have different side heights (validateBox rejects them).
     const rise = Math.min(walls[0].heightAboveFloor, height - floor - DIVIDER_DROP);
     const raised: Manifold = own(own(dividers.extrude(rise + OVERLAP)).translate([0, 0, floor - OVERLAP]));
-    return extractMesh(own(module.Manifold.union([shell, raised])));
+    // Clipping walls to the curved inside can leave zero-area slivers where a wall's top meets
+    // the side wall near a junction (seeded sweep in tests/box-generate.test.ts); simplify
+    // removes them, as the organiser tray does for stepped sides.
+    return extractMesh(own(own(module.Manifold.union([shell, raised])).simplify(SIMPLIFY)));
   } finally {
     for (let i = allocated.length - 1; i >= 0; i--) allocated[i].delete();
   }

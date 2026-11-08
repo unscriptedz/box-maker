@@ -16,9 +16,10 @@ import { boxGenerator } from '../src/generators/box/definition';
 import { boxBuilder, validateBox } from '../src/generators/box/generate';
 import { fromNameOrganiser, fromOrganiser, fromStorageBox } from '../src/generators/box/convert';
 import { DEFAULT_BOX } from '../src/generators/box/parameters';
-import { gridToSpaces, LEAF, splitSpace } from '../src/generators/box/spaces';
+import { countSpaces, gridToSpaces, LEAF, splitSpace, spaceLeaves, type Space } from '../src/generators/box/spaces';
+import type { Box } from '../src/generators/box/model';
 import { inspectStl } from './helpers/inspect-stl';
-import { randomBox, randomOrganiser } from './helpers/legacy-random';
+import { random, randomBox, randomOrganiser } from './helpers/legacy-random';
 
 let module: ManifoldModule;
 beforeAll(async () => { module = await initManifold({ wasmBinary: await readFile(new URL('../node_modules/manifold-3d/manifold.wasm', import.meta.url)) }); }, 20_000);
@@ -26,7 +27,42 @@ const sha = (mesh: GeometryMesh) => createHash('sha256').update(Buffer.from(enco
 const nameCases = [...new Map(nameFixtures.map(({ parameters }) => [JSON.stringify(parameters), parameters])).values()];
 const rounded = { ...DEFAULT_BOX, shape: { ...DEFAULT_BOX.shape, outline: 'rounded' as const, cornerRadius: 20 } };
 const named = fromNameOrganiser(parseNameOrganiserParameters(nameCases[0]));
+/** Valid random rounded boxes built per run; 10 000 were checked once by hand (ROUNDED_SWEEP=10000). */
+const SWEEP_COUNT = Number(process.env.ROUNDED_SWEEP ?? 150);
 const stepped = (height: number) => ({ front: 20, back: height, left: height, right: height });
+
+/** A random valid-looking rounded box with walls: any radius up to the largest allowed,
+ * walls equal, moved, partial, or ending at or near where the inside corner arcs start. */
+function randomRoundedBox(seed: number): Box {
+  const r = random(seed);
+  const width = r.decimal(30, 300), depth = r.decimal(30, 300), height = r.decimal(10, 150);
+  const wall = r.decimal(0.8, 6), floor = r.decimal(0.8, 5), thickness = r.decimal(0.6, 4);
+  const max = Math.min(width, depth) / 2;
+  const cornerRadius = r.pick([max, r.decimal(0.1, 2), r.decimal(0.1, max), Math.max(0.1, Math.floor(max * 1000 - 1) / 1000)]);
+  const inner = { width: width - 2 * wall, depth: depth - 2 * wall };
+  // The inside arc starts this far from each inside edge.
+  const arc = Math.max(0, cornerRadius - wall);
+  const line = (size: number, count: number) => {
+    const positions = Array.from({ length: count }, (_, i) => r.pick([
+      (size * (i + 1)) / (count + 1),
+      r.decimal(0, size),
+      r.pick([arc, size - arc]) + r.pick([0, 1e-6, -1e-6, thickness / 2, -thickness / 2, r.decimal(-1, 1)]),
+    ]));
+    return positions.filter((p) => p > 0 && p < size).sort((a, b) => a - b);
+  };
+  let spaces: Space = gridToSpaces(line(inner.width, Math.floor(r.next() * 5)), line(inner.depth, Math.floor(r.next() * 5)));
+  for (let extra = Math.floor(r.next() * 3); extra > 0; extra--) {
+    const leaves = spaceLeaves(spaces, inner, thickness);
+    spaces = splitSpace(spaces, inner, thickness, r.pick(leaves).path, r.pick(['x', 'y'] as const)) ?? spaces;
+  }
+  if (countSpaces(spaces) === 1) spaces = gridToSpaces([inner.width / 2], []);
+  const custom = r.next() < 0.5;
+  return {
+    ...DEFAULT_BOX, shape: { ...DEFAULT_BOX.shape, outline: 'rounded', cornerRadius },
+    width, depth, height, wallThickness: wall, floorThickness: floor, spaces,
+    dividers: custom ? { thickness, height: r.decimal(0.6, height - floor), heightMode: 'custom' } : { thickness, height: 25, heightMode: 'tray' },
+  };
+}
 
 describe('Box generator', () => {
   it('builds every Storage Box fixture byte-identically through the Box model', () => {
@@ -54,6 +90,24 @@ describe('Box generator', () => {
   }, 180_000);
   it('builds the default box as one printable piece', () => {
     inspectStl(encodeBinaryStl(boxGenerator.generate(module, DEFAULT_BOX)));
+  });
+  it('builds seeded random rounded boxes with walls as one closed, printable piece', () => {
+    let built = 0;
+    for (let seed = 1; built < SWEEP_COUNT; seed++) {
+      const box = randomRoundedBox(seed);
+      if (validateBox(box).length) continue;
+      expect(boxBuilder(box), `seed ${seed}`).toBe('rounded-tray');
+      try { inspectStl(encodeBinaryStl(boxGenerator.generate(module, box))); }
+      catch (error) { throw new Error(`seed ${seed}: ${String(error)}`); }
+      built++;
+    }
+  }, 120_000);
+  // Seeds of randomRoundedBox (keep it unchanged) whose meshes once had zero-area slivers:
+  // walls meeting near the curved inside, and a corner radius equal to the wall (1538).
+  it.each([70, 1538, 2143, 2353, 2780, 2882, 3611, 4988, 5240, 5539, 7161, 7444])('builds rounded boxes the sweep once failed on: seed %i', (seed) => {
+    const box = randomRoundedBox(seed);
+    expect(validateBox(box)).toEqual([]);
+    inspectStl(encodeBinaryStl(boxGenerator.generate(module, box)));
   });
   it('builds a rounded box with compartments as one closed piece, walls clipped at the corners', () => {
     expect(boxBuilder(rounded)).toBe('rounded-tray');
