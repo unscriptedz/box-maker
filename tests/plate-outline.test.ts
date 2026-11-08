@@ -42,8 +42,25 @@ describe('plate outline', () => {
     }, 60_000);
   }
 
-  it('rounded rectangle on a fitted box is the full box width with rounded top corners', () => withOwn((own) => {
-    const p = plaque({ plateOutline: 'rounded' });
+  // Owner decision 2026-11-08: by default the plate is exactly the box front.
+  it.each(modes)('%s: matching the plate gives exactly the box-front rectangle', (plateOutlineMode) => withOwn((own) => {
+    for (const overrides of [{}, { name: 'MELANIE', font: 'titan-one' as const }, { name: 'JO', font: 'titan-one' as const, letterLift: 3 }, { endMargin: 6 }]) {
+      const p = plaque({ ...overrides, plateOutline: plateOutlineMode });
+      const label = JSON.stringify(overrides);
+      const { outline, letters, height } = plateOutline(module, p, own);
+      const W = trayLength(p), rim = trayHeight(p) - p.letterLift;
+      expect(height, label).toBeCloseTo(rim, 6);
+      expect(outline.area(), label).toBeCloseTo(W * rim, 3);
+      const front = own(new module.CrossSection([[[-W / 2, 0], [W / 2, 0], [W / 2, rim], [-W / 2, rim]]], 'Positive'));
+      expect(own(front.subtract(outline)).area(), label).toBeLessThan(1e-6);
+      expect(own(outline.subtract(front)).area(), label).toBeLessThan(1e-6);
+      // A full border above the letters' real top.
+      expect(rim - letters.bounds().max[1], label).toBeGreaterThanOrEqual(p.plateBorder - 1e-3);
+    }
+  }));
+
+  it('rounded rectangle on a short custom box is the full box width with rounded top corners above the rim', () => withOwn((own) => {
+    const p = plaque({ plateOutline: 'rounded', trayHeightMode: 'custom', trayHeight: 25 });
     const { outline, letters } = plateOutline(module, p, own);
     const b = p.plateBorder, w = trayLength(p), h = letters.bounds().max[1] + b;
     expect(outline.bounds().max[1]).toBeCloseTo(h, 6);
@@ -63,23 +80,28 @@ describe('plate outline', () => {
     expect(r.polygons).toBe(1);
   });
 
-  it('rises above the rim only over the letters', () => {
-    const p = DEFAULT_NAME_ORGANISER;
+  it('rises above a short custom rim only over the letters', () => {
+    const p = plaque({ trayHeightMode: 'custom', trayHeight: 30 });
     const r = withOwn((own) => ({ h: plateOutline(module, p, own).height }));
     expect(r.h).toBeGreaterThan(trayHeight(p) - p.letterLift);
     expect(r.h).toBeCloseTo(plateHeight(p), 2);
   });
 
-  it.each(['follow', 'rounded'] as const)('%s: keeps the bottom square and the sides flush up to the rim', (plateOutlineMode) => withOwn((own) => {
-    for (const name of ['A', 'JO', 'MELANIE']) {
-      const p = plaque({ name, plateOutline: plateOutlineMode, letterLift: 3 });
-      const { outline } = plateOutline(module, p, own);
-      const W = trayLength(p), rim = trayHeight(p) - p.letterLift, b = p.plateBorder;
-      // The whole band from the desk to one border below the rim is solid plate.
-      const band = own(new module.CrossSection([[[-W, 0], [W, 0], [W, rim - b], [-W, rim - b]]], 'Positive'));
-      expect(own(outline.intersect(band)).area(), name).toBeCloseTo(W * (rim - b), 1);
-      expect(outline.toPolygons(), name).toHaveLength(1);
-    }
+  // Review Important 1: the plate's sides reach the rim with square corners, so
+  // no strip of the box front shows beside the plate's top corners.
+  it.each(['follow', 'rounded'] as const)('%s: covers the whole box front up to a custom rim, square to the corners', (plateOutlineMode) => withOwn((own) => {
+    for (const name of ['A', 'JO', 'MELANIE'])
+      for (const endMargin of [0, 5])
+        for (const trayHeight of [12, 30]) {
+          const p = plaque({ name, plateOutline: plateOutlineMode, letterLift: 3, endMargin, trayHeightMode: 'custom', trayHeight });
+          const label = `${name} margin ${endMargin} height ${trayHeight}`;
+          const { outline } = plateOutline(module, p, own);
+          const W = trayLength(p), rim = trayHeight - p.letterLift;
+          const front = own(new module.CrossSection([[[-W / 2, 0], [W / 2, 0], [W / 2, rim], [-W / 2, rim]]], 'Positive'));
+          expect(own(front.subtract(outline)).area(), label).toBeLessThan(1e-6);
+          expect(outline.bounds().max[1], label).toBeGreaterThan(rim);
+          expect(outline.toPolygons(), label).toHaveLength(1);
+        }
   }));
 
   it('is just the rectangle up to the rim when the rim is above the letters', () => withOwn((own) => {
@@ -88,7 +110,9 @@ describe('plate outline', () => {
     const b = p.plateBorder;
     expect(height).toBeCloseTo(80, 6);
     expect(width).toBeCloseTo(trayLength(p), 6);
-    expect(Math.abs(outline.area() / (width * 80 - (4 - Math.PI) / 2 * b * b) - 1)).toBeLessThan(0.002);
+    // Square top corners: exactly the box front.
+    expect(outline.area()).toBeCloseTo(width * 80, 3);
+    expect(b).toBeGreaterThan(0);
   }));
 
   it('fills the gap between widely spaced letters', () => withOwn((own) => {

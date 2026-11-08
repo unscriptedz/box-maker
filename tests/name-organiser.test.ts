@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { DEFAULT_NAME_ORGANISER, nameOrganiserDescriptor, PLAQUE_DEFAULTS, type NameOrganiserParameters } from '../src/generators/name-organiser/parameters';
 import { parseNameOrganiserParameters, parseStoredNameOrganiser } from '../src/generators/name-organiser/schema';
 import { nameOrganiserFiles, nameOrganiserStorage } from '../src/generators/name-organiser/persistence';
-import { editNameOrganiserNumber, nameMetrics, plateWidth, renderedName, nameOrganiserWarnings, RIM_SHARE, toTray, trayHeight, trayLength, validateNameOrganiser, withLayout } from '../src/generators/name-organiser/layout';
+import { editNameOrganiserNumber, nameMetrics, plateWidth, renderedName, nameOrganiserWarnings, toTray, trayHeight, trayLength, validateNameOrganiser, withLayout } from '../src/generators/name-organiser/layout';
 import { formatMm } from '../src/generators/storage-organiser/layout';
 import { renderName } from '../src/geometry/name-text';
 
@@ -204,15 +204,26 @@ describe('plaque parameters', () => {
     const p = { ...DEFAULT_NAME_ORGANISER, lengthMode: 'custom' as const, trayLength: 50 };
     expect(validateNameOrganiser(p)).toContainEqual(expect.stringMatching(/at least .* mm long to fit the name/));
   });
-  it('sets the rim at the letters\' middle and fits the box to the name and border', () => {
+  it('makes the box as tall as the plate and fits it to the name and border', () => {
     const p = DEFAULT_NAME_ORGANISER;
     const rendered = renderedName(p)!;
-    expect(RIM_SHARE).toBe(0.55);
+    const lowest = Math.min(...rendered.polygons.flat().map(([, y]) => y));
     expect(trayLength(p)).toBeCloseTo(rendered.width + 2 * p.plateBorder, 9);
     expect(trayLength({ ...p, endMargin: 4 })).toBeCloseTo(rendered.width + 2 * (p.plateBorder + 4), 9);
     expect(plateWidth(p)).toBe(trayLength(p));
-    expect(trayHeight(p)).toBeCloseTo(p.letterLift + p.plateBorder + 0.55 * p.letterHeight, 9);
-    expect(trayHeight({ ...p, letterLift: 3 })).toBeCloseTo(3 + p.plateBorder + 0.55 * p.letterHeight, 9);
+    // Owner decision 2026-11-08: the rim is the plate top, one border above the
+    // letters' real top; their lowest point sits one border above the plate bottom.
+    expect(trayHeight(p)).toBeCloseTo(p.letterLift + p.plateBorder + rendered.height - lowest + p.plateBorder, 9);
+    expect(trayHeight({ ...p, letterLift: 3 })).toBeCloseTo(3 + 2 * p.plateBorder + rendered.height - lowest, 9);
+    expect(trayHeight({ ...p, trayHeightMode: 'custom', trayHeight: 33 })).toBe(33);
+  });
+  it('keeps a full border above the letters for a font with descenders', () => {
+    const p = { ...DEFAULT_NAME_ORGANISER, name: 'JQ', font: 'titan-one' as const };
+    const rendered = renderedName(p)!;
+    const lowest = Math.min(...rendered.polygons.flat().map(([, y]) => y));
+    expect(lowest).toBeLessThan(-0.1 * p.letterHeight);
+    expect(trayHeight(p) - p.letterLift).toBeCloseTo(2 * p.plateBorder + rendered.height - lowest, 9);
+    expect(validateNameOrganiser(p)).toEqual([]);
   });
   it('reads files saved before plaques existed as block letters', () => {
     const old: Record<string, unknown> = JSON.parse(JSON.stringify(BLOCK_NAME_ORGANISER));

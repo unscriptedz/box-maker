@@ -58,8 +58,8 @@ export interface NameOrganiserParameters {
   boxShape: BoxShape;
   /** Rounded plaque box: exterior radius of the two back corners, mm. */
   cornerRadius: number;
-  /** `plate`: a plaque box's rim sits at the letters' middle (RIM_SHARE of their
-   * height), a block box's at the letters' top; `custom`: trayHeight. */
+  /** `plate`: a plaque box is as tall as the plate (the name plus one border above
+   * and below it), a block box's rim is at the letters' top; `custom`: trayHeight. */
   trayHeightMode: 'plate' | 'custom';
 }
 

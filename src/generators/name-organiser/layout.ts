@@ -10,9 +10,8 @@ export const MIN_WALL_BEHIND_POCKET = 0.6;
 export const MIN_CONTACT_AREA = 1;
 /** Letters stand at least this far proud of their pockets (mm). */
 export const MIN_LETTER_PROUD = 1;
-/** A plaque box's rim (trayHeightMode 'plate') sits at this share of the letter height. */
-export const RIM_SHARE = 0.55;
-/** A plaque's straight sides reach at least this far up before its rounded top corners, mm. */
+/** A custom plaque rim stands at least this far above the plate's bottom border, mm,
+ * so the whole border below the letters glues to the box front. */
 export const MIN_PLATE_SIDE = 1;
 /** Back corners that would be rounder than nothing but tighter than this (mm) are built square. */
 export const MIN_CORNER_RADIUS = 0.5;
@@ -106,7 +105,8 @@ function lettersTop(p: NameOrganiserParameters): number {
   return p.plateBorder + rendered.height - lowest;
 }
 
-/** The plaque's height: up to the rim, and one border above the letters where they rise higher. */
+/** The plaque's height: up to the rim, and one border above the letters where they
+ * rise higher (only on a custom box height; by default the rim is the plate top). */
 export function plateHeight(p: NameOrganiserParameters): number {
   return Math.max(trayHeight(p) - p.letterLift, lettersTop(p) + p.plateBorder);
 }
@@ -120,14 +120,15 @@ export function trayLength(p: NameOrganiserParameters): number {
   return rendered.width + 2 * ((p.frontStyle === 'plaque' ? p.plateBorder : 0) + p.endMargin);
 }
 
-/** Exterior tray height: a plaque box's rim at the letters' middle; a block box at the letters' tops. */
+/** Exterior tray height: a plaque box as tall as the plate (the name plus one border
+ * above and below it, on the letter lift); a block box at the letters' tops. */
 export function trayHeight(p: NameOrganiserParameters): number {
   if (p.frontStyle === 'block' && p.trayHeightMode === 'plate') {
     const height = p.letterLift + (renderedName(p)?.height ?? NaN);
     return Number.isFinite(height) ? height : p.trayHeight;
   }
   if (p.frontStyle === 'plaque' && p.trayHeightMode === 'plate') {
-    const height = p.letterLift + p.plateBorder + RIM_SHARE * p.letterHeight;
+    const height = p.letterLift + lettersTop(p) + p.plateBorder;
     return Number.isFinite(height) ? height : p.trayHeight;
   }
   return p.trayHeight;
@@ -245,10 +246,11 @@ function validatePlaque(p: NameOrganiserParameters, length: number): string[] {
   // The plate is as wide as the box: it must fit the name and the border at each end.
   const needed = (renderedName(p)?.width ?? NaN) + 2 * p.plateBorder;
   if (length < needed - 1e-9) errors.push(`The box must be at least ${formatMm(needed)} mm long to fit the name and border.`);
-  // The plate stands on the letter lift; its sides run straight up to one border
-  // below the rim, then round over, so the rim must sit high enough above the lift.
+  // The plate stands on the letter lift and covers the box front up to the rim with
+  // square corners; a custom rim must stand above the plate's bottom border so that
+  // whole border glues to the box. A matched box is always tall enough.
   const minHeight = p.letterLift + p.plateBorder + MIN_PLATE_SIDE;
-  if (trayHeight(p) < minHeight - 1e-9) errors.push(`The box must be at least ${formatMm(minHeight)} mm tall so the plate's sides reach straight up to the rim.`);
+  if (trayHeight(p) < minHeight - 1e-9) errors.push(`The box must be at least ${formatMm(minHeight)} mm tall so the plate's bottom border glues to the box front.`);
   return errors;
 }
 

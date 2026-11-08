@@ -26,15 +26,19 @@ const near = (a: number, b: number) => Math.abs(a - b) < 1e-6;
 const plaque = (overrides: Partial<NameOrganiserParameters> = {}): NameOrganiserParameters => ({ ...DEFAULT_NAME_ORGANISER, boxShape: 'rounded', ...overrides });
 
 describe('plaque box size', () => {
-  it('makes the plate exactly as wide as the box and rises above the rim over the letters', () => withOwn((own) => {
+  it('makes the plate exactly the box front by default, rising above a lower custom rim over the letters', () => withOwn((own) => {
     for (const plateOutlineMode of ['follow', 'rounded'] as const) {
       const p = plaque({ plateOutline: plateOutlineMode });
       const real = plateOutline(module, p, own);
       expect(plateWidth(p), plateOutlineMode).toBe(trayLength(p));
       expect(real.width, plateOutlineMode).toBeCloseTo(trayLength(p), 3);
-      // The plate height is exact: the letters' top plus one border.
-      expect(plateHeight(p), plateOutlineMode).toBeCloseTo(real.height, 2);
-      expect(plateHeight(p), plateOutlineMode).toBeGreaterThan(trayHeight(p) - p.letterLift);
+      // By default the plate top is the rim.
+      expect(plateHeight(p), plateOutlineMode).toBeCloseTo(real.height, 6);
+      expect(plateHeight(p), plateOutlineMode).toBeCloseTo(trayHeight(p) - p.letterLift, 9);
+      // A lower custom rim: the plate height is exact, the letters' top plus one border.
+      const low = { ...p, trayHeightMode: 'custom' as const, trayHeight: 30 };
+      expect(plateHeight(low), plateOutlineMode).toBeCloseTo(plateOutline(module, low, own).height, 2);
+      expect(plateHeight(low), plateOutlineMode).toBeGreaterThan(trayHeight(low) - low.letterLift);
       expect(trayHeight({ ...p, trayHeightMode: 'custom' })).toBe(p.trayHeight);
       expect(toTray(p).height).toBeCloseTo(trayHeight(p), 9);
     }
@@ -47,8 +51,8 @@ describe('plaque box size', () => {
     expect(validateNameOrganiser(plaque({ lengthMode: 'custom', trayLength: plateWidth(plaque()) }))).toEqual([]);
     expect(validateNameOrganiser(plaque({ plateBorder: 2, plateEdgeRadius: 1.5 }))).toContain('Plate border must be at least 2.5 mm so the rounded edge leaves 1 mm around the letters.');
     expect(validateNameOrganiser(plaque({ plateThickness: 1.6, plateEdgeRadius: 1 }))).toContain('Plate thickness must be at least 2 mm so the chamfer and rounded edge leave a solid plate.');
-    // The plate stands on the letter lift; its straight sides must reach above the rounded top corners.
-    expect(validateNameOrganiser(plaque({ trayHeightMode: 'custom', trayHeight: 6, letterLift: 1 }))).toContain("The box must be at least 7 mm tall so the plate's sides reach straight up to the rim.");
+    // The plate stands on the letter lift; a custom rim must stand above its bottom border.
+    expect(validateNameOrganiser(plaque({ trayHeightMode: 'custom', trayHeight: 6, letterLift: 1 }))).toContain("The box must be at least 7 mm tall so the plate's bottom border glues to the box front.");
     expect(validateNameOrganiser(plaque({ trayHeightMode: 'custom', trayHeight: 6 }))).toEqual([]);
     // Block-only rules do not apply to plaques.
     expect(validateNameOrganiser(plaque({ letterDepth: 2, pocketDepth: 5, wallThickness: 3 }))).toEqual([]);

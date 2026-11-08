@@ -121,6 +121,16 @@ describe('thick plate flush with the box front', () => {
     for (const part of mesh.parts) inspectStl(encodeBinaryStl(part.mesh), { components: 1 });
   });
 
+  // The plate covers the box front to the rim with square corners and rises above a
+  // lower custom rim; the step must not leave slivers that collapse in Float32 STL.
+  it.each(['follow', 'rounded'] as const)('exports a printable %s plate on a lower custom box', (plateOutline) => {
+    for (const trayHeight of [12, 30]) for (const endMargin of [0, 5]) {
+      const p = { ...DEFAULT_NAME_ORGANISER, plateOutline, trayHeightMode: 'custom' as const, trayHeight, endMargin };
+      const mesh = nameOrganiserGenerator.generate(module, p);
+      for (const part of mesh.parts) inspectStl(encodeBinaryStl(part.mesh), { components: 1 });
+    }
+  });
+
   // Review focus 4: a custom box shorter than the name and border is a clear error.
   it('refuses to build a plate wider than a short custom box', () => {
     expect(() => nameOrganiserGenerator.generate(module, { ...DEFAULT_NAME_ORGANISER, lengthMode: 'custom', trayLength: 120 })).toThrow(/at least .* mm long to fit the name and border/);

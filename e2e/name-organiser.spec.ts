@@ -145,7 +145,8 @@ test('a new name organiser is a plaque: a rounded-back box and a thick one-piece
   await expect(field(page, 'Plate thickness')).toHaveValue('6');
   await expect(field(page, 'Letter relief')).toHaveValue('4');
   await expect(field(page, 'Corner radius')).toHaveValue('15');
-  await expect(page.getByRole('checkbox', { name: /Rim at the letters' middle/ })).toBeChecked();
+  await expect(page.getByRole('checkbox', { name: /Match the plate/ })).toBeChecked();
+  await expect(page.getByText(/The rim lines up with the plate top, [\d.]+ mm high\./)).toBeVisible();
   await expect(trayButton(page)).toHaveCount(0);
   await expect(page.locator('.export-metrics')).toContainText('Printable parts2');
   const plate = await download(page, 'Export plate STL');
@@ -157,8 +158,9 @@ test('a new name organiser is a plaque: a rounded-back box and a thick one-piece
   expect(box.name).toBe('Name caddy-box.stl');
   const boxSize = inspectStl(box.bytes).size;
   expect(boxSize[1]).toBeCloseTo(80, 3);
-  // The plate is exactly as wide as the box.
+  // The plate is exactly the box front: as wide as the box and as tall as it.
   expect(flat.size[0]).toBeCloseTo(boxSize[0], 3);
+  expect(flat.size[1]).toBeCloseTo(boxSize[2], 3);
   await expect(page.locator('#model-settings .print-instructions')).toContainText('change filament at 6 mm');
 });
 
@@ -176,9 +178,16 @@ test('switching between block letters and a plaque keeps the settings of each st
 
 test('the plate outline and box shape change the printed parts', async ({ page }) => {
   await open(page);
-  const follow = inspectStl((await download(page, 'Export plate STL')).bytes);
+  // Matching the plate, both outlines are the box front.
+  const matched = inspectStl((await download(page, 'Export plate STL')).bytes);
   await page.getByRole('radio', { name: 'Rounded rectangle', exact: true }).check();
+  expect(inspectStl((await download(page, 'Export plate STL')).bytes).volume).toBeCloseTo(matched.volume, 1);
+  // A lower custom box lets the plate rise above the rim over the letters.
+  await page.getByRole('checkbox', { name: /Match the plate/ }).uncheck();
+  await edit(page, 'Tray height', '30');
   const rounded = inspectStl((await download(page, 'Export plate STL')).bytes);
+  await page.getByRole('radio', { name: 'Follow the letters', exact: true }).check();
+  const follow = inspectStl((await download(page, 'Export plate STL')).bytes);
   expect(rounded.size[0]).toBeCloseTo(follow.size[0], 3);
   // Its flat top covers more than the outline that follows the letters.
   expect(rounded.volume).toBeGreaterThan(follow.volume);
