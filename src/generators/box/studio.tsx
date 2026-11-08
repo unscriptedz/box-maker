@@ -9,7 +9,7 @@ import { boxBuilder, boxMeasurements, hasFront, hasLabel, type Box } from './mod
 import { boxDescriptor } from './parameters';
 import { countSpaces } from './spaces';
 import { BOX_STEPS } from './steps';
-import { boxLabels, boxSurfaces, moveBoxSurface } from './viewport-editing';
+import { BOX_VIEWPORT_HINT, boxLabels, boxSurfaces, moveBoxSurface } from './viewport-editing';
 import { BOX_PRINT_NOTE } from './DownloadPanel';
 import './box.css';
 
@@ -50,7 +50,7 @@ export const boxStudioModule: StudioModule<Box> = {
   steps: BOX_STEPS,
   describe: describeBox,
   formatError: formatBoxError,
-  viewportEditing: { surfaces: boxSurfaces, move: moveBoxSurface },
+  viewportEditing: { surfaces: boxSurfaces, move: moveBoxSurface, hint: BOX_VIEWPORT_HINT },
   viewportLabels: boxLabels,
   formatFieldError: (fields) => {
     if (!fields.size) return null;

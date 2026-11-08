@@ -1,12 +1,17 @@
 /** Size step editing in the 3D view: edge handles and millimetre labels, in world mm (box centred on X/Y, floor at Z 0). */
-import type { EditableSurface, ModelLabel } from '../../components/viewport-editing';
+import type { EditableSurface, ModelLabel, ViewportHint } from '../../components/viewport-editing';
 import { sumDecimal } from '../../components/ui/precision';
 import { formatMm } from '../storage-organiser/layout';
-import { boxResizeBounds, boxSize, MAX_BOX_SIZE, resizeBox, setBoxHeight, type Box, type BoxSide } from './model';
+import { boxResizeBounds, boxSize, MAX_BOX_SIZE, MIN_SIDE_HEIGHT, resizeBox, setBoxHeight, type Box, type BoxSide } from './model';
 import { countSpaces } from './spaces';
 
 const SIDES: readonly BoxSide[] = ['front', 'back', 'left', 'right'];
-const MIN_BOX_HEIGHT = 5;
+const HEIGHT_NUDGES = { lower: 'Make box lower', raise: 'Make box taller' };
+
+export const BOX_VIEWPORT_HINT: ViewportHint = {
+  desktop: 'Drag a box edge to resize · Alt-drag to rotate',
+  touch: 'Drag a box edge to resize · Empty space rotates',
+};
 
 /** The box's outside size, or null when a setting is unfinished. */
 function finiteSize(box: Box) {
@@ -17,7 +22,7 @@ function finiteSize(box: Box) {
 /** Lowest whole-box height: above the floor, and above the walls unless they follow the box. */
 function minimumHeight(box: Box): number {
   const walls = countSpaces(box.spaces) > 1 && box.dividers.heightMode !== 'tray';
-  return Math.max(MIN_BOX_HEIGHT, sumDecimal(box.floorThickness, walls ? box.dividers.height : 0.6));
+  return Math.max(MIN_SIDE_HEIGHT, sumDecimal(box.floorThickness, walls ? box.dividers.height : 0.6));
 }
 
 export function boxSurfaces(box: Box, step?: string): EditableSurface[] {
@@ -37,7 +42,7 @@ export function boxSurfaces(box: Box, step?: string): EditableSurface[] {
     const sideSurface: EditableSurface = {
       id: `side-${side}`, label: `${side[0].toUpperCase()}${side.slice(1)} side`, kind: 'side',
       axis: 'z', position: height, min: minimumHeight(box), max: MAX_BOX_SIZE, displayOffset: 0,
-      measurementLabel: 'mm tall · whole box',
+      measurementLabel: 'mm tall · whole box', nudgeLabels: HEIGHT_NUDGES,
       guidance: `Drag ↔ to change the box ${dimension} around its centre, or ↕ to change the height of the whole box.`,
       bounds: { min: [x0, y0, 0], max: [x1, y1, top] },
       anchor: [(x0 + x1) / 2, (y0 + y1) / 2, top],
@@ -49,7 +54,8 @@ export function boxSurfaces(box: Box, step?: string): EditableSurface[] {
     const limits = boxResizeBounds(box, dimension);
     surfaces.push(sideSurface,
       { ...sideSurface, id: `resize-${side}`, pickable: false, axis: acrossX ? 'x' : 'y', position: size[dimension], min: limits.min, max: limits.max,
-        movementScale: side === 'left' || side === 'front' ? -2 : 2, measurementLabel: `mm outside ${dimension} · resize from centre` },
+        movementScale: side === 'left' || side === 'front' ? -2 : 2,
+        nudgeLabels: acrossX ? { lower: 'Make box narrower', raise: 'Make box wider' } : { lower: 'Make box shallower', raise: 'Make box deeper' }, measurementLabel: `mm outside ${dimension} · resize from centre` },
       { ...sideSurface, id: `height-${side}`, pickable: false });
   }
   return surfaces;

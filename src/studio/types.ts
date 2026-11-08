@@ -1,7 +1,7 @@
 import type { ComponentType } from 'react';
 import type { GeneratorDescriptor } from '../generators/types';
 import type { DesignStorage, DesignFileCodec } from '../designs/types';
-import type { EditableSurface, ModelLabel } from '../components/viewport-editing';
+import type { EditableSurface, ModelLabel, ViewportHint } from '../components/viewport-editing';
 import type { GeometryMesh } from '../geometry/types';
 
 export interface EditorReset {
@@ -90,6 +90,8 @@ export interface StudioModule<P extends object> {
   /** Rewords geometry errors in this design type's own terms. */
   formatError?: (message: string, parameters: P) => string;
   viewportEditing?: {
+    /** Gesture help under the 3D view; the divider wording is used when absent. */
+    hint?: ViewportHint;
     surfaces: (parameters: P, step?: string) => readonly EditableSurface[];
     move: (parameters: P, id: string, position: number) => P;
     act?: (parameters: P, id: string, action: string) => { parameters: P; selectedId: string | null };

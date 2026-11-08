@@ -63,3 +63,22 @@ test('touch can resize the box with the edge handle', async ({ page, context }) 
   expect(Number(await field(page, 'Depth').inputValue())).toBeLessThan(120);
   await expect(field(page, 'Width')).toHaveValue('180');
 });
+test('the 3D view speaks of box edges, and the nudge buttons resize the box', async ({ page }) => {
+  await page.setViewportSize({ width: 1500, height: 1050 });
+  await openBox(page);
+  await expect(page.locator('.viewport-help .gesture-desktop')).toContainText('Drag a box edge to resize · Alt-drag to rotate');
+  await expect(page.locator('.viewport-help')).not.toContainText('divider');
+  const grip = await selectSide(page, new Vector3(90, -15, 20), 'Drag box width');
+  await expect(page.getByRole('button', { name: 'Make box taller', exact: true })).toBeVisible();
+  await dragBy(page, grip, new Vector3(88.8, 0, 35), new Vector3(89.8, 0, 35));
+  const before = Number(await field(page, 'Width').inputValue());
+  await page.getByRole('button', { name: 'Make box wider', exact: true }).click();
+  await ready(page);
+  expect(Number(await field(page, 'Width').inputValue())).toBeCloseTo(before + 1, 6);
+  await expect(page.getByRole('button', { name: 'Make box narrower', exact: true })).toBeVisible();
+});
+test('a width too narrow for the spaces names the smallest width', async ({ page }) => {
+  await openBox(page);
+  await field(page, 'Width').fill('11');
+  await expect(page.locator('[data-setting="width"] .field-error')).toContainText('11.927');
+});

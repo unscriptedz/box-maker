@@ -15,6 +15,8 @@ export interface EditableSurface {
   pickable?: boolean;
   /** Parameter change per mm of pointer travel (centred resizing uses ±2). */
   movementScale?: number;
+  /** Names of the nudge buttons for this surface; the divider and tray wording is used when absent. */
+  nudgeLabels?: { lower: string; raise: string };
   guidance?: string;
   handles?: readonly { id: string; label: string; text: string; guidance: string }[];
   measurementLabel?: string;
@@ -26,8 +28,12 @@ export interface EditableSurface {
 /** A measurement shown beside the model at a world-millimetre point. */
 export interface ModelLabel { id: string; text: string; position: [number, number, number] }
 
+/** Gesture help shown under the view; the divider wording is used when absent. */
+export interface ViewportHint { desktop: string; touch: string }
+
 export interface ViewportInteraction {
   surfaces: readonly EditableSurface[];
+  hint?: ViewportHint;
   selectedId: string | null;
   disabled: boolean;
   onSelect: (id: string | null) => void;

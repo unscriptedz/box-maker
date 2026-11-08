@@ -106,7 +106,7 @@ function StudioSession<P extends object>({ module, workspace, initialDraft, init
   const historyBlocked = layoutBlocked || editingLayout;
   const editTargets = module.viewportEditing?.surfaces(parameters, currentStep?.id) ?? [];
   const viewportInteraction: ViewportInteraction | undefined = module.viewportEditing ? {
-    surfaces: editTargets, selectedId, onSelect: setSelectedId,
+    surfaces: editTargets, hint: module.viewportEditing.hint, selectedId, onSelect: setSelectedId,
     disabled: layoutBlocked || Boolean(effectiveError) || !mesh || (busy && editSource.current !== 'viewport') || editSource.current === 'layout',
     onStart: (id) => {
       if (historyBlocked || effectiveError || busy || !mesh || !editTargets.some((target) => target.id === id)) return false;

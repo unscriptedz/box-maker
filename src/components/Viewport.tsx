@@ -138,7 +138,8 @@ export function Viewport({ mesh, busy, error, gridVisible, resetToken, fitToken,
       render: () => {
         renderer.render(scene, camera);
         renderer.domElement.dataset.renderedSize = `${renderer.domElement.width}x${renderer.domElement.height}`;
-        const { width: hostWidth, height: hostHeight } = host.getBoundingClientRect();
+        // Only measure the host when there are labels to place.
+        const { width: hostWidth, height: hostHeight } = labelsRef.current.length ? host.getBoundingClientRect() : { width: 0, height: 0 };
         for (const label of labelsRef.current) {
           const element = labelElements.current.get(label.id);
           if (!element) continue;
@@ -304,8 +305,8 @@ export function Viewport({ mesh, busy, error, gridVisible, resetToken, fitToken,
 
   const visibleError = error ?? renderError;
   const editDisabled = interaction?.disabled || navigationMode === 'pan' || Boolean(renderError);
-  const lowerLabel = selected?.axis === 'z' ? 'Lower selected side' : selected?.kind === 'side' ? selected.axis === 'x' ? 'Make tray shorter' : 'Make tray narrower' : selected?.axis === 'x' ? 'Move divider left' : 'Move divider forward';
-  const raiseLabel = selected?.axis === 'z' ? 'Raise selected side' : selected?.kind === 'side' ? selected.axis === 'x' ? 'Make tray longer' : 'Make tray wider' : selected?.axis === 'x' ? 'Move divider right' : 'Move divider backward';
+  const lowerLabel = selected?.nudgeLabels?.lower ?? (selected?.axis === 'z' ? 'Lower selected side' : selected?.kind === 'side' ? selected.axis === 'x' ? 'Make tray shorter' : 'Make tray narrower' : selected?.axis === 'x' ? 'Move divider left' : 'Move divider forward');
+  const raiseLabel = selected?.nudgeLabels?.raise ?? (selected?.axis === 'z' ? 'Raise selected side' : selected?.kind === 'side' ? selected.axis === 'x' ? 'Make tray longer' : 'Make tray wider' : selected?.axis === 'x' ? 'Move divider right' : 'Move divider backward');
   return (
     <div className="viewport-content">
       <div className="three-host" ref={hostRef} />
@@ -334,7 +335,7 @@ export function Viewport({ mesh, busy, error, gridVisible, resetToken, fitToken,
           {selected.actions?.filter((action) => action.placement !== 'panel').map((action) => <button type="button" key={action.id} disabled={editDisabled || action.disabled} aria-label={action.label} title={`${action.label}${action.guidance ? `. ${action.guidance}` : ''}${action.disabled ? ' — not enough space, or maximum count reached.' : ''}`} onClick={() => interaction?.onAction?.(selected.id, action.id)}>{action.text}</button>)}
         </div>
       </>}
-      <div className="viewport-help"><MousePointer2 size={13} /><span className="gesture-desktop">{navigationMode === 'pan' ? 'Drag to move view' : interaction ? 'Drag a divider to edit · Alt-drag to rotate' : 'Drag to orbit'}<span className="help-divider">·</span>Scroll to zoom<span className="help-divider">·</span>Right-drag to pan</span><span className="gesture-touch">{navigationMode === 'pan' ? 'Drag to move view' : interaction ? 'Drag a divider to edit · Empty space rotates' : 'Drag to orbit'}<span className="help-divider">·</span>Pinch to zoom</span></div>
+      <div className="viewport-help"><MousePointer2 size={13} /><span className="gesture-desktop">{navigationMode === 'pan' ? 'Drag to move view' : interaction ? interaction.hint?.desktop ?? 'Drag a divider to edit · Alt-drag to rotate' : 'Drag to orbit'}<span className="help-divider">·</span>Scroll to zoom<span className="help-divider">·</span>Right-drag to pan</span><span className="gesture-touch">{navigationMode === 'pan' ? 'Drag to move view' : interaction ? interaction.hint?.touch ?? 'Drag a divider to edit · Empty space rotates' : 'Drag to orbit'}<span className="help-divider">·</span>Pinch to zoom</span></div>
       <div className="axis-key" aria-label="Z up coordinate system"><span className="axis axis-z">Z</span><span className="axis axis-y">Y</span><span className="axis axis-x">X</span><i className="axis-line z-line" /><i className="axis-line y-line" /><i className="axis-line x-line" /></div>
     </div>
   );
