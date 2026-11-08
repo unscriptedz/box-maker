@@ -1,6 +1,6 @@
 /** The Front step: a name organiser front on a box (UI-safe: no geometry or WASM imports). */
 import { DEFAULT_NAME_ORGANISER } from '../name-organiser/parameters';
-import { boxInner, editBox, hasFront, hasLabel, NAME_FRONT_KEYS, type Box, type FrontStyle, type NameFront } from './model';
+import { boxInner, editBox, hasFront, hasLabel, NAME_FRONT_KEYS, type Box, type BoxOutline, type FrontStyle, type NameFront } from './model';
 import { spacesToGrid } from './spaces';
 
 /** A new front: the name organiser's defaults (a sunk plaque reading CHLOE, fitted to the name and plate). */
@@ -29,6 +29,12 @@ export function frontChoices(box: Box): Record<'none' | FrontStyle, string | nul
       : hasLabel(box) ? LABEL
         : spacesToGrid(box.spaces, boxInner(box)) === null ? NOT_A_GRID : null;
   return { none: null, block: both ?? (box.shape.outline === 'rectangle' ? null : ROUNDED_BLOCK), plaque: both };
+}
+
+/** Why the box cannot change to this shape, or null. Block letters make the
+ * front themselves, so their box keeps square corners; a polygon drops the front. */
+export function shapeBlocker(box: Box, outline: BoxOutline): string | null {
+  return outline === 'rounded' && hasFront(box) && box.front.style === 'block' ? 'Block letters need square corners. Choose a plaque or no front in Front.' : null;
 }
 
 /** Add, change or remove the front. A new front starts from `remembered` or the defaults;

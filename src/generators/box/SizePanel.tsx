@@ -4,7 +4,7 @@ import { InfoTip } from '../../components/ui/InfoTip';
 import { MoreSettings } from '../../components/ui/MoreSettings';
 import { ShapeIcon } from '../storage-box/ShapeIcon';
 import { Button } from '../../components/ui/Button';
-import { fitWidth, matchHeight } from './front';
+import { fitWidth, matchHeight, shapeBlocker } from './front';
 import { BOX_HELP } from './help';
 import { boxResizeBounds, editBox, hasFront, hasLabel, MAX_BOX_SIZE, MIN_SIDE_HEIGHT, resizeBox, setBoxHeight, setShape, shiftBoxHeight, type Box, type BoxOutline, type BoxSide } from './model';
 import { countSpaces } from './spaces';
@@ -86,11 +86,12 @@ export function SizePanel({ box, onChange, onEditStart, onEditEnd, onValidity, i
     <div className="box-choice has-info" data-setting="shape">
       <span className="field-label"><InfoTip id={`${id}-shape-info`} text={BOX_HELP.shape}>Shape</InfoTip></span>
       <div className="box-shape-options" role="radiogroup" aria-label="Shape" aria-describedby={`${id}-shape-info`}>
-        {SHAPES.map(([value, text]) => <label key={value} className={outline === value ? 'selected' : ''}>
-          <input type="radio" name={`${id}-shape`} checked={outline === value} onChange={() => chooseShape(value)} />
+        {SHAPES.map(([value, text]) => <label key={value} className={outline === value ? 'selected' : shapeBlocker(box, value) ? 'unavailable' : ''}>
+          <input type="radio" name={`${id}-shape`} checked={outline === value} disabled={outline !== value && shapeBlocker(box, value) !== null} onChange={() => chooseShape(value)} />
           <ShapeIcon shape={value} /><span>{text}</span>
         </label>)}
       </div>
+      {SHAPES.map(([value]) => outline !== value && shapeBlocker(box, value)).filter(Boolean).map((note) => <p key={note as string} className="field-hint" role="note">{note}</p>)}
     </div>
     {outline === 'rounded' && <div className="precision-stack">{number('cornerRadius', 'Corner radius', box.shape.cornerRadius, 0, 250, (cornerRadius) => ({ ...box, shape: { ...box.shape, cornerRadius } }))}</div>}
     {outline === 'polygon' && <div className="precision-stack">{number('polygonSides', 'Number of sides', box.shape.polygonSides, 3, 12, (polygonSides) => ({ ...box, shape: { ...box.shape, polygonSides } }), true)}</div>}

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { editFront, fitWidth, FRONT_DEFAULTS, frontChoices, matchHeight, setFrontStyle } from '../src/generators/box/front';
+import { editFront, fitWidth, FRONT_DEFAULTS, frontChoices, matchHeight, setFrontStyle, shapeBlocker } from '../src/generators/box/front';
 import { DEFAULT_BOX } from '../src/generators/box/parameters';
 import { boxStudioModule } from '../src/generators/box/studio';
 import { boxInner, boxSize, hasFront, resizeBox, setBoxHeight, setShape, type Box } from '../src/generators/box/model';
@@ -38,6 +38,14 @@ describe('Front choices', () => {
   const both = (box: Box) => { const { block, plaque } = frontChoices(box); expect(block).toBe(plaque); return block; };
   it('rounded boxes can still have a plaque', () => {
     expect(frontChoices(setShape(DEFAULT_BOX, 'rounded'))).toEqual({ none: null, block: 'Block letters need square corners. Change the shape in Size.', plaque: null });
+  });
+  it('a box with block letters cannot change to rounded corners, and says why', () => {
+    const block = setFrontStyle(DEFAULT_BOX, 'block');
+    expect(shapeBlocker(block, 'rounded')).toBe('Block letters need square corners. Choose a plaque or no front in Front.');
+    expect(shapeBlocker(block, 'rectangle')).toBeNull();
+    expect(shapeBlocker(block, 'polygon')).toBeNull();
+    expect(shapeBlocker(setFrontStyle(DEFAULT_BOX, 'plaque'), 'rounded')).toBeNull();
+    expect(shapeBlocker(DEFAULT_BOX, 'rounded')).toBeNull();
   });
   it('needs walls that run the whole width or depth', () => {
     // One wall across the left space only: not a grid.
