@@ -59,6 +59,17 @@ describe('split tree', () => {
     const wall = planWalls(s, inner).find(({ axis, position }) => axis === 'x' && position === 60)!;
     expect(positions(moveWall(s, inner, t, wall, 40))).toEqual([['x', 40], ['x', 120], ['y', 50]]);
   });
+  it('keeps a moved wall one wall when its segments start from different places', () => {
+    // The front segment starts at 40.123456, where no offset lands exactly on 120.456789.
+    const front: Space = { kind: 'split', axis: 'x', at: 40.123456, first: LEAF, second: { kind: 'split', axis: 'x', at: exactOffset(40.123456, 120), first: LEAF, second: LEAF } };
+    const back: Space = { kind: 'split', axis: 'x', at: 120, first: LEAF, second: LEAF };
+    const s: Space = { kind: 'split', axis: 'y', at: 50, first: front, second: back };
+    const line = planWalls(s, inner).find(({ axis, position }) => axis === 'x' && position === 120)!;
+    expect(line.paths).toHaveLength(2);
+    const moved = planWalls(moveWall(s, inner, t, line, 120.456789), inner).filter(({ axis }) => axis === 'x');
+    expect(moved.map(({ start, end, paths }) => [start, end, paths.length])).toEqual([[0, 50, 1], [0, 115.2, 2]]);
+    expect(Math.abs(moved[1].position - 120.456789)).toBeLessThanOrEqual(1e-9);
+  });
   it('stops a dragged wall 0.6 mm clear of its neighbours', () => {
     const s = gridToSpaces([60, 120], []);
     const wall = planWalls(s, inner)[0];

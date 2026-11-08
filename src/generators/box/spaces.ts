@@ -22,6 +22,8 @@ export const TOO_MANY_SPACES = `A box can have at most ${MAX_SPACES} spaces.`;
 const TOO_MANY_STORED = `A box can have at most ${MAX_STORED_SPACES} spaces.`;
 const TOO_SMALL = 'Each space needs at least 0.6 mm of clear room between walls.';
 const TOLERANCE = 1e-9;
+/** Segments this close (mm) are on one line; the merged wall keeps its first segment's exact position. */
+const LINE_TOLERANCE = 1e-9;
 
 type Axis = 'x' | 'y';
 type Split = Extract<Space, { kind: 'split' }>;
@@ -154,14 +156,28 @@ export function planWalls(s: Space, inner: Inner): PlanWall[] {
     if (node.kind === 'space') return;
     segments.push({ axis: node.axis, position: extent(region, node.axis).start + node.at, ...across(region, node.axis), paths: [path] });
   });
-  segments.sort((a, b) => (a.axis === b.axis ? 0 : a.axis === 'x' ? -1 : 1) || a.position - b.position || a.start - b.start);
-  const merged: Omit<PlanWall, 'id' | 'number'>[] = [];
+  segments.sort((a, b) => (a.axis === b.axis ? 0 : a.axis === 'x' ? -1 : 1) || a.position - b.position);
+  // Group segments into lines first: an edit can leave one line's segments 1 ulp
+  // apart when their regions start from different places (no float offset lands exactly).
+  const lines: (typeof segments)[] = [];
   for (const segment of segments) {
-    const last = merged[merged.length - 1];
-    if (last && last.axis === segment.axis && last.position === segment.position && last.end === segment.start) {
-      merged[merged.length - 1] = { ...last, end: segment.end, paths: [...last.paths, ...segment.paths] };
-    } else merged.push(segment);
+    const line = lines[lines.length - 1];
+    if (line && line[0].axis === segment.axis && Math.abs(segment.position - line[0].position) <= LINE_TOLERANCE) line.push(segment);
+    else lines.push([segment]);
   }
+  const merged: Omit<PlanWall, 'id' | 'number'>[] = [];
+  for (const line of lines) {
+    let wall: Omit<PlanWall, 'id' | 'number'> | undefined;
+    for (const segment of line.sort((a, b) => a.start - b.start)) {
+      if (wall && Math.abs(segment.start - wall.end) <= LINE_TOLERANCE) wall = { ...wall, end: segment.end, paths: [...wall.paths, ...segment.paths] };
+      else {
+        if (wall) merged.push(wall);
+        wall = segment;
+      }
+    }
+    merged.push(wall!);
+  }
+  merged.sort((a, b) => (a.axis === b.axis ? 0 : a.axis === 'x' ? -1 : 1) || a.position - b.position || a.start - b.start);
   return merged.map((wall, i) => ({ id: `wall-${i + 1}`, number: i + 1, ...wall }));
 }
 
