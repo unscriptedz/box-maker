@@ -23,6 +23,9 @@ export interface EditableSurface {
   bounds: { min: [number, number, number]; max: [number, number, number] };
 }
 
+/** A measurement shown beside the model at a world-millimetre point. */
+export interface ModelLabel { id: string; text: string; position: [number, number, number] }
+
 export interface ViewportInteraction {
   surfaces: readonly EditableSurface[];
   selectedId: string | null;

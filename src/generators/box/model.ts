@@ -1,10 +1,11 @@
 /** One box model for every design (UI-safe: no geometry or WASM imports).
  * Width = X (left to right), Depth = Y (front to back), Height = Z, exterior mm. */
+import { sumDecimal } from '../../components/ui/precision';
 import { lowestSideHeight } from '../storage-organiser/layout';
 import type { GridLayout } from '../storage-organiser/parameters';
 import { nameMetrics, trayHeight, trayLength } from '../name-organiser/layout';
 import type { NameOrganiserParameters } from '../name-organiser/parameters';
-import { countSpaces, LEAF, resizeSpaces, spacesToGrid, type Inner, type Space } from './spaces';
+import { countSpaces, LEAF, resizeSpaces, spacesMinimumInner, spacesToGrid, type Inner, type Space } from './spaces';
 
 export type BoxOutline = 'rectangle' | 'rounded' | 'polygon';
 export type BoxSide = 'front' | 'back' | 'left' | 'right';
@@ -141,6 +142,46 @@ export function editBox(before: Box, after: Box): Box {
   const scalable = [innerBefore.width, innerBefore.depth, innerAfter.width, innerAfter.depth].every((value) => Number.isFinite(value) && value > 0);
   if (changed && scalable) next.spaces = resizeSpaces(next.spaces, innerBefore, innerAfter);
   return next;
+}
+
+export const MAX_BOX_SIZE = 500;
+const MIN_BOX_FOOTPRINT = 10;
+
+/** Smallest and largest exterior width or depth that keeps every space 0.6 mm clear as the walls scale. */
+export function boxResizeBounds(box: Box, dimension: 'width' | 'depth'): { min: number; max: number } {
+  const inner = boxInner(box);
+  const scalable = inner.width > 0 && inner.depth > 0;
+  const needed = scalable ? spacesMinimumInner(box.spaces, inner, box.dividers.thickness)[dimension] + 2 * box.wallThickness : 0;
+  // Rounded up to 0.001 mm so the limit itself is never under the clearance.
+  return { min: Math.max(MIN_BOX_FOOTPRINT, Number.isFinite(needed) ? Math.ceil(needed * 1000) / 1000 : 0), max: MAX_BOX_SIZE };
+}
+
+/** Set the exterior width or depth (clamped to `boxResizeBounds`); walls scale with it and a fitted name length becomes custom. */
+export function resizeBox(box: Box, dimension: 'width' | 'depth', value: number): Box {
+  const { min, max } = boxResizeBounds(box, dimension);
+  const next: Box = { ...box, [dimension]: Math.min(max, Math.max(min, value)) };
+  if (dimension === 'width' && hasFront(box) && box.front.lengthMode === 'fit') next.front = { ...box.front, lengthMode: 'custom' };
+  return editBox(box, next);
+}
+
+/** Set one height for the whole box: different wall heights are dropped and a plate-matched height becomes custom. */
+export function setBoxHeight(box: Box, value: number): Box {
+  const { sideHeights: _dropped, ...rest } = box;
+  const next: Box = { ...rest, height: value };
+  if (hasFront(box) && box.front.trayHeightMode === 'plate') next.front = { ...box.front, trayHeightMode: 'custom' };
+  return editBox(box, next);
+}
+
+export const MIN_SIDE_HEIGHT = 5;
+
+/** With different wall heights the height is the tallest wall: changing it moves every
+ * wall by the same amount, but never below `MIN_SIDE_HEIGHT`. */
+export function shiftBoxHeight(box: Box, height: number): Box {
+  if (!box.sideHeights) return { ...box, height };
+  const shift = sumDecimal(height, -box.height);
+  const sideHeights = Object.fromEntries(Object.entries(box.sideHeights).map(([side, value]) =>
+    [side, value === box.height ? height : Math.min(height, Math.max(MIN_SIDE_HEIGHT, sumDecimal(value, shift)))])) as Record<BoxSide, number>;
+  return { ...box, height, sideHeights };
 }
 
 /** Polygons have no walls, front or side heights; rounded boxes no side heights. */

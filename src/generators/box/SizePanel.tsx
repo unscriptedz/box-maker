@@ -4,7 +4,7 @@ import { InfoTip } from '../../components/ui/InfoTip';
 import { MoreSettings } from '../../components/ui/MoreSettings';
 import { ShapeIcon } from '../storage-box/ShapeIcon';
 import { BOX_HELP } from './help';
-import { editBox, hasFront, hasLabel, setShape, type Box, type BoxOutline, type BoxSide } from './model';
+import { boxResizeBounds, editBox, hasFront, hasLabel, MAX_BOX_SIZE, MIN_SIDE_HEIGHT, resizeBox, setBoxHeight, setShape, shiftBoxHeight, type Box, type BoxOutline, type BoxSide } from './model';
 import { countSpaces } from './spaces';
 
 export interface BoxPanelProps {
@@ -29,17 +29,6 @@ export function floorLabelBlocker(box: Box): string | null {
   return null;
 }
 
-/** Height with different wall heights is the tallest wall; changing it moves every wall by the same amount. */
-function withHeight(box: Box, height: number): Box {
-  if (!box.sideHeights) return { ...box, height };
-  const shift = height - box.height;
-  const sides = Object.fromEntries(SIDES.map(([side]) => {
-    const value = box.sideHeights![side];
-    return [side, value === box.height ? height : value + shift];
-  })) as Record<BoxSide, number>;
-  return { ...box, height, sideHeights: sides };
-}
-
 function withSideHeight(box: Box, side: BoxSide, value: number): Box {
   const sideHeights = { ...box.sideHeights!, [side]: value };
   return { ...box, sideHeights, height: Math.max(...Object.values(sideHeights)) };
@@ -48,11 +37,13 @@ function withSideHeight(box: Box, side: BoxSide, value: number): Box {
 export function SizePanel({ box, onChange, onEditStart, onEditEnd, onValidity, invalidFields }: BoxPanelProps) {
   const id = useId().replace(/:/g, '');
   const edit = (next: Box) => onChange(editBox(box, next));
+  // Width, depth and height edits already scale the walls and turn fitted front sizes into custom ones.
+  const sized = new Set(['width', 'depth', 'height']);
   const outline = box.shape.outline;
   const number = (key: string, label: string, value: number, min: number, max: number, apply: (value: number) => Box, integer = false, info: string = BOX_HELP[key as keyof typeof BOX_HELP]): ReactNode =>
     <div data-setting={key}>
       <PrecisionControl label={label} value={value} min={min} max={max} step={integer ? 1 : key === 'wallThickness' || key === 'floorThickness' || key === 'labelDepth' ? 0.01 : 0.1} integer={integer} unit={integer ? 'sides' : 'mm'} info={info}
-        onEditStart={onEditStart} onEditEnd={onEditEnd} onChange={(next) => edit(apply(next))} onValidity={(invalid) => onValidity(key, invalid)} />
+        onEditStart={onEditStart} onEditEnd={onEditEnd} onChange={(next) => sized.has(key) ? onChange(apply(next)) : edit(apply(next))} onValidity={(invalid) => onValidity(key, invalid)} />
     </div>;
   const chooseShape = (next: BoxOutline) => {
     if (next === outline) return;
@@ -78,9 +69,9 @@ export function SizePanel({ box, onChange, onEditStart, onEditEnd, onValidity, i
   return <div className="box-panel size-panel">
     <p className="section-description">Outside measurements of your box, in millimetres.</p>
     <div className="precision-stack">
-      {number('width', 'Width', box.width, 10, 500, (width) => ({ ...box, width }))}
-      {number('depth', 'Depth', box.depth, 10, 500, (depth) => ({ ...box, depth }))}
-      {number('height', 'Height', box.height, 5, 500, (height) => withHeight(box, height))}
+      {number('width', 'Width', box.width, boxResizeBounds(box, 'width').min, MAX_BOX_SIZE, (width) => resizeBox(box, 'width', width))}
+      {number('depth', 'Depth', box.depth, boxResizeBounds(box, 'depth').min, MAX_BOX_SIZE, (depth) => resizeBox(box, 'depth', depth))}
+      {number('height', 'Height', box.height, MIN_SIDE_HEIGHT, MAX_BOX_SIZE, (height) => box.sideHeights ? editBox(box, shiftBoxHeight(box, height)) : setBoxHeight(box, height))}
     </div>
     <div className="box-choice has-info" data-setting="shape">
       <span className="field-label"><InfoTip id={`${id}-shape-info`} text={BOX_HELP.shape}>Shape</InfoTip></span>

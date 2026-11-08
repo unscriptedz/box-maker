@@ -143,6 +143,7 @@ a { color: inherit; text-decoration: none; }
 .gesture-touch { display: none; }
 .viewport-measurement { position: absolute; left: 50%; bottom: 50px; transform: translateX(-50%); display: flex; gap: 8px; align-items: baseline; padding: 7px 12px; border: 1px solid #6d82913a; border-radius: 7px; background: #15202d99; color: #edf2f8; font-size: 12px; font-variant-numeric: tabular-nums; pointer-events: none; white-space: nowrap; }
 .viewport-measurement small { font-size: 10px; }
+.model-label { position: absolute; z-index: 3; transform: translate(-50%, -50%); padding: 3px 7px; border: 1px solid #6d82913a; border-radius: 6px; background: #15202dcc; color: #edf2f8; font-size: 11px; font-variant-numeric: tabular-nums; white-space: nowrap; pointer-events: none; }
 .viewport-measurement > span { color: #99a9bc; }
 .axis-key { position: absolute; width: 60px; height: 60px; right: 26px; bottom: 25px; pointer-events: none; font-size: 9px; }
 .axis { position: absolute; }.axis-z { top: 0; left: 26px; color: #c4d6e9; }.axis-x { bottom: 2px; right: 0; color: #e8b39e; }.axis-y { bottom: 2px; left: 0; color: #c1d3a2; }

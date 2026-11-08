@@ -1,7 +1,7 @@
 import type { ComponentType } from 'react';
 import type { GeneratorDescriptor } from '../generators/types';
 import type { DesignStorage, DesignFileCodec } from '../designs/types';
-import type { EditableSurface } from '../components/viewport-editing';
+import type { EditableSurface, ModelLabel } from '../components/viewport-editing';
 import type { GeometryMesh } from '../geometry/types';
 
 export interface EditorReset {
@@ -94,6 +94,8 @@ export interface StudioModule<P extends object> {
     move: (parameters: P, id: string, position: number) => P;
     act?: (parameters: P, id: string, action: string) => { parameters: P; selectedId: string | null };
   };
+  /** Measurements drawn beside the 3D model on the current step. */
+  viewportLabels?: (parameters: P, step?: string) => readonly ModelLabel[];
   formatFieldError: (fields: ReadonlySet<string>) => string | null;
   Thumbnail: ComponentType<{ parameters: P }>;
   summaryRows: (parameters: P) => readonly DesignSummaryRow[];

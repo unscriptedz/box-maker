@@ -5,7 +5,7 @@ import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import type { GeometryMesh } from '../geometry/types';
 import { boundsAreInFrame, calculateCameraFrame, DEFAULT_VIEW_DIRECTION, significantSizeChange } from './camera-framing';
 import { createViewportRendering, partColours } from './viewport-rendering';
-import { installViewportEditing, type ViewportInteraction } from './viewport-editing';
+import { installViewportEditing, type ModelLabel, type ViewportInteraction } from './viewport-editing';
 import { nudgeNumber } from './ui/precision';
 
 interface ViewportProps {
@@ -18,6 +18,8 @@ interface ViewportProps {
   ariaLabel: string;
   loadingTitle: string;
   interaction?: ViewportInteraction;
+  /** Measurements drawn beside the model, re-projected every frame. */
+  labels?: readonly ModelLabel[];
 }
 
 interface SceneState {
@@ -63,10 +65,13 @@ function fitView(state: SceneState, resetDirection = true) {
   state.invalidate();
 }
 
-export function Viewport({ mesh, busy, error, gridVisible, resetToken, fitToken, ariaLabel, loadingTitle, interaction }: ViewportProps) {
+export function Viewport({ mesh, busy, error, gridVisible, resetToken, fitToken, ariaLabel, loadingTitle, interaction, labels }: ViewportProps) {
   const hostRef = useRef<HTMLDivElement>(null);
   const stateRef = useRef<SceneState | null>(null);
   const wallActionsRef = useRef<HTMLDivElement>(null);
+  const labelsRef = useRef<readonly ModelLabel[]>([]);
+  labelsRef.current = labels ?? [];
+  const labelElements = useRef(new Map<string, HTMLSpanElement>());
   const [renderError, setRenderError] = useState<string | null>(null);
   const [navigationMode, setNavigationMode] = useState<'rotate' | 'pan'>('rotate');
   const interactionRef = useRef<ViewportInteraction | undefined>(undefined);
@@ -133,6 +138,17 @@ export function Viewport({ mesh, busy, error, gridVisible, resetToken, fitToken,
       render: () => {
         renderer.render(scene, camera);
         renderer.domElement.dataset.renderedSize = `${renderer.domElement.width}x${renderer.domElement.height}`;
+        const { width: hostWidth, height: hostHeight } = host.getBoundingClientRect();
+        for (const label of labelsRef.current) {
+          const element = labelElements.current.get(label.id);
+          if (!element) continue;
+          const point = new THREE.Vector3(...label.position).project(camera);
+          // Hidden behind the camera, outside the view or with no model to measure.
+          const shown = model.visible && point.z > -1 && point.z < 1 && Math.abs(point.x) <= 1 && Math.abs(point.y) <= 1;
+          element.style.visibility = shown ? 'visible' : 'hidden';
+          element.style.left = `${(point.x + 1) * hostWidth / 2}px`;
+          element.style.top = `${(1 - point.y) * hostHeight / 2}px`;
+        }
         const overlay = wallActionsRef.current;
         if (overlay) {
           const editing = interactionRef.current;
@@ -217,6 +233,9 @@ export function Viewport({ mesh, busy, error, gridVisible, resetToken, fitToken,
     stateRef.current?.renderer.domElement.setAttribute('aria-label', ariaLabel);
   }, [ariaLabel]);
 
+  // New label text or positions arrive with the parameters, before the mesh: re-project them now.
+  useEffect(() => { stateRef.current?.invalidate(); }, [labels]);
+
   useEffect(() => {
     const state = stateRef.current;
     if (!state) return;
@@ -290,6 +309,8 @@ export function Viewport({ mesh, busy, error, gridVisible, resetToken, fitToken,
   return (
     <div className="viewport-content">
       <div className="three-host" ref={hostRef} />
+      {!visibleError && labels?.map((label) => <span key={label.id} className="model-label" data-testid={`model-label-${label.id}`} style={{ visibility: 'hidden' }}
+        ref={(element) => { if (element) labelElements.current.set(label.id, element); else labelElements.current.delete(label.id); }}>{label.text}</span>)}
       {visibleError && <div className="viewport-message" role="alert"><AlertCircle size={26} /><strong>{error ? 'Let’s adjust your design' : '3D preview unavailable'}</strong><span>{visibleError}</span></div>}
       {!visibleError && busy && !mesh && <div className="viewport-message"><LoaderCircle className="spin" size={25} /><strong>{loadingTitle}</strong><span>Calculating printable geometry…</span></div>}
       {!visibleError && !busy && !mesh && <div className="viewport-message"><Box size={28} /><strong>Your design will appear here</strong></div>}
