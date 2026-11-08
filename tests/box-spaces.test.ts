@@ -3,6 +3,7 @@ import organiserFixtures from '../validation/organiser-stl/manifest.json';
 import { dividerPositions, effectiveDividerHeight, resolveGrid } from '../src/generators/storage-organiser/layout';
 import type { OrganiserParameters } from '../src/generators/storage-organiser/parameters';
 import { addFullWall, countSpaces, equaliseSpaces, exactOffset, gridToSpaces, LEAF, MAX_SPACES, moveWall, planWalls, removeWall, resizeSpaces, snapPosition, spaceLeaves, spacesIssues, spacesMinimumInner, spacesToGrid, spaceWalls, splitSpace, wallBounds, type Space } from '../src/generators/box/spaces';
+import { MANY_SPACES } from './helpers/box';
 
 const t = 1.8;
 const inner = { width: 175.2, depth: 115.2 };
@@ -121,8 +122,7 @@ describe('split tree', () => {
     const old6x8 = gridToSpaces([50, 100, 150, 200, 250, 300, 350], [60, 120, 180, 240, 300]);
     expect(countSpaces(old6x8)).toBe(48);
     expect(spacesIssues(old6x8, big, t)).toEqual([]);
-    const many = gridToSpaces(Array.from({ length: 20 }, (_, i) => 18 * (i + 1)), Array.from({ length: 20 }, (_, i) => 18 * (i + 1)));
-    expect(spacesIssues(many, big, t)).toContain('A box can have at most 400 spaces.');
+    expect(spacesIssues(MANY_SPACES, big, t)).toContain('A box can have at most 400 spaces.');
   });
   it('snaps dragged walls to 1 mm, 5 mm, 0.1 mm or the equal position', () => {
     const bounds = { min: 1.5, max: 117.6 };
