@@ -15,6 +15,9 @@ describe('box steps', () => {
     expect(BOX_STEPS.at(-1)!.label).toBe('Download');
     expect(BOX_STEPS.filter(({ exports }) => exports).map(({ id }) => id)).toEqual(['download']);
   });
+  it('lets only the Size step edit the box in the 3D view', () => {
+    expect(BOX_STEPS.filter(({ edits }) => edits).map(({ id }) => id)).toEqual(['size']);
+  });
   it('puts Compartments, a plan step, straight after Size', () => {
     // Relative to BOX_STEPS so later steps can be inserted.
     const ids = BOX_STEPS.map(({ id }) => id);

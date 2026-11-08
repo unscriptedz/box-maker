@@ -155,3 +155,22 @@ test('New design starts a new box straight away, back on the first step', async 
   await expect(page.getByRole('textbox', { name: 'Design name' })).toHaveValue('Untitled box');
   await expect(page.getByRole('button', { name: 'Undo', exact: true })).toBeVisible();
 });
+test('only the Size step offers dragging the box, and the plan step shows no 3D tools', async ({ page }) => {
+  await openBox(page);
+  const help = page.locator('.viewport-help .gesture-desktop');
+  await expect(help).toContainText('Drag a box edge to resize');
+  await expect(page.getByRole('group', { name: '3D view navigation' })).toBeVisible();
+  for (const name of ['Front', 'Download']) {
+    await goTo(page, name);
+    await expect(help).toContainText('Drag to orbit');
+    await expect(help).not.toContainText('Drag a box edge');
+    await expect(page.getByRole('group', { name: '3D view navigation' })).toHaveCount(0);
+    await expect(page.locator('.preview-title')).toHaveText('3D workspace');
+  }
+  await goTo(page, 'Compartments');
+  await expect(page.locator('.preview-title')).toHaveText('Top-down plan');
+  for (const tool of ['Fit Model', 'Reset view', 'Toggle floor grid', 'Fullscreen preview']) await expect(page.getByRole('button', { name: tool, exact: true })).toHaveCount(0);
+  await expect(page.getByTestId('geometry-status')).toHaveText('Geometry ready');
+  await goTo(page, 'Size');
+  await expect(page.getByRole('button', { name: 'Fit Model', exact: true })).toBeVisible();
+});

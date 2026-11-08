@@ -51,6 +51,8 @@ export interface StudioStep<P> {
   view: 'model' | 'plan';
   /** Show the export panel on this step. */
   exports?: boolean;
+  /** The 3D view can be dragged to edit the design on this step. */
+  edits?: boolean;
   /** Why this step cannot be used for these parameters, or null when it can. */
   unavailable?: (parameters: P) => string | null;
 }
