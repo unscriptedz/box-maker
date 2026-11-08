@@ -4,7 +4,7 @@ import { composeParts, extractMesh } from '../../geometry/mesh';
 import type { Colour, GeometryMesh } from '../../geometry/types';
 import { boxSolid } from './box';
 import { bridgeIslands, fuseFragments } from './bridge';
-import { renderedName, toTray, trayHeight, validateNameOrganiser } from './layout';
+import { plateBottom, renderedName, toTray, trayHeight, validateNameOrganiser } from './layout';
 import type { NameOrganiserParameters } from './parameters';
 import { plateSolid, plateSolids } from './plate';
 
@@ -110,23 +110,31 @@ export function buildNameOrganiserSolids(module: ManifoldModule, p: NameOrganise
   return { tray, letters };
 }
 
-/** A plaque: the box, and the plate with its raised letters as one flat-printed piece.
- * The preview stands the plate against the box front, centred on it so its sides
- * are flush with the box sides, its bottom at the letter lift. */
-function buildPlaque(module: ManifoldModule, p: NameOrganiserParameters, own: Own): GeometryMesh {
+/** A plaque assembled in design coordinates: the box, and the plate's slab and
+ * letters standing against the box front, centred on it, its bottom at the plate
+ * bottom (the letter lift, or seated on a sunk plate's pocket lip). `pieces` are
+ * the plate's flat-printed solids. Every Manifold object is registered with `own`. */
+export function buildPlaqueSolids(module: ManifoldModule, p: NameOrganiserParameters, own: Own) {
   const errors = validateNameOrganiser(p);
   if (errors.length) throw new Error(errors.join(' '));
   const box = boxSolid(module, p, own);
   const pieces = plateSolids(module, p, own);
-  const { slab, letters } = pieces;
   // Rotating +90° about X turns the plate's thickness into -Y (towards the front)
   // and its height into Z; its back face then meets the box front at -depth / 2.
-  const stand = (solid: Manifold) => own(own(solid.rotate([90, 0, 0])).translate([0, -p.trayDepth / 2, p.letterLift]));
+  const stand = (solid: Manifold) => own(own(solid.rotate([90, 0, 0])).translate([0, -p.trayDepth / 2, plateBottom(p)]));
+  return { box, slab: stand(pieces.slab), letters: stand(pieces.letters), pieces };
+}
+
+/** A plaque: the box, and the plate with its raised letters as one flat-printed piece.
+ * The preview stands the plate against the box front: flush with the box sides, or
+ * seated in the box's front pocket flush with its frame. */
+function buildPlaque(module: ManifoldModule, p: NameOrganiserParameters, own: Own): GeometryMesh {
+  const { box, slab, letters, pieces } = buildPlaqueSolids(module, p, own);
   const boxMesh = extractMesh(box);
   return composeParts([
     { id: 'box', label: 'box', filename: 'box', preview: boxMesh, mesh: boxMesh, colour: BOX_COLOUR },
     { id: 'plate', label: 'plate', filename: 'plate',
-      preview: [{ mesh: extractMesh(stand(slab)), colour: PLATE_COLOUR }, { mesh: extractMesh(stand(letters)), colour: LETTER_COLOUR }],
+      preview: [{ mesh: extractMesh(slab), colour: PLATE_COLOUR }, { mesh: extractMesh(letters), colour: LETTER_COLOUR }],
       mesh: extractMesh(plateSolid(module, p, own, pieces)) },
   ]);
 }

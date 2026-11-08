@@ -62,15 +62,19 @@ export interface NameOrganiserParameters {
   /** `plate`: a plaque box is as tall as the plate (the name plus one border above
    * and below it), a block box's rim is at the letters' top; `custom`: trayHeight. */
   trayHeightMode: 'plate' | 'custom';
+  /** Plaque: the box's side walls and floor reach forward around the plate, which
+   * drops into the pocket so its face and top are flush with the box. */
+  plateInset: boolean;
 }
 
-export const PLAQUE_KEYS = ['frontStyle', 'plateOutline', 'plateBorder', 'plateThickness', 'letterRelief', 'plateEdgeRadius', 'boxShape', 'trayHeightMode', 'spacingMode', 'letterOverlap', 'cornerRadius'] as const;
+export const PLAQUE_KEYS = ['frontStyle', 'plateOutline', 'plateBorder', 'plateThickness', 'letterRelief', 'plateEdgeRadius', 'boxShape', 'trayHeightMode', 'spacingMode', 'letterOverlap', 'cornerRadius', 'plateInset'] as const;
 export type PlaqueKey = (typeof PLAQUE_KEYS)[number];
 
 /** Values for fields missing from designs saved before plaques existed: they stay block letters, unchanged. */
 export const PLAQUE_DEFAULTS: Pick<NameOrganiserParameters, PlaqueKey> = {
   frontStyle: 'block', plateOutline: 'follow', plateBorder: 7, plateThickness: 2.4, letterRelief: 1.2,
   plateEdgeRadius: 1, boxShape: 'rounded', trayHeightMode: 'custom', spacingMode: 'custom', letterOverlap: 1.5, cornerRadius: 15,
+  plateInset: false,
 };
 
 export const DEFAULT_NAME_ORGANISER: NameOrganiserParameters = {
@@ -81,7 +85,7 @@ export const DEFAULT_NAME_ORGANISER: NameOrganiserParameters = {
   layout: { kind: 'grid', rows: 1, columns: 3, dividerThickness: 2, dividerHeight: 47, heightMode: 'tray' },
   ...PLAQUE_DEFAULTS,
   frontStyle: 'plaque', trayHeightMode: 'plate', spacingMode: 'join',
-  plateThickness: 6, letterRelief: 4, plateBorder: 5,
+  plateThickness: 6, letterRelief: 4, plateBorder: 5, plateInset: true,
 };
 
 export const nameOrganiserDescriptor = {

@@ -2,7 +2,7 @@ import type { Manifold } from 'manifold-3d';
 import type { ManifoldModule } from '../../geometry/manifold';
 import { resolveGrid } from '../storage-organiser/layout';
 import { trayWithWallsSolid } from '../storage-organiser/generate';
-import { effectiveCornerRadius, toTray } from './layout';
+import { effectiveCornerRadius, isPlateInset, pocketLip, toTray } from './layout';
 import type { NameOrganiserParameters } from './parameters';
 
 type CrossSection = InstanceType<ManifoldModule['CrossSection']>;
@@ -20,11 +20,11 @@ const MIN_INNER_RADIUS = 0.5;
 const SIMPLIFY = 0.001;
 
 /** A centred rectangle whose front corners (−Y) are square and back corners (+Y)
- * are rounded by `radius` (clamped to fit). */
-export function roundedBackFootprint(module: ManifoldModule, length: number, depth: number, radius: number, own: Own): CrossSection {
+ * are rounded by `radius` (clamped to fit). `front` carries the front edge that much further forward. */
+export function roundedBackFootprint(module: ManifoldModule, length: number, depth: number, radius: number, own: Own, front = 0): CrossSection {
   const x = length / 2, y = depth / 2;
   const r = Math.min(radius, x, depth);
-  const points: [number, number][] = [[-x, -y], [x, -y]];
+  const points: [number, number][] = [[-x, -y - front], [x, -y - front]];
   // Back-right corner from the side wall round to the back wall, then back-left.
   for (const [cx, start] of [[x - r, 0], [-x + r, Math.PI / 2]] as const) {
     for (let i = 0; i <= ARC_SEGMENTS; i++) {
@@ -41,7 +41,30 @@ export function boxSolid(module: ManifoldModule, p: NameOrganiserParameters, own
   const tray = toTray(p);
   // A radius shrunk below the smallest buildable arc gives the square box.
   const radius = effectiveCornerRadius(p);
-  return radius > 0 ? roundedBackBox(module, p, radius, own) : trayWithWallsSolid(module, tray, resolveGrid(tray), own);
+  if (radius > 0) return roundedBackBox(module, p, radius, own);
+  const box = trayWithWallsSolid(module, tray, resolveGrid(tray), own);
+  return isPlateInset(p) ? own(own(box.add(pocketFrame(module, p, own))).simplify(SIMPLIFY)) : box;
+}
+
+/** A sunk plate's pocket on the square box: the side walls and floor carried forward
+ * of the front wall by the plate thickness, square at the front corners. A U-shape
+ * seen from the front (sides one wall wide, the lip one wall tall on the letter lift),
+ * open on top and at the front. It reaches OVERLAP into the solid front wall so the
+ * two fuse. Built from axis-aligned cubes so its outside faces land exactly on the
+ * box's: faces a hair apart leave slivers that collapse in Float32 STL. */
+function pocketFrame(module: ManifoldModule, p: NameOrganiserParameters, own: Own): Manifold {
+  const { length, width: depth, height, wallThickness: wall } = toTray(p);
+  const reach = p.plateThickness + OVERLAP, y = -depth / 2 + OVERLAP - reach / 2, lip = pocketLip(p);
+  const bar = (x: number, width: number, z: number, tall: number) => own(own(module.Manifold.cube([width, reach, tall], true)).translate([x, y, z + tall / 2]));
+  return own(module.Manifold.union([bar(-(length - wall) / 2, wall, 0, height), bar((length - wall) / 2, wall, 0, height), bar(0, length, 0, lip)]));
+}
+
+/** The sunk plate's pocket as a cut: inside the side walls, above the lip, reaching
+ * past the front and the rim, its back on the front wall's outside face. */
+function pocketCut(module: ManifoldModule, p: NameOrganiserParameters, own: Own): Manifold {
+  const { length, width: depth, height, wallThickness: wall } = toTray(p);
+  const lip = pocketLip(p), reach = p.plateThickness + 1, tall = height - lip + 1;
+  return own(own(module.Manifold.cube([length - 2 * wall, reach, tall], true)).translate([0, -depth / 2 - reach / 2, lip + tall / 2]));
 }
 
 /** A square front for the plate to cover, rounded back corners. */
@@ -49,9 +72,14 @@ function roundedBackBox(module: ManifoldModule, p: NameOrganiserParameters, radi
   const tray = toTray(p);
   const walls = resolveGrid(tray);
   const { length, width: depth, height, wallThickness: wall, floorThickness: floor } = tray;
-  const outer = roundedBackFootprint(module, length, depth, radius, own);
+  // A sunk plate's box reaches forward by the plate thickness, less its pocket, so
+  // its sides stay single flat faces.
+  const inset = isPlateInset(p);
+  const outer = roundedBackFootprint(module, length, depth, radius, own, inset ? p.plateThickness : 0);
   const inner = roundedBackFootprint(module, length - 2 * wall, depth - 2 * wall, Math.max(MIN_INNER_RADIUS, radius - wall), own);
-  const parts: Manifold[] = [own(own(outer.extrude(height)).subtract(own(own(inner.extrude(height)).translate([0, 0, floor]))))];
+  let shell = own(own(outer.extrude(height)).subtract(own(own(inner.extrude(height)).translate([0, 0, floor]))));
+  if (inset) shell = own(shell.subtract(pocketCut(module, p, own)));
+  const parts: Manifold[] = [shell];
   if (walls.length) {
     // Divider footprints in the organiser's inner-rectangle coordinates, clipped
     // to the inside grown slightly so ends overlap (fuse into) the walls.

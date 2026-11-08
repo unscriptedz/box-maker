@@ -1,7 +1,7 @@
 import type { ManifoldModule } from '../../geometry/manifold';
 import type { Point2 } from '../../geometry/types';
 import { bridgeIslands } from './bridge';
-import { renderedName, trayHeight, trayLength } from './layout';
+import { plateBottom, plateWidth, renderedName, trayHeight } from './layout';
 import type { NameOrganiserParameters } from './parameters';
 
 type CrossSection = InstanceType<ManifoldModule['CrossSection']>;
@@ -45,8 +45,9 @@ function fillHoles(module: ManifoldModule, section: CrossSection, own: Own, side
   return own(new module.CrossSection(outers, 'Positive'));
 }
 
-/** The plaque's 2D outline: a plate exactly as wide as the box, its bottom on
- * the desk, covering the whole box front up to the rim with square corners. When
+/** The plaque's 2D outline: a plate exactly as wide as the box (or, sunk, as its front
+ * pocket less the clearance), covering the whole box front up to the rim with
+ * square corners from its bottom edge at v = 0. When
  * the box is as tall as the plate (the default) that rectangle is the outline;
  * a lower custom rim lets the plate rise above it over the letters in the chosen style. */
 export function plateOutline(module: ManifoldModule, p: NameOrganiserParameters, own: Own): PlateOutlineResult {
@@ -59,8 +60,8 @@ export function plateOutline(module: ManifoldModule, p: NameOrganiserParameters,
   // The letters' lowest point sits one border above the plate bottom.
   const letters = own(own(close(own(new module.CrossSection(rendered.polygons, 'Positive')), PINCH, own).simplify(SIMPLIFY)).translate([0, b - lowest]));
 
-  // The whole box front up to the rim, square at every corner.
-  const W = trayLength(p), rim = trayHeight(p) - p.letterLift;
+  // The whole box front (or pocket) up to the rim, square at every corner.
+  const W = plateWidth(p), rim = trayHeight(p) - plateBottom(p);
   const rectangle = (y1: number) => own(new module.CrossSection([[[-W / 2, 0], [W / 2, 0], [W / 2, y1], [-W / 2, y1]]], 'Positive'));
   const front = rectangle(rim);
   let outline = front;

@@ -9,7 +9,7 @@ import './name-organiser.css';
 import { nameOrganiserDescriptor, type NameOrganiserParameters } from './parameters';
 import { nameOrganiserFiles, nameOrganiserStorage } from './persistence';
 import { NameOrganiserEditor } from './NameOrganiserEditor';
-import { effectiveCornerRadius, nameMetrics, toTray, trayHeight, trayLength, withLayout } from './layout';
+import { effectiveCornerRadius, isPlateInset, nameMetrics, toTray, trayHeight, trayLength, withLayout } from './layout';
 
 const OUTLINE_LABELS = { follow: 'follows the letters', rounded: 'rounded rectangle' } as const;
 
@@ -17,7 +17,7 @@ function NameOrganiserHelp() {
   return <ol className="help-steps">
     <li><span>01</span><div><strong>Type a name</strong><p>Choose a font and letter size. The tray fits the name automatically, or choose a custom length.</p></div></li>
     <li><span>02</span><div><strong>Arrange the compartments</strong><p>Choose rows and columns, then drag a divider in the top-down layout or the 3D view. Undo reverses an edit.</p></div></li>
-    <li><span>03</span><div><strong>Print in two parts</strong><p>Plaque: print the box upright and the plate flat, changing filament where the letters start, then glue the plate to the box. Block letters: print the tray upright and the letters face down, then glue the front flat onto the tray (or into its letter pockets, if you add them). No supports are needed.</p></div></li>
+    <li><span>03</span><div><strong>Print in two parts</strong><p>Plaque: print the box upright and the plate flat, changing filament where the letters start, then drop the plate into the front pocket of the box (or onto its front) and glue it. Block letters: print the tray upright and the letters face down, then glue the front flat onto the tray (or into its letter pockets, if you add them). No supports are needed.</p></div></li>
   </ol>;
 }
 
@@ -55,14 +55,16 @@ export const nameOrganiserStudioModule: StudioModule<NameOrganiserParameters> = 
   measurements: size,
   summaryRows: (p) => {
     const plaque = p.frontStyle === 'plaque';
+    const inset = isPlateInset(p);
     return [
       { label: 'Name', value: `“${p.name}” in ${FONT_LABELS[p.font]}` },
       { label: 'Front style', value: plaque ? `Plaque · ${OUTLINE_LABELS[p.plateOutline]}` : 'Block letters' },
       plaque
-        ? { label: 'Plate', value: `${formatMm(p.plateThickness)} mm plate · ${formatMm(p.letterRelief)} mm raised letters · ${formatMm(p.plateBorder)} mm border`, detail: `Change filament at ${formatMm(p.plateThickness)} mm when printing the plate flat.` }
+        ? { label: 'Plate', value: `${formatMm(p.plateThickness)} mm plate · ${formatMm(p.letterRelief)} mm raised letters · ${formatMm(p.plateBorder)} mm border${inset ? ' · sunk into the box front' : ''}`, detail: `Change filament at ${formatMm(p.plateThickness)} mm when printing the plate flat.` }
         : { label: 'Letters', value: `${formatMm(p.letterHeight)} mm tall · ${formatMm(p.letterDepth)} mm deep · ${formatMm(p.letterSpacing)} mm spacing` },
-      { label: 'Overall length × depth × height', value: `${size(p).map(formatMm).join(' × ')} mm`, detail: p.lengthMode === 'fit' ? (plaque ? `The box fits the name and its ${formatMm(p.plateBorder)} mm border, with ${formatMm(p.endMargin)} mm spare at each end.` : `The tray fits the name with ${formatMm(p.endMargin)} mm spare at each end.`) : 'Custom length.' },
+      { label: 'Overall length × depth × height', value: `${size(p).map(formatMm).join(' × ')} mm`, detail: p.lengthMode === 'fit' ? (plaque ? `The box fits the name${inset ? ',' : ' and'} its ${formatMm(p.plateBorder)} mm border${inset ? ` and the ${formatMm(p.wallThickness)} mm frame round the plate` : ''}, with ${formatMm(p.endMargin)} mm spare at each end.` : `The tray fits the name with ${formatMm(p.endMargin)} mm spare at each end.`) : 'Custom length.' },
       { label: plaque ? 'Box depth × height' : 'Tray depth × height', value: `${formatMm(p.trayDepth)} × ${formatMm(trayHeight(p))} mm`, ...(plaque ? { detail: effectiveCornerRadius(p) > 0 ? `Rounded back corners, ${formatMm(effectiveCornerRadius(p))} mm.` : 'Square corners.' } : {}) },
+      ...(inset ? [{ label: 'Plate fit', value: `${formatMm(p.pocketClearance)} mm clearance at the sides and bottom`, detail: 'Drop the plate into the front pocket and glue it to the box front.' }] : []),
       { label: 'Layout', value: `${p.layout.rows} rows × ${p.layout.columns} columns` },
       { label: 'Wall / floor thickness', value: `${formatMm(p.wallThickness)} / ${formatMm(p.floorThickness)} mm` },
       ...(plaque ? [] : [{ label: 'Letter pockets', value: p.pocketDepth > 0 ? `${formatMm(p.pocketDepth)} mm deep · ${formatMm(p.pocketClearance)} mm clearance` : 'None (flat front)' }]),

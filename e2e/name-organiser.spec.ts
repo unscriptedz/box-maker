@@ -182,11 +182,33 @@ test('a new name organiser is a plaque: a rounded-back box and a thick one-piece
   const box = await download(page, 'Export box STL');
   expect(box.name).toBe('Name caddy-box.stl');
   const boxSize = inspectStl(box.bytes).size;
+  // The plate sinks into a pocket in front of the 80 mm box: the frame adds the plate thickness.
+  await expect(page.getByRole('checkbox', { name: /Sink the plate into the box/ })).toBeChecked();
+  await expect(page.getByText("The box wraps the plate's sides and bottom so it sits flush.")).toBeVisible();
+  await expect(field(page, 'Pocket clearance')).toHaveValue('0.15');
+  expect(boxSize[1]).toBeCloseTo(86, 3);
+  // The plate fills the pocket: box length less a 3 mm wall and 0.15 mm clearance each side,
+  // and it reaches the rim from one clearance above the 3 mm lip.
+  expect(flat.size[0]).toBeCloseTo(boxSize[0] - 2 * 3 - 2 * 0.15, 3);
+  expect(flat.size[1]).toBeCloseTo(boxSize[2] - 3 - 0.15, 3);
+  await expect(page.locator('#model-settings .print-instructions')).toContainText('change filament at 6 mm');
+  await expect(page.locator('#model-settings .print-instructions')).toContainText('Drop the plate into the front pocket and glue it to the box front.');
+});
+
+test('unticking the sunk plate glues it over the whole box front and hides the clearance', async ({ page }) => {
+  await open(page);
+  await field(page, 'Pocket clearance').fill('5');
+  await expect(page.locator('#export-message')).toContainText('Finish the highlighted measurements');
+  await page.getByRole('checkbox', { name: /Sink the plate into the box/ }).uncheck();
+  await expect(field(page, 'Pocket clearance')).toHaveCount(0);
+  await expect(boxButton(page)).toBeEnabled();
+  const flat = inspectStl((await download(page, 'Export plate STL')).bytes);
+  const boxSize = inspectStl((await download(page, 'Export box STL')).bytes).size;
   expect(boxSize[1]).toBeCloseTo(80, 3);
   // The plate is exactly the box front: as wide as the box and as tall as it.
   expect(flat.size[0]).toBeCloseTo(boxSize[0], 3);
   expect(flat.size[1]).toBeCloseTo(boxSize[2], 3);
-  await expect(page.locator('#model-settings .print-instructions')).toContainText('change filament at 6 mm');
+  await expect(page.locator('#model-settings .print-instructions')).toContainText('Glue the plate to the front of the box.');
 });
 
 test('switching between block letters and a plaque keeps the settings of each style', async ({ page }) => {

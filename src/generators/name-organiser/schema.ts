@@ -49,7 +49,13 @@ export function parseNameOrganiserParameters(value: unknown): NameOrganiserParam
     spacingMode: has('spacingMode') ? enumChoice(p.spacingMode, 'Letter spacing mode', ['join', 'custom']) : PLAQUE_DEFAULTS.spacingMode,
     letterOverlap: number('letterOverlap', 'Letter overlap'),
     cornerRadius: number('cornerRadius', 'Corner radius'),
+    plateInset: has('plateInset') ? boolean(p.plateInset, 'Sink the plate into the box') : PLAQUE_DEFAULTS.plateInset,
   };
+}
+
+function boolean(value: unknown, label: string): boolean {
+  if (typeof value !== 'boolean') throw new Error(`${label} must be true or false.`);
+  return value;
 }
 
 const plainOutline = (outline: 'follow' | 'cloud' | 'rounded'): NameOrganiserParameters['plateOutline'] => (outline === 'cloud' ? 'follow' : outline);

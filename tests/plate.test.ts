@@ -7,6 +7,7 @@ import { DEFAULT_NAME_ORGANISER, type NameOrganiserParameters } from '../src/gen
 import { plateOutline } from '../src/generators/name-organiser/plate-outline';
 import { plateSolid, plateSolids } from '../src/generators/name-organiser/plate';
 import { inspectStl } from './helpers/inspect-stl';
+import { FLAT_PLAQUE } from './helpers/name-organiser';
 import { nameOrganiserGenerator } from '../src/generators/name-organiser/definition';
 
 let module: ManifoldModule;
@@ -20,7 +21,7 @@ function withOwn<T>(run: (own: Own) => T): T {
   const own: Own = (value) => { allocated.push(value); return value; };
   try { return run(own); } finally { for (const value of allocated.reverse()) value.delete(); }
 }
-const plaque = (overrides: Partial<NameOrganiserParameters> = {}): NameOrganiserParameters => ({ ...DEFAULT_NAME_ORGANISER, ...overrides });
+const plaque = (overrides: Partial<NameOrganiserParameters> = {}): NameOrganiserParameters => ({ ...FLAT_PLAQUE, ...overrides });
 
 describe('one-piece plate with raised letters', () => {
   it('stacks a 6 mm plate and 4 mm letters that print flat as one closed piece', () => withOwn((own) => {
@@ -137,7 +138,7 @@ describe('thick plate flush with the box front', () => {
   });
 
   it('stands the plate flush with the box sides, on the letter lift', () => {
-    const p = { ...DEFAULT_NAME_ORGANISER, letterLift: 2 };
+    const p = { ...FLAT_PLAQUE, letterLift: 2 };
     const mesh = nameOrganiserGenerator.generate(module, p);
     const box = mesh.parts.find(({ id }) => id === 'box')!.mesh.bounds;
     // The preview lists the box vertices first, then the standing plate and its letters.

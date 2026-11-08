@@ -91,9 +91,28 @@ export function renderedName(p: NameOrganiserParameters): RenderedName | null {
   return rendered;
 }
 
-/** The plaque is exactly as wide as the box, its sides flush with the side walls. */
+/** A plaque whose plate drops into a pocket in the box front. */
+export function isPlateInset(p: NameOrganiserParameters): boolean {
+  return p.frontStyle === 'plaque' && p.plateInset === true;
+}
+
+/** Height of the sunk plate's pocket lip above the desk: the floor carried forward,
+ * one wall thick, standing on the letter lift so the plate never floats above it. */
+export function pocketLip(p: NameOrganiserParameters): number {
+  return p.letterLift + p.wallThickness;
+}
+
+/** The plate's bottom edge above the desk: on the letter lift, or for a sunk plate
+ * one clearance above the pocket lip. */
+export function plateBottom(p: NameOrganiserParameters): number {
+  return isPlateInset(p) ? pocketLip(p) + p.pocketClearance : p.letterLift;
+}
+
+/** The plaque is exactly as wide as the box, its sides flush with the side walls;
+ * a sunk plate is the pocket width less one clearance at each side. */
 export function plateWidth(p: NameOrganiserParameters): number {
-  return renderedName(p) ? trayLength(p) : NaN;
+  if (!renderedName(p)) return NaN;
+  return isPlateInset(p) ? trayLength(p) - 2 * (p.wallThickness + p.pocketClearance) : trayLength(p);
 }
 
 /** The letters' top above the plate bottom: their lowest point (a J tail or a
@@ -108,16 +127,17 @@ function lettersTop(p: NameOrganiserParameters): number {
 /** The plaque's height: up to the rim, and one border above the letters where they
  * rise higher (only on a custom box height; by default the rim is the plate top). */
 export function plateHeight(p: NameOrganiserParameters): number {
-  return Math.max(trayHeight(p) - p.letterLift, lettersTop(p) + p.plateBorder);
+  return Math.max(trayHeight(p) - plateBottom(p), lettersTop(p) + p.plateBorder);
 }
 
 /** Exterior tray length: the custom value, or the name width (plus, for a plaque,
- * the border at each end) plus both end margins. */
+ * the border at each end, and for a sunk plate the frame and clearance) plus both end margins. */
 export function trayLength(p: NameOrganiserParameters): number {
   if (p.lengthMode === 'custom') return p.trayLength ?? NaN;
   const rendered = renderedName(p);
   if (!rendered) return 10;
-  return rendered.width + 2 * ((p.frontStyle === 'plaque' ? p.plateBorder : 0) + p.endMargin);
+  const frame = isPlateInset(p) ? p.wallThickness + p.pocketClearance : 0;
+  return rendered.width + 2 * ((p.frontStyle === 'plaque' ? p.plateBorder : 0) + frame + p.endMargin);
 }
 
 /** Exterior tray height: a plaque box as tall as the plate (the name plus one border
@@ -128,7 +148,7 @@ export function trayHeight(p: NameOrganiserParameters): number {
     return Number.isFinite(height) ? height : p.trayHeight;
   }
   if (p.frontStyle === 'plaque' && p.trayHeightMode === 'plate') {
-    const height = p.letterLift + lettersTop(p) + p.plateBorder;
+    const height = plateBottom(p) + lettersTop(p) + p.plateBorder;
     return Number.isFinite(height) ? height : p.trayHeight;
   }
   return p.trayHeight;
@@ -168,7 +188,7 @@ export function nameMetrics(p: NameOrganiserParameters): NameMetrics | null {
   if (p.frontStyle === 'plaque') return {
     width: rendered.width, height: rendered.height, length: trayLength(p),
     overallDepth: p.trayDepth + p.plateThickness + p.letterRelief,
-    overallHeight: Math.max(trayHeight(p), p.letterLift + plateHeight(p)),
+    overallHeight: Math.max(trayHeight(p), plateBottom(p) + plateHeight(p)),
   };
   return {
     width: rendered.width, height: rendered.height, length: trayLength(p),
@@ -243,13 +263,15 @@ function validatePlaque(p: NameOrganiserParameters, length: number): string[] {
   if (p.plateBorder < p.plateEdgeRadius + 1 - 1e-9) errors.push(`Plate border must be at least ${formatMm(p.plateEdgeRadius + 1)} mm so the rounded edge leaves 1 mm around the letters.`);
   const solid = p.plateEdgeRadius + BOTTOM_CHAMFER + MIN_WALL_BEHIND_POCKET;
   if (p.plateThickness < solid - 1e-9) errors.push(`Plate thickness must be at least ${formatMm(solid)} mm so the chamfer and rounded edge leave a solid plate.`);
-  // The plate is as wide as the box: it must fit the name and the border at each end.
-  const needed = (renderedName(p)?.width ?? NaN) + 2 * p.plateBorder;
-  if (length < needed - 1e-9) errors.push(`The box must be at least ${formatMm(needed)} mm long to fit the name and border.`);
+  // The plate is as wide as the box, or its front pocket less the clearance: it must
+  // fit the name and the border at each end.
+  const inset = isPlateInset(p);
+  const needed = (renderedName(p)?.width ?? NaN) + 2 * p.plateBorder + (inset ? 2 * (p.wallThickness + p.pocketClearance) : 0);
+  if (length < needed - 1e-9) errors.push(`The box must be at least ${formatMm(needed)} mm long to fit the name and border${inset ? ' in the front pocket' : ''}.`);
   // The plate stands on the letter lift and covers the box front up to the rim with
   // square corners; a custom rim must stand above the plate's bottom border so that
   // whole border glues to the box. A matched box is always tall enough.
-  const minHeight = p.letterLift + p.plateBorder + MIN_PLATE_SIDE;
+  const minHeight = plateBottom(p) + p.plateBorder + MIN_PLATE_SIDE;
   if (trayHeight(p) < minHeight - 1e-9) errors.push(`The box must be at least ${formatMm(minHeight)} mm tall so the plate's bottom border glues to the box front.`);
   return errors;
 }

@@ -10,6 +10,7 @@ import { plateOutline } from '../src/generators/name-organiser/plate-outline';
 import { buildTrayWithWalls } from '../src/generators/storage-organiser/generate';
 import { formatMm, resolveGrid } from '../src/generators/storage-organiser/layout';
 import { inspectStl } from './helpers/inspect-stl';
+import { FLAT_PLAQUE } from './helpers/name-organiser';
 
 let module: ManifoldModule;
 beforeAll(async () => {
@@ -23,7 +24,7 @@ function withOwn<T>(run: (own: Own) => T): T {
   try { return run(own); } finally { for (const value of allocated.reverse()) value.delete(); }
 }
 const near = (a: number, b: number) => Math.abs(a - b) < 1e-6;
-const plaque = (overrides: Partial<NameOrganiserParameters> = {}): NameOrganiserParameters => ({ ...DEFAULT_NAME_ORGANISER, boxShape: 'rounded', ...overrides });
+const plaque = (overrides: Partial<NameOrganiserParameters> = {}): NameOrganiserParameters => ({ ...FLAT_PLAQUE, boxShape: 'rounded', ...overrides });
 
 describe('plaque box size', () => {
   it('makes the plate exactly the box front by default, rising above a lower custom rim over the letters', () => withOwn((own) => {

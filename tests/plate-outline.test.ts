@@ -1,7 +1,8 @@
+import { FLAT_PLAQUE } from './helpers/name-organiser';
 import { readFile } from 'node:fs/promises';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { initManifold, type ManifoldModule } from '../src/geometry/manifold';
-import { DEFAULT_NAME_ORGANISER, type NameOrganiserParameters, type PlateOutline } from '../src/generators/name-organiser/parameters';
+import type { NameOrganiserParameters, PlateOutline } from '../src/generators/name-organiser/parameters';
 import { plateOutline } from '../src/generators/name-organiser/plate-outline';
 import { plateHeight, trayHeight, trayLength } from '../src/generators/name-organiser/layout';
 
@@ -17,7 +18,7 @@ function withOwn<T>(run: (own: Own) => T): T {
   try { return run(own); } finally { for (const value of allocated.reverse()) value.delete(); }
 }
 const signedArea = (polygon: readonly (readonly number[])[]) => polygon.reduce((sum, [x, y], i) => { const [nx, ny] = polygon[(i + 1) % polygon.length]; return sum + x * ny - nx * y; }, 0) / 2;
-const plaque = (overrides: Partial<NameOrganiserParameters>): NameOrganiserParameters => ({ ...DEFAULT_NAME_ORGANISER, ...overrides });
+const plaque = (overrides: Partial<NameOrganiserParameters>): NameOrganiserParameters => ({ ...FLAT_PLAQUE, ...overrides });
 
 describe('plate outline', () => {
   const modes: PlateOutline[] = ['follow', 'rounded'];
@@ -68,7 +69,7 @@ describe('plate outline', () => {
   }));
 
   it('makes the plate exactly as wide as the box, bottom on the desk', () => {
-    const p = DEFAULT_NAME_ORGANISER;
+    const p = FLAT_PLAQUE;
     const r = withOwn((own) => {
       const { outline, width } = plateOutline(module, p, own);
       return { width, min: outline.bounds().min, max: outline.bounds().max, polygons: outline.toPolygons().length };

@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs';
-import { BLOCK_NAME_ORGANISER } from './helpers/name-organiser';
+import { BLOCK_NAME_ORGANISER, FLAT_PLAQUE } from './helpers/name-organiser';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { DEFAULT_NAME_ORGANISER, nameOrganiserDescriptor, PLAQUE_DEFAULTS, type NameOrganiserParameters } from '../src/generators/name-organiser/parameters';
 import { parseNameOrganiserParameters, parseStoredNameOrganiser } from '../src/generators/name-organiser/schema';
@@ -206,7 +206,7 @@ describe('plaque parameters', () => {
     expect(validateNameOrganiser(p)).toContainEqual(expect.stringMatching(/at least .* mm long to fit the name/));
   });
   it('makes the box as tall as the plate and fits it to the name and border', () => {
-    const p = DEFAULT_NAME_ORGANISER;
+    const p = FLAT_PLAQUE;
     const rendered = renderedName(p)!;
     const lowest = Math.min(...rendered.polygons.flat().map(([, y]) => y));
     expect(trayLength(p)).toBeCloseTo(rendered.width + 2 * p.plateBorder, 9);
@@ -219,7 +219,7 @@ describe('plaque parameters', () => {
     expect(trayHeight({ ...p, trayHeightMode: 'custom', trayHeight: 33 })).toBe(33);
   });
   it('keeps a full border above the letters for a font with descenders', () => {
-    const p = { ...DEFAULT_NAME_ORGANISER, name: 'JQ', font: 'titan-one' as const };
+    const p = { ...FLAT_PLAQUE, name: 'JQ', font: 'titan-one' as const };
     const rendered = renderedName(p)!;
     const lowest = Math.min(...rendered.polygons.flat().map(([, y]) => y));
     expect(lowest).toBeLessThan(-0.1 * p.letterHeight);
@@ -272,7 +272,7 @@ describe('new fonts in block style', () => {
 describe('design summary', () => {
   const detail = (p: NameOrganiserParameters) => nameOrganiserStudioModule.summaryRows(p).find(({ label }) => label.startsWith('Overall'))!.detail;
   it('describes the spare length at each end truthfully', () => {
-    expect(detail({ ...DEFAULT_NAME_ORGANISER, endMargin: 4 })).toBe('The box fits the name and its 5 mm border, with 4 mm spare at each end.');
+    expect(detail({ ...FLAT_PLAQUE, endMargin: 4 })).toBe('The box fits the name and its 5 mm border, with 4 mm spare at each end.');
     expect(detail({ ...BLOCK_NAME_ORGANISER, endMargin: 0 })).toBe('The tray fits the name with 0 mm spare at each end.');
     expect(detail({ ...DEFAULT_NAME_ORGANISER, lengthMode: 'custom', trayLength: 300 })).toBe('Custom length.');
   });

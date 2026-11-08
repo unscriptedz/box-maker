@@ -9,12 +9,12 @@ import type { GeneratorEditorProps } from '../../studio/types';
 import { formatMm, gridMeasurements, MAX_GRID_COUNT } from '../storage-organiser/layout';
 import type { FrontStyle, NameOrganiserParameters } from './parameters';
 import { NAME_HELP } from './help';
-import { editNameOrganiserNumber, NAME_MAX_LENGTH, NAME_RANGES, nameMetrics, nameOrganiserWarnings, toTray, trayHeight, trayLength, withRescaledLayout, type NameNumericKey } from './layout';
+import { editNameOrganiserNumber, isPlateInset, NAME_MAX_LENGTH, NAME_RANGES, nameMetrics, nameOrganiserWarnings, toTray, trayHeight, trayLength, withRescaledLayout, type NameNumericKey } from './layout';
 
 export const blockPrintInstructions = (p: NameOrganiserParameters) =>
   `Print the tray upright and the letters face down, each in its own colour. ${p.pocketDepth > 0 ? 'Glue the letters into their pockets.' : 'Glue the front flat onto the tray front.'}`;
 export const plaquePrintInstructions = (p: NameOrganiserParameters) =>
-  `Print the box upright. Print the plate flat and change filament at ${formatMm(p.plateThickness)} mm so the letters come out in their own colour. No supports are needed. Glue the plate to the front of the box.`;
+  `Print the box upright. Print the plate flat and change filament at ${formatMm(p.plateThickness)} mm so the letters come out in their own colour. No supports are needed. ${isPlateInset(p) ? 'Drop the plate into the front pocket and glue it to the box front.' : 'Glue the plate to the front of the box.'}`;
 
 /** A labelled group of radio buttons with a hover explanation. */
 function Choice<T extends string>({ label, info, value, options, onChange }: { label: string; info: string; value: T; options: readonly (readonly [T, string])[]; onChange: (value: T) => void }) {
@@ -32,6 +32,7 @@ export function NameOrganiserEditor(props: GeneratorEditorProps<NameOrganiserPar
   const plaque = p.frontStyle === 'plaque';
   const joined = !plaque && p.spacingMode === 'join';
   const pockets = !plaque && p.pocketDepth > 0;
+  const inset = isPlateInset(p);
   const metrics = nameMetrics(p);
   const grid = gridMeasurements(toTray(p));
   const warnings = nameOrganiserWarnings(p);
@@ -62,9 +63,10 @@ export function NameOrganiserEditor(props: GeneratorEditorProps<NameOrganiserPar
   const setFrontStyle = (frontStyle: FrontStyle) => {
     if (frontStyle === p.frontStyle) return;
     // Clear the errors of every field the other style hides; their unfinished entries are dropped.
+    // The clearance stays for block pockets and for a sunk plate.
     const hidden = frontStyle === 'plaque'
-      ? ['letterDepth', 'letterOverlap', 'pocketDepth', 'pocketClearance']
-      : ['plateBorder', 'plateThickness', 'letterRelief', 'plateEdgeRadius', 'cornerRadius'];
+      ? ['letterDepth', 'letterOverlap', 'pocketDepth', ...(p.plateInset ? [] : ['pocketClearance'])]
+      : ['plateBorder', 'plateThickness', 'letterRelief', 'plateEdgeRadius', 'cornerRadius', ...(p.pocketDepth > 0 ? [] : ['pocketClearance'])];
     for (const key of hidden) onValidity(key, false);
     change({ ...p, frontStyle });
   };
@@ -86,6 +88,11 @@ export function NameOrganiserEditor(props: GeneratorEditorProps<NameOrganiserPar
       </ControlSection>
       {plaque && <ControlSection title="Plate" icon={Shapes} issues={issues('plateBorder', 'plateThickness', 'letterRelief', 'plateEdgeRadius')}>
         <Choice label="Plate outline" info={NAME_HELP.plateOutline} value={p.plateOutline} options={[['follow', 'Follow the letters'], ['rounded', 'Rounded rectangle']]} onChange={(plateOutline) => change({ ...p, plateOutline })} />
+        <label className="match-tray-height has-info"><input type="checkbox" checked={p.plateInset} aria-describedby="name-organiser-inset-info" onChange={(event) => {
+          // A plate glued on the face hides the clearance; drop its unfinished entry.
+          if (!event.target.checked) onValidity('pocketClearance', false);
+          change({ ...p, plateInset: event.target.checked });
+        }} /><span><strong><InfoTip id="name-organiser-inset-info" text={NAME_HELP.plateInset}>Sink the plate into the box</InfoTip></strong><small>The box wraps the plate's sides and bottom so it sits flush.</small></span></label>
         <div className="precision-stack">{field('plateBorder', 'Plate border')}{field('plateThickness', 'Plate thickness')}{field('letterRelief', 'Letter relief')}{field('plateEdgeRadius', 'Plate edge rounding')}</div>
         <p className="field-hint print-instructions">{plaquePrintInstructions(p)}</p>
       </ControlSection>}
@@ -108,7 +115,8 @@ export function NameOrganiserEditor(props: GeneratorEditorProps<NameOrganiserPar
         <div className="precision-stack organiser-divider-controls">{field('dividerThickness', 'Divider thickness')}{p.layout.heightMode !== 'tray' && field('dividerHeight', 'Divider height')}</div>
       </ControlSection>
       <ControlSection title={plaque ? 'Walls and floor' : 'Walls, floor and fit'} icon={Layers3} issues={issues('wallThickness', 'floorThickness', 'pocketDepth', 'pocketClearance')}>
-        <div className="precision-stack">{field('wallThickness', 'Wall thickness')}{field('floorThickness', 'Floor thickness')}{!plaque && field('pocketDepth', 'Pocket depth')}{pockets && field('pocketClearance', 'Pocket clearance')}</div>
+        <div className="precision-stack">{field('wallThickness', 'Wall thickness')}{field('floorThickness', 'Floor thickness')}{!plaque && field('pocketDepth', 'Pocket depth')}{(pockets || inset) && field('pocketClearance', 'Pocket clearance', false, inset ? NAME_HELP.plateClearance : NAME_HELP.pocketClearance)}</div>
+        {inset && <p className="field-hint">The plate drops into a pocket framed by the side walls and floor. Clearance is the gap at each side and below the plate; 0.15 mm suits most printers.</p>}
         {pockets && <p className="field-hint">Pockets in the tray front locate the letters. Clearance is the gap on each side; 0.15 mm suits most printers. Use 0 mm pocket depth for a flat front.</p>}
         {!plaque && <p className="field-hint print-instructions">{blockPrintInstructions(p)}</p>}
       </ControlSection>
