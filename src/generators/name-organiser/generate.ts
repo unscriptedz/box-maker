@@ -97,7 +97,8 @@ export function buildNameOrganiserSolids(module: ManifoldModule, p: NameOrganise
 }
 
 /** A plaque: the box, and the plate with its raised letters as one flat-printed piece.
- * The preview stands the plate against the box front, its bottom at the letter lift. */
+ * The preview stands the plate against the box front, centred on it so its sides
+ * are flush with the box sides, its bottom at the letter lift. */
 function buildPlaque(module: ManifoldModule, p: NameOrganiserParameters, own: Own): GeometryMesh {
   const errors = validateNameOrganiser(p);
   if (errors.length) throw new Error(errors.join(' '));

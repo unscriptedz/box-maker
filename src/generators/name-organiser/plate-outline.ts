@@ -1,6 +1,6 @@
 import type { ManifoldModule } from '../../geometry/manifold';
 import type { Point2 } from '../../geometry/types';
-import { renderedName } from './layout';
+import { renderedName, trayHeight, trayLength } from './layout';
 import type { NameOrganiserParameters } from './parameters';
 
 type CrossSection = InstanceType<ManifoldModule['CrossSection']>;
@@ -8,19 +8,13 @@ type Own = <T extends { delete(): void }>(value: T) => T;
 
 /** Closing radius that merges letters and fills counters, as a share of letter height. */
 const MERGE = 0.55;
-/** Valley softening radius, mm. */
-const SOFTEN = 0.5;
-/** Corner rounding of the straight base, mm (at most half the border). */
-const BASE_CORNER = 2;
-/** The straight bottom cut, as a share of the border (at least 1 mm). */
-const BOTTOM_CUT = 0.4;
 const SEGMENTS = 48;
 const SIMPLIFY = 0.001;
 /** Closing radius that fuses letter pieces touching at a single point, mm. */
 const PINCH = 0.01;
 
 export interface PlateOutlineResult {
-  /** Plate outline in plate coordinates: u along the name (centred), v up; bottom edge on v = 0. */
+  /** Plate outline in plate coordinates: u along the name (centred on the box), v up; bottom edge on v = 0. */
   outline: CrossSection;
   /** The letters in the same coordinates, their lowest point one border above the bottom. */
   letters: CrossSection;
@@ -54,54 +48,42 @@ function joinIslands(module: ManifoldModule, section: CrossSection, own: Own): C
   return own(module.CrossSection.union([section, ...bridges]));
 }
 
-/** The plaque's 2D outline around the name, in the chosen style. */
+/** The plaque's 2D outline: a plate exactly as wide as the box, its bottom on
+ * the desk and its sides flush with the box sides up to the rim, rising above
+ * the rim only over the letters in the chosen style. */
 export function plateOutline(module: ManifoldModule, p: NameOrganiserParameters, own: Own): PlateOutlineResult {
   const rendered = renderedName(p);
   if (!rendered) throw new Error('Type a name with at least one letter.');
+  const b = p.plateBorder;
   const lowest = Math.min(...rendered.polygons.flat().map(([, y]) => y));
-  // The follow outline is built a little lower, then cut off straight at
-  // v = cut: a flat bottom with angled, softened corners.
-  const cut = p.plateOutline === 'rounded' ? 0 : Math.max(1, BOTTOM_CUT * p.plateBorder);
   // Some fonts' outlines carry near-duplicate points or pieces touching at a single
   // point; fuse them with a 0.01 mm closing, then merge points closer than 1 µm.
-  const rawLetters = own(own(close(own(new module.CrossSection(rendered.polygons, 'Positive')), PINCH, own).simplify(SIMPLIFY)).translate([0, p.plateBorder + cut - lowest]));
+  // The letters' lowest point sits one border above the plate bottom.
+  const letters = own(own(close(own(new module.CrossSection(rendered.polygons, 'Positive')), PINCH, own).simplify(SIMPLIFY)).translate([0, b - lowest]));
 
-  // One solid shape covering every letter, the gaps between them and their counters.
-  const merged = joinIslands(module, fillHoles(module, close(rawLetters, MERGE * p.letterHeight, own), own), own);
-  let outline: CrossSection;
+  // Above the rim the plate follows the letters (one solid shape covering every
+  // letter, the gaps between them and their counters) or their bounding box.
+  let bulge: CrossSection;
   if (p.plateOutline === 'rounded') {
-    const { min, max } = rawLetters.bounds();
-    const box = own(new module.CrossSection([[[min[0], min[1]], [max[0], min[1]], [max[0], max[1]], [min[0], max[1]]]], 'Positive'));
-    outline = own(box.offset(p.plateBorder, 'Round', 2, SEGMENTS));
+    const { min, max } = letters.bounds();
+    bulge = own(own(new module.CrossSection([[[min[0], min[1]], [max[0], min[1]], [max[0], max[1]], [min[0], max[1]]]], 'Positive')).offset(b, 'Round', 2, SEGMENTS));
   } else {
-    outline = own(merged.offset(p.plateBorder, 'Round', 2, SEGMENTS));
-    // Reach below the cut line so the straight cut slices cleanly through the rounded ends.
-    const reachDown = (section: CrossSection) => own(module.CrossSection.union([section, own(section.translate([0, -2 * cut]))]));
-    outline = reachDown(outline);
+    const merged = joinIslands(module, fillHoles(module, close(letters, MERGE * p.letterHeight, own), own), own);
+    bulge = own(merged.offset(b, 'Round', 2, SEGMENTS));
   }
-  // A straight bottom edge on v = 0, then soften the valleys and remove slivers.
+  // Below it, the full box width up to the rim: square bottom corners, straight
+  // sides, and top corners rounded by the border (validation keeps the rim more
+  // than a border above the plate bottom).
+  const W = trayLength(p), rim = trayHeight(p) - p.letterLift;
+  const top = Math.max(rim, letters.bounds().max[1] + b) + 10 * b;
+  const strip = own(new module.CrossSection([[[-W / 2, 0], [W / 2, 0], [W / 2, top], [-W / 2, top]]], 'Positive'));
+  const core = own(new module.CrossSection([[[-W / 2 + b, -b], [W / 2 - b, -b], [W / 2 - b, rim - b], [-W / 2 + b, rim - b]]], 'Positive'));
+  const body = own(own(core.offset(b, 'Round', 2, SEGMENTS)).intersect(strip));
+  // Join them, soften the steps between the rim and the letters into curves, and
+  // keep everything within the box width and above the desk.
+  const joined = own(close(own(module.CrossSection.union([body, bulge])), b, own).intersect(strip));
+  // A plate never has holes; merge points closer than 1 µm.
+  const outline = own(fillHoles(module, joined, own).simplify(SIMPLIFY));
   const { min, max } = outline.bounds();
-  const span = Math.max(max[0] - min[0], max[1] - min[1]) + 10;
-  const above = own(new module.CrossSection([[[min[0] - span, cut], [max[0] + span, cut], [max[0] + span, max[1] + span], [min[0] - span, max[1] + span]]], 'Positive'));
-  let trimmed = own(close(own(outline.intersect(above)), SOFTEN, own).intersect(above));
-  if (p.plateOutline !== 'rounded') {
-    // Soften the cut corners (an opening rounds convex corners only). Keep the
-    // original shape above the corner height, so only the bottom corners change.
-    const corner = Math.min(BASE_CORNER, p.plateBorder / 2);
-    const opened = own(own(trimmed.offset(-corner, 'Round', 2, SEGMENTS)).offset(corner, 'Round', 2, SEGMENTS));
-    const upperBand = own(new module.CrossSection([[[min[0] - span, cut + corner], [max[0] + span, cut + corner], [max[0] + span, max[1] + span], [min[0] - span, max[1] + span]]], 'Positive'));
-    const upper = own(trimmed.intersect(upperBand));
-    trimmed = own(own(module.CrossSection.union([opened, upper])).intersect(above));
-  }
-  // A plate never has holes (the straight cut can close off a notch between letters).
-  const finished = own(fillHoles(module, trimmed, own).simplify(SIMPLIFY));
-  // Centre the plate on u = 0 with its bottom on v = 0; the letters move with it.
-  const box = finished.bounds();
-  const shift: [number, number] = [-(box.min[0] + box.max[0]) / 2, -box.min[1]];
-  return {
-    outline: own(finished.translate(shift)),
-    letters: own(rawLetters.translate(shift)),
-    width: box.max[0] - box.min[0],
-    height: box.max[1] - box.min[1],
-  };
+  return { outline, letters, width: max[0] - min[0], height: max[1] };
 }

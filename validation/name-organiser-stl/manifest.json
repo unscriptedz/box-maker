@@ -523,9 +523,9 @@
       },
       "frontStyle": "plaque",
       "plateOutline": "follow",
-      "plateBorder": 7,
-      "plateThickness": 2.4,
-      "letterRelief": 1.2,
+      "plateBorder": 5,
+      "plateThickness": 6,
+      "letterRelief": 4,
       "plateEdgeRadius": 1,
       "boxShape": "rounded",
       "trayHeightMode": "plate",
@@ -534,16 +534,16 @@
       "cornerRadius": 15
     },
     "sizeMm": [
-      246.51999999582767,
+      242.51999999582767,
       80,
-      56.72
+      28.1
     ],
-    "volumeMm3": 176198.17575480827,
+    "volumeMm3": 112122.14914129011,
     "volumeSource": "cad",
     "components": 1,
     "triangles": 444,
     "bytes": 22284,
-    "sha256": "464b8326e0dad5749fc213dd4c25215238fa955d649512bc19051fc4db2f41cb",
+    "sha256": "313a18416e3d4b83261852b58a8a9b293588e2896ccee15619f19d9cb32a4e03",
     "bambuStudioStatus": "Not tested"
   },
   {
@@ -574,9 +574,9 @@
       },
       "frontStyle": "plaque",
       "plateOutline": "follow",
-      "plateBorder": 7,
-      "plateThickness": 2.4,
-      "letterRelief": 1.2,
+      "plateBorder": 5,
+      "plateThickness": 6,
+      "letterRelief": 4,
       "plateEdgeRadius": 1,
       "boxShape": "rounded",
       "trayHeightMode": "plate",
@@ -585,16 +585,16 @@
       "cornerRadius": 15
     },
     "sizeMm": [
-      246.51690417528152,
-      56.71698674559593,
-      3.5999999999999996
+      242.51999999582767,
+      52.716989763081074,
+      10
     ],
-    "volumeMm3": 38110.80076010009,
+    "volumeMm3": 94672.87646830191,
     "volumeSource": "cad",
     "components": 1,
-    "triangles": 24640,
-    "bytes": 1232084,
-    "sha256": "52d5570e9aa57c5e4f03cc6c4587b513cc46dd1561f10cf9f1426c3a916a2d72",
+    "triangles": 21150,
+    "bytes": 1057584,
+    "sha256": "9918331ae75e316c26597e68e694b99ba48dcd1c7b9f4efa44b71faf16e63e4a",
     "bambuStudioStatus": "Not tested"
   },
   {
@@ -625,9 +625,9 @@
       },
       "frontStyle": "plaque",
       "plateOutline": "rounded",
-      "plateBorder": 7,
-      "plateThickness": 2.4,
-      "letterRelief": 1.2,
+      "plateBorder": 5,
+      "plateThickness": 6,
+      "letterRelief": 4,
       "plateEdgeRadius": 1,
       "boxShape": "rounded",
       "trayHeightMode": "plate",
@@ -636,16 +636,16 @@
       "cornerRadius": 15
     },
     "sizeMm": [
-      195.52319587767124,
+      191.52319587767124,
       80,
-      57.56958762886598
+      28.1
     ],
-    "volumeMm3": 161495.89439252505,
+    "volumeMm3": 97689.90956524988,
     "volumeSource": "cad",
     "components": 1,
     "triangles": 460,
     "bytes": 23084,
-    "sha256": "031c55c11aa51ac1f425834ca263216f11c50ed64576a9ecc1e071c09f340909",
+    "sha256": "34899747705b1a35201fa16a6a007521e8be65e7fa54b3bc8f2a49ce209fe68a",
     "bambuStudioStatus": "Not tested"
   },
   {
@@ -676,9 +676,9 @@
       },
       "frontStyle": "plaque",
       "plateOutline": "rounded",
-      "plateBorder": 7,
-      "plateThickness": 2.4,
-      "letterRelief": 1.2,
+      "plateBorder": 5,
+      "plateThickness": 6,
+      "letterRelief": 4,
       "plateEdgeRadius": 1,
       "boxShape": "rounded",
       "trayHeightMode": "plate",
@@ -687,16 +687,16 @@
       "cornerRadius": 15
     },
     "sizeMm": [
-      195.52317536622286,
-      57.569585621356964,
-      3.5999999999999996
+      191.52319587767124,
+      53.5695867985487,
+      10
     ],
-    "volumeMm3": 33099.095961200845,
+    "volumeMm3": 82868.81595373579,
     "volumeSource": "cad",
     "components": 1,
-    "triangles": 16928,
-    "bytes": 846484,
-    "sha256": "7b6c5dd0f1b7b07fc28171f88c2871122cf44a9b2ca6ac155cbc1ebd4ef3bbab",
+    "triangles": 16160,
+    "bytes": 808084,
+    "sha256": "cccb7fa0449559d15cb5d6fc1763f135531edee0ddb393e93a5ada25020346a1",
     "bambuStudioStatus": "Not tested"
   }
 ]

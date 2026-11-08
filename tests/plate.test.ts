@@ -7,6 +7,7 @@ import { DEFAULT_NAME_ORGANISER, type NameOrganiserParameters } from '../src/gen
 import { plateOutline } from '../src/generators/name-organiser/plate-outline';
 import { plateSolid, plateSolids } from '../src/generators/name-organiser/plate';
 import { inspectStl } from './helpers/inspect-stl';
+import { nameOrganiserGenerator } from '../src/generators/name-organiser/definition';
 
 let module: ManifoldModule;
 beforeAll(async () => {
@@ -22,17 +23,17 @@ function withOwn<T>(run: (own: Own) => T): T {
 const plaque = (overrides: Partial<NameOrganiserParameters> = {}): NameOrganiserParameters => ({ ...DEFAULT_NAME_ORGANISER, ...overrides });
 
 describe('one-piece plate with raised letters', () => {
-  it('stacks a 2.4 mm plate and 1.2 mm letters that print flat as one closed piece', () => withOwn((own) => {
+  it('stacks a 6 mm plate and 4 mm letters that print flat as one closed piece', () => withOwn((own) => {
     const p = plaque();
     const { slab, letters } = plateSolids(module, p, own);
     expect(slab.boundingBox().min[2]).toBe(0);
-    expect(slab.boundingBox().max[2]).toBeCloseTo(2.4, 9);
-    expect(letters.boundingBox().max[2]).toBeCloseTo(3.6, 9);
-    expect(letters.boundingBox().min[2]).toBeLessThanOrEqual(2.4);
+    expect(slab.boundingBox().max[2]).toBeCloseTo(6, 9);
+    expect(letters.boundingBox().max[2]).toBeCloseTo(10, 9);
+    expect(letters.boundingBox().min[2]).toBeLessThanOrEqual(6);
     const piece = own(slab.add(letters));
     const stl = inspectStl(encodeBinaryStl(extractMesh(piece)));
     expect(stl.components).toBe(1);
-    expect(stl.size[2]).toBeCloseTo(3.6, 4);
+    expect(stl.size[2]).toBeCloseTo(10, 4);
   }));
 
   it('chamfers the bottom edge by 0.4 mm and rounds the top edge', () => withOwn((own) => {
@@ -43,10 +44,10 @@ describe('one-piece plate with raised letters', () => {
     // The first layer is inset by the full chamfer, so it cannot flare.
     expect(area(own(slab.slice(0.05)))).toBeCloseTo(area(own(outline.offset(-0.4, 'Round', 2, 48))), 0);
     // Between the chamfer and the rounding the plate is the full outline.
-    expect(area(own(slab.slice(1)))).toBeCloseTo(area(outline), 0);
+    expect(area(own(slab.slice(3)))).toBeCloseTo(area(outline), 0);
     // The last layer is inset by the full edge radius.
-    expect(area(own(slab.slice(2.35)))).toBeCloseTo(area(own(outline.offset(-p.plateEdgeRadius, 'Round', 2, 48))), 0);
-    expect(area(own(slab.slice(2.35)))).toBeLessThan(area(own(slab.slice(1.5))));
+    expect(area(own(slab.slice(5.95)))).toBeCloseTo(area(own(outline.offset(-p.plateEdgeRadius, 'Round', 2, 48))), 0);
+    expect(area(own(slab.slice(5.95)))).toBeLessThan(area(own(slab.slice(3))));
   }));
 
   it('bevels the letter tops when the relief allows it', () => withOwn((own) => {
@@ -96,4 +97,39 @@ describe('one-piece plate regressions', () => {
   ])('builds $name as one clean piece with a rounded rectangle', (overrides) => withOwn((own) => {
     expect(inspectStl(encodeBinaryStl(extractMesh(plateSolid(module, plaque({ ...overrides, plateOutline: 'rounded' }), own)))).components).toBe(1);
   }));
+});
+
+describe('thick plate flush with the box front', () => {
+  it('exports a printable plate and box for MELANIE in Bubble', () => {
+    const mesh = nameOrganiserGenerator.generate(module, { ...DEFAULT_NAME_ORGANISER, name: 'MELANIE', font: 'titan-one' });
+    for (const part of mesh.parts) inspectStl(encodeBinaryStl(part.mesh));
+  });
+
+  // Review focus 2: one- to three-letter names with the defaults, in both outlines.
+  it.each(['A', 'JO', 'ELI'])('exports a printable plate and box for %s', (name) => {
+    for (const plateOutline of ['follow', 'rounded'] as const) {
+      const mesh = nameOrganiserGenerator.generate(module, { ...DEFAULT_NAME_ORGANISER, name, plateOutline });
+      expect(mesh.parts.map(({ id }) => id)).toEqual(['box', 'plate']);
+      for (const part of mesh.parts) inspectStl(encodeBinaryStl(part.mesh));
+    }
+  });
+
+  // Review focus 4: a custom box shorter than the name and border is a clear error.
+  it('refuses to build a plate wider than a short custom box', () => {
+    expect(() => nameOrganiserGenerator.generate(module, { ...DEFAULT_NAME_ORGANISER, lengthMode: 'custom', trayLength: 120 })).toThrow(/at least .* mm long to fit the name and border/);
+  });
+
+  it('stands the plate flush with the box sides, on the letter lift', () => {
+    const p = { ...DEFAULT_NAME_ORGANISER, letterLift: 2 };
+    const mesh = nameOrganiserGenerator.generate(module, p);
+    const box = mesh.parts.find(({ id }) => id === 'box')!.mesh.bounds;
+    // The preview lists the box vertices first, then the standing plate and its letters.
+    const plate = mesh.positions.slice(mesh.parts.find(({ id }) => id === 'box')!.mesh.positions.length);
+    const bounds = { min: [Infinity, Infinity, Infinity], max: [-Infinity, -Infinity, -Infinity] };
+    plate.forEach((value, index) => { bounds.min[index % 3] = Math.min(bounds.min[index % 3], value); bounds.max[index % 3] = Math.max(bounds.max[index % 3], value); });
+    expect(bounds.min[0]).toBeCloseTo(box.min[0], 3);
+    expect(bounds.max[0]).toBeCloseTo(box.max[0], 3);
+    expect(bounds.min[2]).toBeCloseTo(2, 4);
+    expect(bounds.max[1]).toBeCloseTo(box.min[1], 4);
+  });
 });

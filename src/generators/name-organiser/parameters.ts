@@ -43,7 +43,7 @@ export interface NameOrganiserParameters {
   layout: GridLayout;
   /** Block letters form the front; a plaque is a plate with raised letters glued to the box. */
   frontStyle: FrontStyle;
-  /** Plaque outline: follows the letters, or a rounded rectangle. */
+  /** Plaque outline above the rim: follows the letters, or a rounded rectangle. */
   plateOutline: PlateOutline;
   /** Plate edge distance around the letters, mm. */
   plateBorder: number;
@@ -58,7 +58,8 @@ export interface NameOrganiserParameters {
   boxShape: BoxShape;
   /** Rounded plaque box: exterior radius of the two back corners, mm. */
   cornerRadius: number;
-  /** `plate`: the box rim matches the plate top; `custom`: trayHeight. */
+  /** `plate`: a plaque box's rim sits at the letters' middle (RIM_SHARE of their
+   * height), a block box's at the letters' top; `custom`: trayHeight. */
   trayHeightMode: 'plate' | 'custom';
 }
 
@@ -79,6 +80,7 @@ export const DEFAULT_NAME_ORGANISER: NameOrganiserParameters = {
   layout: { kind: 'grid', rows: 1, columns: 3, dividerThickness: 2, dividerHeight: 47, heightMode: 'tray' },
   ...PLAQUE_DEFAULTS,
   frontStyle: 'plaque', trayHeightMode: 'plate', spacingMode: 'join',
+  plateThickness: 6, letterRelief: 4, plateBorder: 5,
 };
 
 export const nameOrganiserDescriptor = {

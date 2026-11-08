@@ -8,7 +8,7 @@ import { boxSolid, roundedBackFootprint } from '../src/generators/name-organiser
 import { plateHeight, plateWidth, toTray, trayHeight, trayLength, validateNameOrganiser } from '../src/generators/name-organiser/layout';
 import { plateOutline } from '../src/generators/name-organiser/plate-outline';
 import { buildTrayWithWalls } from '../src/generators/storage-organiser/generate';
-import { resolveGrid } from '../src/generators/storage-organiser/layout';
+import { formatMm, resolveGrid } from '../src/generators/storage-organiser/layout';
 import { inspectStl } from './helpers/inspect-stl';
 
 let module: ManifoldModule;
@@ -26,30 +26,30 @@ const near = (a: number, b: number) => Math.abs(a - b) < 1e-6;
 const plaque = (overrides: Partial<NameOrganiserParameters> = {}): NameOrganiserParameters => ({ ...DEFAULT_NAME_ORGANISER, boxShape: 'rounded', ...overrides });
 
 describe('plaque box size', () => {
-  it('fits the box to the plate and matches its height to the plate top', () => withOwn((own) => {
+  it('makes the plate exactly as wide as the box and rises above the rim over the letters', () => withOwn((own) => {
     for (const plateOutlineMode of ['follow', 'rounded'] as const) {
       const p = plaque({ plateOutline: plateOutlineMode });
       const real = plateOutline(module, p, own);
-      // The formula is the plate's largest possible size: the box always covers it.
-      expect(plateWidth(p), plateOutlineMode).toBeGreaterThanOrEqual(real.width - 1e-6);
-      expect(plateWidth(p) - real.width, plateOutlineMode).toBeLessThan(p.plateBorder + 1);
-      expect(plateHeight(p), plateOutlineMode).toBeGreaterThanOrEqual(real.height - 1e-6);
-      expect(plateHeight(p) - real.height, plateOutlineMode).toBeLessThan(p.plateBorder + 1);
-      expect(trayLength(p)).toBeCloseTo(plateWidth(p), 9);
-      expect(trayLength({ ...p, endMargin: 4 })).toBeCloseTo(plateWidth(p) + 8, 9);
-      expect(trayHeight(p)).toBeCloseTo(p.letterLift + plateHeight(p), 9);
+      expect(plateWidth(p), plateOutlineMode).toBe(trayLength(p));
+      expect(real.width, plateOutlineMode).toBeCloseTo(trayLength(p), 3);
+      // The plate height is exact: the letters' top plus one border.
+      expect(plateHeight(p), plateOutlineMode).toBeCloseTo(real.height, 2);
+      expect(plateHeight(p), plateOutlineMode).toBeGreaterThan(trayHeight(p) - p.letterLift);
       expect(trayHeight({ ...p, trayHeightMode: 'custom' })).toBe(p.trayHeight);
       expect(toTray(p).height).toBeCloseTo(trayHeight(p), 9);
     }
-    expect(plateWidth(plaque({ plateOutline: 'rounded' }))).toBeCloseTo(plateOutline(module, plaque({ plateOutline: 'rounded' }), own).width, 4);
   }));
 
   it('validates plaque boxes and plates', () => {
     expect(validateNameOrganiser(plaque())).toEqual([]);
-    expect(validateNameOrganiser(plaque({ lengthMode: 'custom', trayLength: 100 }))[0]).toContain('The plate is wider than the box.');
+    const short = plaque({ lengthMode: 'custom', trayLength: 100 });
+    expect(validateNameOrganiser(short)[0]).toBe(`The box must be at least ${formatMm(plateWidth(plaque()))} mm long to fit the name and border.`);
+    expect(validateNameOrganiser(plaque({ lengthMode: 'custom', trayLength: plateWidth(plaque()) }))).toEqual([]);
     expect(validateNameOrganiser(plaque({ plateBorder: 2, plateEdgeRadius: 1.5 }))).toContain('Plate border must be at least 2.5 mm so the rounded edge leaves 1 mm around the letters.');
     expect(validateNameOrganiser(plaque({ plateThickness: 1.6, plateEdgeRadius: 1 }))).toContain('Plate thickness must be at least 2 mm so the chamfer and rounded edge leave a solid plate.');
-    expect(validateNameOrganiser(plaque({ trayHeightMode: 'custom', trayHeight: 6 }))).toContain('The plate has nothing to glue to. Make the box taller or longer.');
+    // The plate stands on the letter lift; its straight sides must reach above the rounded top corners.
+    expect(validateNameOrganiser(plaque({ trayHeightMode: 'custom', trayHeight: 6, letterLift: 1 }))).toContain("The box must be at least 7 mm tall so the plate's sides reach straight up to the rim.");
+    expect(validateNameOrganiser(plaque({ trayHeightMode: 'custom', trayHeight: 6 }))).toEqual([]);
     // Block-only rules do not apply to plaques.
     expect(validateNameOrganiser(plaque({ letterDepth: 2, pocketDepth: 5, wallThickness: 3 }))).toEqual([]);
   });
@@ -123,7 +123,9 @@ describe('box solid', () => {
     expect(validateNameOrganiser(plaque({ cornerRadius: 61 }))).toContain('Corner radius must be between 1 and 60 mm.');
   });
 
-  it('lets a rounded box be shorter than it is deep', () => {
-    expect(validateNameOrganiser(plaque({ lengthMode: 'custom', trayLength: 70 })).join(' ')).not.toMatch(/at least as long as it is deep/);
+  it('accepts a rounded box shorter than it is deep', () => {
+    const p = plaque({ name: 'A', lengthMode: 'custom', trayLength: 70 });
+    expect(trayLength(p)).toBeLessThan(p.trayDepth);
+    expect(validateNameOrganiser(p)).toEqual([]);
   });
 });

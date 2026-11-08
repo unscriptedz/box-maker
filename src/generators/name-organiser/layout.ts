@@ -10,8 +10,10 @@ export const MIN_WALL_BEHIND_POCKET = 0.6;
 export const MIN_CONTACT_AREA = 1;
 /** Letters stand at least this far proud of their pockets (mm). */
 export const MIN_LETTER_PROUD = 1;
-/** A plaque needs at least this share of its area against the flat box front. */
-export const MIN_GLUE_SHARE = 0.25;
+/** A plaque box's rim (trayHeightMode 'plate') sits at this share of the letter height. */
+export const RIM_SHARE = 0.55;
+/** A plaque's straight sides reach at least this far up before its rounded top corners, mm. */
+export const MIN_PLATE_SIDE = 1;
 
 /** Signed area of a polygon clipped to an axis-aligned rectangle (Sutherland–Hodgman). */
 function clippedArea(polygon: readonly Point2[], x0: number, x1: number, y0: number, y1: number): number {
@@ -88,40 +90,42 @@ export function renderedName(p: NameOrganiserParameters): RenderedName | null {
   return rendered;
 }
 
-/** The plaque's largest possible width: name width plus the border at each end.
- * The real outline is never wider, so a fitted box always covers the plate.
- * Exact for the rounded rectangle. */
+/** The plaque is exactly as wide as the box, its sides flush with the side walls. */
 export function plateWidth(p: NameOrganiserParameters): number {
-  const rendered = renderedName(p);
-  if (!rendered) return NaN;
-  return rendered.width + 2 * p.plateBorder;
+  return renderedName(p) ? trayLength(p) : NaN;
 }
 
-/** The plaque's largest possible height: every letter (including any tail) plus
- * the border above and below. */
+/** The letters' top above the plate bottom: their lowest point (a J tail or a
+ * round overshoot) sits one border above it. */
+function lettersTop(p: NameOrganiserParameters): number {
+  const rendered = renderedName(p);
+  if (!rendered) return NaN;
+  const lowest = Math.min(...rendered.polygons.flat().map(([, y]) => y));
+  return p.plateBorder + rendered.height - lowest;
+}
+
+/** The plaque's height: up to the rim, and one border above the letters where they rise higher. */
 export function plateHeight(p: NameOrganiserParameters): number {
-  const rendered = renderedName(p);
-  if (!rendered) return NaN;
-  const lowest = Math.min(0, ...rendered.polygons.flat().map(([, y]) => y));
-  return rendered.height - lowest + 2 * p.plateBorder;
+  return Math.max(trayHeight(p) - p.letterLift, lettersTop(p) + p.plateBorder);
 }
 
-/** Exterior tray length: the custom value, or the name (block) or plate (plaque) width plus both end margins. */
+/** Exterior tray length: the custom value, or the name width (plus, for a plaque,
+ * the border at each end) plus both end margins. */
 export function trayLength(p: NameOrganiserParameters): number {
   if (p.lengthMode === 'custom') return p.trayLength ?? NaN;
   const rendered = renderedName(p);
   if (!rendered) return 10;
-  return (p.frontStyle === 'plaque' ? plateWidth(p) : rendered.width) + 2 * p.endMargin;
+  return rendered.width + 2 * ((p.frontStyle === 'plaque' ? p.plateBorder : 0) + p.endMargin);
 }
 
-/** Exterior tray height: a plaque box can match the plate's top; a block box the letters' tops. */
+/** Exterior tray height: a plaque box's rim at the letters' middle; a block box at the letters' tops. */
 export function trayHeight(p: NameOrganiserParameters): number {
   if (p.frontStyle === 'block' && p.trayHeightMode === 'plate') {
     const height = p.letterLift + (renderedName(p)?.height ?? NaN);
     return Number.isFinite(height) ? height : p.trayHeight;
   }
   if (p.frontStyle === 'plaque' && p.trayHeightMode === 'plate') {
-    const height = p.letterLift + plateHeight(p);
+    const height = p.letterLift + p.plateBorder + RIM_SHARE * p.letterHeight;
     return Number.isFinite(height) ? height : p.trayHeight;
   }
   return p.trayHeight;
@@ -219,7 +223,7 @@ export function validateNameOrganiser(p: NameOrganiserParameters): string[] {
   return [...errors, ...validateOrganiser(toTray(p))];
 }
 
-/** Plaque checks: a printable plate, a box it fits, and enough area to glue. */
+/** Plaque checks: a printable plate and a box exactly as wide as it. */
 function validatePlaque(p: NameOrganiserParameters, length: number): string[] {
   const errors: string[] = [];
   if (p.plateBorder < p.plateEdgeRadius + 1 - 1e-9) errors.push(`Plate border must be at least ${formatMm(p.plateEdgeRadius + 1)} mm so the rounded edge leaves 1 mm around the letters.`);
@@ -229,12 +233,13 @@ function validatePlaque(p: NameOrganiserParameters, length: number): string[] {
   // The back corners must fit inside the box with room for the inner wall.
   const radiusLimit = Math.min(p.trayDepth, length) / 2 - p.wallThickness;
   if (rounded && p.cornerRadius > radiusLimit + 1e-9) errors.push(`Corner radius must be at most ${formatMm(radiusLimit)} mm for this box.`);
-  const width = plateWidth(p), height = plateHeight(p);
-  if (width > length + 1e-9) errors.push(`The plate is wider than the box. Use a box length of at least ${formatMm(width)} mm, or Fit the plate.`);
-  // The plate is glued to the flat part of the box front.
-  const face = Math.max(0, length / 2 - (rounded ? p.trayDepth / 2 : 0));
-  const contact = 2 * Math.min(width / 2, face) * Math.max(0, Math.min(p.letterLift + height, trayHeight(p)) - p.letterLift);
-  if (contact < MIN_GLUE_SHARE * width * height) errors.push('The plate has nothing to glue to. Make the box taller or longer.');
+  // The plate is as wide as the box: it must fit the name and the border at each end.
+  const needed = (renderedName(p)?.width ?? NaN) + 2 * p.plateBorder;
+  if (length < needed - 1e-9) errors.push(`The box must be at least ${formatMm(needed)} mm long to fit the name and border.`);
+  // The plate stands on the letter lift; its sides run straight up to one border
+  // below the rim, then round over, so the rim must sit high enough above the lift.
+  const minHeight = p.letterLift + p.plateBorder + MIN_PLATE_SIDE;
+  if (trayHeight(p) < minHeight - 1e-9) errors.push(`The box must be at least ${formatMm(minHeight)} mm tall so the plate's sides reach straight up to the rim.`);
   return errors;
 }
 
