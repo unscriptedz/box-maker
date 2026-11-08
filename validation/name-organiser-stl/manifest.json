@@ -536,14 +536,14 @@
     "sizeMm": [
       242.51999999582767,
       80,
-      28.1
+      52.72
     ],
-    "volumeMm3": 112122.14914129011,
+    "volumeMm3": 165307.8410219615,
     "volumeSource": "cad",
     "components": 1,
     "triangles": 444,
     "bytes": 22284,
-    "sha256": "313a18416e3d4b83261852b58a8a9b293588e2896ccee15619f19d9cb32a4e03",
+    "sha256": "caa56d554b54b8c760ab6f8e34fe7522dc4493bcbcbe8ff44072f6e835793390",
     "bambuStudioStatus": "Not tested"
   },
   {
@@ -586,15 +586,15 @@
     },
     "sizeMm": [
       242.51999999582767,
-      52.716989763081074,
+      52.71999999880791,
       10
     ],
-    "volumeMm3": 94672.87646830191,
+    "volumeMm3": 98385.43571359359,
     "volumeSource": "cad",
     "components": 1,
-    "triangles": 21150,
-    "bytes": 1057584,
-    "sha256": "9918331ae75e316c26597e68e694b99ba48dcd1c7b9f4efa44b71faf16e63e4a",
+    "triangles": 7632,
+    "bytes": 381684,
+    "sha256": "ad56e141372e4f19e510a4b1f94aef9e99a2e34dc0b3055e392f8849a683defc",
     "bambuStudioStatus": "Not tested"
   },
   {
@@ -740,14 +740,14 @@
     "sizeMm": [
       191.52319587767124,
       80,
-      28.1
+      53.56958762886598
     ],
-    "volumeMm3": 97689.90956524988,
+    "volumeMm3": 150496.7505874803,
     "volumeSource": "cad",
     "components": 1,
     "triangles": 460,
     "bytes": 23084,
-    "sha256": "34899747705b1a35201fa16a6a007521e8be65e7fa54b3bc8f2a49ce209fe68a",
+    "sha256": "322d8d28b6990010827a698ae05d663c956f0ee063ca24d4037a126383c75f7f",
     "bambuStudioStatus": "Not tested"
   },
   {
@@ -790,15 +790,15 @@
     },
     "sizeMm": [
       191.52319587767124,
-      53.5695867985487,
+      53.569587625563145,
       10
     ],
-    "volumeMm3": 82868.81595373579,
+    "volumeMm3": 82932.2949145048,
     "volumeSource": "cad",
     "components": 1,
-    "triangles": 16160,
-    "bytes": 808084,
-    "sha256": "cccb7fa0449559d15cb5d6fc1763f135531edee0ddb393e93a5ada25020346a1",
+    "triangles": 14512,
+    "bytes": 725684,
+    "sha256": "c05603eed82354c95416d7421e2c6dc1ae77e6765c8dd39c0322656062a1f1fc",
     "bambuStudioStatus": "Not tested"
   }
 ]

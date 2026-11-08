@@ -161,22 +161,22 @@
     "sizeMm": [
       242.52000427246094,
       80,
-      28.100000381469727
+      52.720001220703125
     ],
-    "signedMaterialVolumeMm3": 112122.14940225857,
+    "signedMaterialVolumeMm3": 165307.8415251931,
     "pairedOrientedEdges": true,
     "components": 1,
     "bambuStudioStatus": "Not tested"
   },
   {
     "file": "07-plaque-default-plate.stl",
-    "triangles": 21150,
+    "triangles": 7632,
     "sizeMm": [
       242.52000427246094,
-      52.71699142456055,
+      52.720001220703125,
       10
     ],
-    "signedMaterialVolumeMm3": 94672.8775800306,
+    "signedMaterialVolumeMm3": 98385.43846794551,
     "pairedOrientedEdges": true,
     "components": 1,
     "bambuStudioStatus": "Not tested"
@@ -213,22 +213,22 @@
     "sizeMm": [
       191.523193359375,
       80,
-      28.100000381469727
+      53.56958770751953
     ],
-    "signedMaterialVolumeMm3": 97689.90881611004,
+    "signedMaterialVolumeMm3": 150496.74972796565,
     "pairedOrientedEdges": true,
     "components": 1,
     "bambuStudioStatus": "Not tested"
   },
   {
     "file": "09-plaque-rounded-2x2-plate.stl",
-    "triangles": 16160,
+    "triangles": 14512,
     "sizeMm": [
       191.523193359375,
       53.56958770751953,
       10
     ],
-    "signedMaterialVolumeMm3": 82868.81626139664,
+    "signedMaterialVolumeMm3": 82932.29467152695,
     "pairedOrientedEdges": true,
     "components": 1,
     "bambuStudioStatus": "Not tested"
