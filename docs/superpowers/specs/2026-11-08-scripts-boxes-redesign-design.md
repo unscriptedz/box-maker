@@ -69,6 +69,18 @@ Saved designs that contain these keys still open: the parser accepts and drops `
   follows the name (plate width) plus end margin.
 - The glue face is always the full box front, so the ≥25 % glue rule and the "short names rejected" bug
   (reviewer Important 1) go away. Plate size is measured from the real outline (reviewer Important 2).
+- **Sunk plate (default; owner decision 2026-11-08, "so it glues in flush without it looking like a sign
+  glued on a face")**: `plateInset` (new designs `true`; designs saved without it open as `false`, the
+  plate glued over the whole front, unchanged). The box's side walls and floor reach forward of the front
+  wall by the plate thickness, forming an open-topped pocket framed one wall wide at the sides and with a
+  lip one wall tall (standing on the letter lift) at the bottom; the front wall is the glue face. The
+  outside depth stays box depth + plate thickness, and the compartments do not change. The plate is the
+  pocket width less `pocketClearance` at each side, sits one clearance above the lip, and its top is the
+  rim with Match the plate, so its face and top are flush with the box. Fit the name adds the frame and
+  clearance to the box length; a custom length must fit the name, border, frame and clearance. A plate
+  rising above a lower custom rim is clipped to the pocket width. Its front edge is rounded only above the
+  rim; the sides and bottom stay crisp so the seam with the frame is a fine line (the 0.4 mm chamfer is on
+  the hidden back face).
 
 ### Testing (Part 1)
 

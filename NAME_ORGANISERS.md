@@ -6,7 +6,7 @@ There are two **front styles**:
 
 | Style | Parts | Look |
 | --- | --- | --- |
-| **Plaque** (new designs) | A **box**, and a **plate with raised letters** printed flat as one piece | A thick plate exactly the size of the box front, as wide and as tall as the box, with the name raised on it. The box has square front corners and rounded back corners. |
+| **Plaque** (new designs) | A **box**, and a **plate with raised letters** printed flat as one piece | A thick plate with the name raised on it, sunk into a pocket in the box front so it sits flush (or glued over the whole front). The box has square front corners and rounded back corners. |
 | **Block letters** | A **tray**, and a **front** of joined letters printed face down | Thick letters as tall as the box, overlapping into one piece per word, glued flat to the box front |
 
 ## Name and letters
@@ -14,7 +14,7 @@ There are two **front styles**:
 - **Name.** Up to 24 characters. The field turns everything into capitals, which suit both styles and keep every letter on one flat line.
 - **Font.** **Chunky block**, **Rounded**, **Playful**, **Bubble** or **Extra block**. Unsupported characters are listed in the export panel.
 - **Letter height** (10–200 mm, default 42 mm). The height of the tallest letter above the line the letters stand on.
-- **Letter lift** (0–20 mm, default 0 mm). Raises the letters (block) or the plate (plaque) above the desk. At 0 both parts stand on the desk, which also lines them up for gluing.
+- **Letter lift** (0–20 mm, default 0 mm). Raises the letters (block) or the plate (plaque) above the desk. At 0 both parts stand on the desk, which also lines them up for gluing. With a sunk plate the box's bottom lip grows by the lift, so the plate still sits on it.
 
 Hover over any setting name for a short explanation. On a touch screen or with the keyboard, the explanation appears while the field is selected.
 
@@ -22,8 +22,9 @@ Hover over any setting name for a short explanation. On a touch screen or with t
 
 **Plate**
 
-- The plate is the whole front face of the caddy: exactly as wide as the box, with its sides flush with the side walls and its bottom on the desk. The box keeps its own front wall for strength; the plate glues over it.
-- **Plate outline.** With **Match the plate** (default) the plate is exactly the box's front rectangle, so both choices below look the same. On a lower custom box height the plate covers the box front up to the rim with square corners, then rises above the rim over the letters:
+- **Sink the plate into the box** (default for new designs). The box's side walls and floor reach forward around the plate, leaving a thin box-coloured edge one wall wide on the left and right and a lip one wall tall at the bottom. The plate drops into this open-topped pocket from above; its face is flush with the frame, its top lines up with the rim, and the glue is hidden behind it on the box's front wall. The caddy is no deeper than before: box depth plus plate thickness. **Pocket clearance** (0–1 mm, default 0.15 mm) is the gap at each side and below the plate; raise it if the plate is tight, lower it if it rattles.
+- Untick it, or open a design saved before sunk plates, and the plate is the whole front face of the caddy instead: exactly as wide as the box, with its sides flush with the side walls and its bottom on the desk. The box keeps its own front wall for strength; the plate glues over it.
+- **Plate outline.** With **Match the plate** (default) the plate is exactly the box's front rectangle (or its pocket), so both choices below look the same. On a lower custom box height the plate covers the box front (or fills the pocket) up to the rim with square corners, then rises above the rim over the letters, never wider than the pocket:
   - **Follow the letters** (default): a smooth outline one border away from the merged letters. The step between the rim and the letters is a soft curve.
   - **Rounded rectangle:** a flat top with rounded corners.
 
@@ -31,14 +32,14 @@ Hover over any setting name for a short explanation. On a touch screen or with t
 - **Plate border** (2–40 mm, default 5 mm). How much plate shows around the letters.
 - **Plate thickness** (default 6 mm). This is also the height of the filament change.
 - **Letter relief** (default 4 mm). How far the letters stand up from the plate. The letter tops get a 0.4 mm bevel when the relief is at least 0.8 mm.
-- **Plate edge rounding** (0–3 mm, default 1 mm). Rounds the plate's top edge. The bottom edge always has a 0.4 mm 45° chamfer against first-layer flare.
+- **Plate edge rounding** (0–3 mm, default 1 mm). Rounds the plate's front edge. A sunk plate is rounded only above the rim; its sides and bottom stay crisp so the seam with the box is a fine line. The back edge always has a 0.4 mm 45° chamfer against first-layer flare.
 
 **Box**
 
 - **Box shape.** **Rounded back** (default) keeps the front corners square, hidden behind the plate, and rounds the two back corners. **Square** gives straight corners all round.
 - **Corner radius** (1–60 mm, default 15 mm). The outside radius of the two back corners, at most. On a short or shallow box the corners shrink to fit; below 0.5 mm the box is built square.
-- **Tray length.** **Fit the name** makes the box as long as the name plus the plate border and the **End margin** at each end. **Custom** can be longer, never shorter than the name and border.
-- **Match the plate** (default). The box is exactly as tall as the plate: letter lift + the name (from its lowest point, such as a J tail, to its top) + one border below and one above, so the plate top lines up with the rim. Untick it to set the height yourself; a lower box lets the plate rise above the rim over the letters. A custom rim must stay at least one border plus 1 mm above the letter lift, so the plate's whole bottom border glues to the box front.
+- **Tray length.** **Fit the name** makes the box as long as the name plus the plate border and the **End margin** at each end (and, for a sunk plate, the frame and clearance). **Custom** can be longer, never shorter than the name and border (plus frame and clearance).
+- **Match the plate** (default). The box is exactly as tall as the plate: letter lift (plus, for a sunk plate, the lip and clearance) + the name (from its lowest point, such as a J tail, to its top) + one border below and one above, so the plate top lines up with the rim. Untick it to set the height yourself; a lower box lets the plate rise above the rim over the letters. A custom rim must stay at least one border plus 1 mm above the plate's bottom edge, so the plate's whole bottom border glues to the box front.
 
 ## Block letters
 
@@ -56,7 +57,7 @@ Hover over any setting name for a short explanation. On a touch screen or with t
   - Drag a divider in the top-down layout or the 3D view, or select it for **+ / −**.
   - On a rounded-back box the back corner compartments follow the curve.
   - Full-height dividers on a rounded-back box stop 0.05 mm below the rim, which is invisible in print.
-- **Build plates.** A note appears when the length exceeds 180 mm (A1 mini) or 256 mm (P1, X1, A1). The default plaque “CHLOE” is about 243 mm long.
+- **Build plates.** A note appears when the length exceeds 180 mm (A1 mini) or 256 mm (P1, X1, A1). The default plaque “CHLOE” is about 249 mm long.
 
 ## Printing
 
@@ -70,7 +71,7 @@ Hover over any setting name for a short explanation. On a touch screen or with t
 **Plaque plate.** Use 0.2 mm layers, so the filament change at 6 mm lands exactly on a layer boundary. If you change the plate thickness, keep it a multiple of the layer height. In Bambu Studio, drag the layer slider to the first layer above the plate, right-click and choose **Change Filament** (AMS) or **Add Pause** (manual swap).
 
 **Gluing.** Use gel super glue (or epoxy for more working time).
-1. **Plaque:** stand the box and the plate on the desk, with the plate's sides flush with the box sides, and glue the plate flat over the box front.
+1. **Plaque:** with a sunk plate, put glue on the box front inside the pocket and drop the plate into the front pocket; it locates itself. Otherwise stand the box and the plate on the desk, with the plate's sides flush with the box sides, and glue the plate flat over the box front.
 2. **Block letters:** stand the tray and the front on the desk, letter tops level with the rim, and glue the front flat to the tray front. With pockets, glue each piece into its pocket; if pieces are tight, raise **Pocket clearance** to 0.2–0.25 mm, and if they are loose, lower it to 0.1 mm.
 
 STL has no unit metadata: confirm millimetres at 100% scale when importing.
@@ -91,6 +92,7 @@ STL has no unit metadata: confirm millimetres at 100% scale when importing.
 - `spacingMode` (`"join"` or `"custom"`), `letterOverlap`
 - `plateOutline` (`"follow"` or `"rounded"`), `plateBorder`, `plateThickness`, `letterRelief`, `plateEdgeRadius`
 - `boxShape` (`"rounded"` or `"square"`), `cornerRadius`
+- `plateInset` (`true` sinks the plate into a pocket in the box front; files without it open with `false`, the plate glued over the whole front)
 
 **Older files.** Files without the style fields open as block letters, unchanged. Settings from older versions that no longer exist are accepted and dropped. An old plate outline that no longer exists opens as `"follow"`, and an old box shape that no longer exists opens as `"rounded"`.
 
@@ -134,7 +136,9 @@ The original names, copyrights and licence texts are in `public/licenses/`. Font
 4. Close the union by the border, so the step between the rim and the letters is a soft curve, and trim it to the box width and the desk.
 5. Fill any holes and simplify at 1 µm.
 
-**Plate solid.** The plate is stacked 0.2 mm inset layers: the bottom chamfer, then the quarter-circle top edge, then the bevelled letters. It is joined into one piece and simplified at 1 µm.
+**Plate solid.** The plate is stacked 0.2 mm inset layers: the bottom chamfer, then the quarter-circle top edge, then the bevelled letters. It is joined into one piece and simplified at 1 µm. A sunk plate's rounded layers inset only the edges above the rim (the outline is grown past the frame before insetting, then clipped back).
+
+**Sunk plate pocket.** The square box adds the frame as axis-aligned cubes reaching 0.05 mm into the front wall; the rounded-back box extrudes a footprint carried forward by the plate thickness and cuts the pocket. A rotated extrusion would land microns off the box's own faces and leave Float32 slivers.
 
 **Precision safeguards.** Random sweeps found and fixed several kinds of Float32 coincidence:
 - Pocket skirts on block letters.
@@ -143,7 +147,7 @@ The original names, copyrights and licence texts are in `public/licenses/`. Font
 
 The committed tests pin each case.
 
-**Sweep.** `npm run sweep:name-organiser -- --count 300 --seed 1` generates random designs: names, fonts, both styles, both spacing modes, both outlines, both box shapes, sizes and compartments. It skips designs that validation rejects and checks every exported part with the independent STL inspector: closed, consistently oriented, non-degenerate Float32 triangles and the expected number of pieces. It prints each failure as JSON and exits with an error if there are any. The same seed always gives the same designs.
+**Sweep.** `npm run sweep:name-organiser -- --count 300 --seed 1` generates random designs: names, fonts, both styles, both spacing modes, both outlines, both box shapes, sunk and glued-on plates with 0–1 mm clearance, sizes and compartments. It skips designs that validation rejects and checks every exported part with the independent STL inspector: closed, consistently oriented, non-degenerate Float32 triangles and the expected number of pieces. It prints each failure as JSON and exits with an error if there are any. The same seed always gives the same designs.
 
 **Preview colours.** `GeometryMesh.parts` carries each printable part's export mesh in print orientation. A part may carry several coloured preview pieces, so the plate and its letters preview in their own colours.
 
@@ -153,13 +157,13 @@ Automated tests cover:
 - the schema and validation
 - joined letters, the plate outline and the plate and box solids
 - regression cases from the sweeps
-- fixture hashes for 9 cases (18 STLs)
+- fixture hashes for 10 cases (20 STLs)
 - the browser workflow
 
 These remain manual:
 
-1. Import `validation/name-organiser-stl/07-plaque-default-box.stl` and `07-plaque-default-plate.stl` at 100% scale. The box should be 242.520 × 80 × 28.100 mm. The plate should lie flat at 242.520 × 52.717 × 10 mm.
+1. Import `validation/name-organiser-stl/07-plaque-default-box.stl` and `07-plaque-default-plate.stl` at 100% scale. The box (with its front pocket) should be 248.820 × 86 × 55.870 mm. The plate should lie flat at 242.520 × 52.720 × 10 mm.
 2. Slice the plate at 0.2 mm with a filament change at 6 mm, and the box upright with no supports. Check the plate's first layers and the colour boundary.
-3. Print the default plaque, glue it, and check that the plate's sides sit flush with the box sides.
+3. Print the default plaque, drop the plate into the pocket and check it slides in without force, sits flush with the frame and rim, and leaves a fine even seam. Glue it. Print fixture 09 (plate glued over the front) and check its sides sit flush with the box sides.
 4. For block letters, import `08-block-joined-tray.stl` (189.713 × 80 × 42 mm) and `08-block-joined-letters.stl` (one piece, 15 mm thick), print, glue, and check that the letter tops line up with the rim.
 5. Record the Bambu Studio version, settings, warnings and results in [validation/README.md](validation/README.md).
