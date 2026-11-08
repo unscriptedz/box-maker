@@ -42,7 +42,7 @@ export function boxSurfaces(box: Box, step?: string): EditableSurface[] {
     const sideSurface: EditableSurface = {
       id: `side-${side}`, label: `${side[0].toUpperCase()}${side.slice(1)} side`, kind: 'side',
       axis: 'z', position: height, min: minimumHeight(box), max: MAX_BOX_SIZE, displayOffset: 0,
-      measurementLabel: 'mm tall · whole box', nudgeLabels: HEIGHT_NUDGES,
+      measurementLabel: 'mm tall · whole box', nudgeLabels: HEIGHT_NUDGES, deselectLabel: 'Done resizing the box',
       guidance: `Drag ↔ to change the box ${dimension} around its centre, or ↕ to change the height of the whole box.`,
       bounds: { min: [x0, y0, 0], max: [x1, y1, top] },
       anchor: [(x0 + x1) / 2, (y0 + y1) / 2, top],

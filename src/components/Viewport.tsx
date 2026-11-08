@@ -325,7 +325,7 @@ export function Viewport({ mesh, busy, error, gridVisible, resetToken, fitToken,
           <div>
             <button type="button" disabled={editDisabled || selected.position <= selected.min} aria-label={lowerLabel} onClick={(event) => nudge(-1, event.altKey ? .1 : event.shiftKey ? 10 : 1)}>{selected.axis === 'x' ? '←' : '↓'} 1 mm</button>
             <button type="button" disabled={editDisabled || selected.position >= selected.max} aria-label={raiseLabel} onClick={(event) => nudge(1, event.altKey ? .1 : event.shiftKey ? 10 : 1)}>{selected.axis === 'x' ? '→' : '↑'} 1 mm</button>
-            <button type="button" aria-label="Deselect divider" onClick={() => interaction?.onSelect(null)}>Done</button>
+            <button type="button" aria-label={selected.deselectLabel ?? 'Deselect divider'} onClick={() => interaction?.onSelect(null)}>Done</button>
           </div>
           <small>{selected.guidance ?? 'Use + on the wall to add a divider, or − to remove it.'}</small>
           {selected.actions?.some((action) => action.placement === 'panel') && <div>{selected.actions.filter((action) => action.placement === 'panel').map((action) => <button type="button" key={action.id} disabled={editDisabled || action.disabled} title={action.guidance} onClick={() => interaction?.onAction?.(selected.id, action.id)}>{action.text}</button>)}</div>}

@@ -70,6 +70,8 @@ test('the 3D view speaks of box edges, and the nudge buttons resize the box', as
   await expect(page.locator('.viewport-help')).not.toContainText('divider');
   const grip = await selectSide(page, new Vector3(90, -15, 20), 'Drag box width');
   await expect(page.getByRole('button', { name: 'Make box taller', exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Done resizing the box', exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Deselect divider' })).toHaveCount(0);
   await dragBy(page, grip, new Vector3(88.8, 0, 35), new Vector3(89.8, 0, 35));
   const before = Number(await field(page, 'Width').inputValue());
   await page.getByRole('button', { name: 'Make box wider', exact: true }).click();

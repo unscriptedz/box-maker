@@ -17,6 +17,8 @@ export interface EditableSurface {
   movementScale?: number;
   /** Names of the nudge buttons for this surface; the divider and tray wording is used when absent. */
   nudgeLabels?: { lower: string; raise: string };
+  /** Accessible name of the Done button that deselects this surface; the divider wording is used when absent. */
+  deselectLabel?: string;
   guidance?: string;
   handles?: readonly { id: string; label: string; text: string; guidance: string }[];
   measurementLabel?: string;
