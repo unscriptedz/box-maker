@@ -52,15 +52,15 @@ export function hasUnsavedWork<P extends object>(module: StudioModule<P>, draft:
 }
 
 /** Choose the design type from the file's `format`, then apply that type's strict codec unchanged. */
-export function decodeDesignFile(modules: readonly AnyStudioModule[], contents: string): { module: AnyStudioModule; design: EditableDesign<unknown> } {
+export function decodeDesignFile(modules: readonly AnyStudioModule[], contents: string): { module: AnyStudioModule; design: EditableDesign<unknown>; source?: string } {
   if (typeof contents !== 'string') throw new Error('The design file must contain JSON text.');
   if (new TextEncoder().encode(contents).byteLength > DESIGN_FILE_MAX_BYTES) throw new Error('The design file exceeds the 64 KiB size limit.');
   let parsed: unknown;
   try { parsed = JSON.parse(contents.charCodeAt(0) === 0xfeff ? contents.slice(1) : contents); }
   catch { throw new Error('The design file contains invalid JSON.'); }
   const format = parsed && typeof parsed === 'object' && !Array.isArray(parsed) && Object.hasOwn(parsed, 'format') ? (parsed as { format: unknown }).format : undefined;
-  const module = modules.find((candidate) => candidate.files.format === format);
-  if (module) return { module, design: module.files.decode(contents) };
+  const module = modules.find((candidate) => candidate.files.format === format || (typeof format === 'string' && candidate.files.accepts?.includes(format)));
+  if (module) return { module, design: module.files.decode(contents), source: typeof format === 'string' ? module.files.sourceLabel?.(format) : undefined };
   if (typeof format === 'string' && format.startsWith('formbox-')) throw new Error('This file comes from a different version of Formbox and cannot be opened here.');
   throw new Error('This file is not a Formbox design. Choose a .formbox.json file exported from Formbox.');
 }

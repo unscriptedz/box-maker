@@ -71,7 +71,7 @@ function StudioSession<P extends object>({ module, workspace, initialDraft, init
   const [importing, setImporting] = useState(false);
   const [exportingJson, setExportingJson] = useState(false);
   const [exportError, setExportError] = useState<{ key: string; message: string } | null>(null);
-  const [pendingImport, setPendingImport] = useState<{ module: AnyStudioModule; design: EditableDesign<unknown> } | null>(null);
+  const [pendingImport, setPendingImport] = useState<{ module: AnyStudioModule; design: EditableDesign<unknown>; source?: string } | null>(null);
   const [toast, setToast] = useState<{ text: string; error?: boolean; source?: 'draft' | 'library' } | null>(() => initialToast ? { text: initialToast } : null);
   const [saved, setSaved] = useState(false);
   const [draftSaved, setDraftSaved] = useState(false);
@@ -484,6 +484,7 @@ function StudioSession<P extends object>({ module, workspace, initialDraft, init
           <p className="modal-description">The file was read and its CAD geometry generated. Review it before importing.</p>
           <dl className="import-summary">
             <div><dt>Design name</dt><dd>{pendingImport.design.name}</dd></div>
+            {pendingImport.source && <div><dt>File</dt><dd>{pendingImport.source}</dd></div>}
             <div><dt>Design type</dt><dd>{pendingImport.module.label}</dd></div>
             {pendingImport.module.summaryRows(pendingImport.design.parameters).map((row: DesignSummaryRow) => <div key={row.label}><dt>{row.label}</dt><dd>{row.value}{row.detail && <small>{row.detail}</small>}</dd></div>)}
           </dl>
