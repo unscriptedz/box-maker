@@ -1,5 +1,6 @@
 import type { ManifoldModule } from '../../geometry/manifold';
 import type { Point2 } from '../../geometry/types';
+import { bridgeIslands } from './bridge';
 import { renderedName, trayHeight, trayLength } from './layout';
 import type { NameOrganiserParameters } from './parameters';
 
@@ -44,16 +45,6 @@ function fillHoles(module: ManifoldModule, section: CrossSection, own: Own, side
   return own(new module.CrossSection(outers, 'Positive'));
 }
 
-/** Join separate islands (very wide spacing) with the hull of each neighbouring pair. */
-function joinIslands(module: ManifoldModule, section: CrossSection, own: Own): CrossSection {
-  const pieces = section.decompose().map((piece) => own(piece));
-  if (pieces.length < 2) return section;
-  const centre = (piece: CrossSection) => { const { min, max } = piece.bounds(); return (min[0] + max[0]) / 2; };
-  pieces.sort((a, b) => centre(a) - centre(b));
-  const bridges = pieces.slice(1).map((piece, index) => own(module.CrossSection.hull([pieces[index], piece])));
-  return own(module.CrossSection.union([section, ...bridges]));
-}
-
 /** The plaque's 2D outline: a plate exactly as wide as the box, its bottom on
  * the desk, covering the whole box front up to the rim with square corners. When
  * the box is as tall as the plate (the default) that rectangle is the outline;
@@ -83,7 +74,8 @@ export function plateOutline(module: ManifoldModule, p: NameOrganiserParameters,
       const { min, max } = letters.bounds();
       bulge = own(own(new module.CrossSection([[[min[0], min[1]], [max[0], min[1]], [max[0], max[1]], [min[0], max[1]]]], 'Positive')).offset(b, 'Round', 2, SEGMENTS));
     } else {
-      const merged = joinIslands(module, fillHoles(module, close(letters, MERGE * p.letterHeight, own), own), own);
+      // Letters too far apart to merge (very wide spacing) are bridged into one shape.
+      const merged = bridgeIslands(module, fillHoles(module, close(letters, MERGE * p.letterHeight, own), own), MERGE * p.letterHeight, own);
       bulge = own(merged.offset(b, 'Round', 2, SEGMENTS));
     }
     // Join them, soften the steps between the rim and the letters into curves above

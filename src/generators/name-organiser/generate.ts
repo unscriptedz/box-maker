@@ -3,6 +3,7 @@ import type { ManifoldModule } from '../../geometry/manifold';
 import { composeParts, extractMesh } from '../../geometry/mesh';
 import type { Colour, GeometryMesh } from '../../geometry/types';
 import { boxSolid } from './box';
+import { bridgeIslands } from './bridge';
 import { renderedName, toTray, trayHeight, validateNameOrganiser } from './layout';
 import type { NameOrganiserParameters } from './parameters';
 import { plateSolid, plateSolids } from './plate';
@@ -22,6 +23,9 @@ const SKIRT_BAND = 0.5;
 const SKIRT_REACH = 1;
 /** Pocket outline vertices closer than this (mm) are merged; far below print resolution. */
 const POCKET_SIMPLIFY = 0.001;
+/** How deep into each side a bridge reaches when joining an accent or mark to its
+ * word, as a share of the letter height. */
+const BRIDGE_REACH = 0.06;
 
 type CrossSection = InstanceType<ManifoldModule['CrossSection']>;
 
@@ -74,7 +78,16 @@ export function buildNameOrganiserSolids(module: ManifoldModule, p: NameOrganise
   const rendered = renderedName(p)!;
   // The font baseline is the desk. Trim round overshoot below it so every
   // letter stands flat on its whole foot instead of rocking on a curve.
-  const outlines = own(new module.CrossSection(rendered.polygons, 'Positive'));
+  // Joined letters print one piece per word: an accent, dot or quote mark that
+  // would float free is bridged to the nearest part of its word.
+  let outlines: CrossSection;
+  if (p.spacingMode === 'join') {
+    const words = [...new Set(rendered.words)].map((word) => {
+      const shapes = rendered.shapes.filter((_, index) => rendered.words[index] === word);
+      return bridgeIslands(module, own(new module.CrossSection(shapes.flat(), 'Positive')), BRIDGE_REACH * p.letterHeight, own);
+    });
+    outlines = words.length === 1 ? words[0] : own(module.CrossSection.union(words));
+  } else outlines = own(new module.CrossSection(rendered.polygons, 'Positive'));
   const span = rendered.width + rendered.height + 10;
   const aboveDesk = own(new module.CrossSection([[[-span, 0], [span, 0], [span, span], [-span, span]]], 'Positive'));
   // Lift the flat bottoms clear of the desk: only the tray's underside touches it.

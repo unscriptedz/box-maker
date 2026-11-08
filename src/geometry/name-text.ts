@@ -11,6 +11,8 @@ export interface RenderedName {
   islands: IslandBounds[];
   /** The same polygons grouped per glyph shape: an outer contour followed by its holes. */
   shapes: Point2[][][];
+  /** The word each shape belongs to, counting words from 0; a space starts the next word. */
+  words: number[];
   /** Characters reaching more than DESCENDER_LIMIT of the capital height below the baseline, in order of appearance. */
   descenders: string[];
   width: number;
@@ -83,12 +85,14 @@ export function renderName(name: string, fontId: FontId, letterHeight: number, l
   const font = getFont(fontId);
   const characters = [...name];
   // Pass one: glyph contours at size 1 with their advances.
-  const placed: { character: string; advance: number; shapes: Point2[][][] }[] = [];
+  const placed: { character: string; advance: number; shapes: Point2[][][]; word: number }[] = [];
+  let word = 0;
   for (const character of characters) {
+    if (character === ' ') word++;
     const glyph = font.data.glyphs[character];
     if (!glyph) continue;
     const advance = glyph.ha / font.data.resolution;
-    placed.push({ character, advance, shapes: character === ' ' ? [] : font.generateShapes(character, 1).map(shapeContours) });
+    placed.push({ character, advance, shapes: character === ' ' ? [] : font.generateShapes(character, 1).map(shapeContours), word });
   }
   const outlined = placed.flatMap(({ shapes }) => shapes.flat(2));
   if (!outlined.length) return null;
@@ -100,6 +104,7 @@ export function renderName(name: string, fontId: FontId, letterHeight: number, l
   // Pass two: advance each character in millimetres, adding spacing between characters
   // (or, when joining, overlapping each letter with the one before it).
   const scaledShapes: Point2[][][] = [];
+  const words = placed.flatMap(({ shapes, word: index }) => shapes.map(() => index));
   if (options.overlap === undefined) {
     let offset = 0;
     placed.forEach(({ advance, shapes }, index) => {
@@ -129,5 +134,5 @@ export function renderName(name: string, fontId: FontId, letterHeight: number, l
   const shapes = scaledShapes.map((shape) => shape.map((polygon) => polygon.map(([x, y]): Point2 => [x - centreX, y])));
   const centred = shapes.flat();
   const islands = centred.filter((polygon) => signedArea(polygon) > 0).map(bounds);
-  return { polygons: centred, islands, shapes, descenders, width: box.maxX - box.minX, height: box.maxY };
+  return { polygons: centred, islands, shapes, words, descenders, width: box.maxX - box.minX, height: box.maxY };
 }

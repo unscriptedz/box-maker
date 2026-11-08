@@ -7,7 +7,7 @@ import { generateGeometry } from '../src/generators';
 import { renderName } from '../src/geometry/name-text';
 import { FONT_IDS } from '../src/fonts';
 import { DEFAULT_NAME_ORGANISER, type NameOrganiserParameters } from '../src/generators/name-organiser/parameters';
-import { renderedName, toTray, trayHeight, trayLength } from '../src/generators/name-organiser/layout';
+import { renderedName, toTray, trayHeight, trayLength, validateNameOrganiser } from '../src/generators/name-organiser/layout';
 import { buildNameOrganiserSolids } from '../src/generators/name-organiser/generate';
 import { inspectStl } from './helpers/inspect-stl';
 
@@ -162,5 +162,22 @@ describe('block letters as the full-height front', () => {
   it('prints one piece per word', () => {
     const [, letters] = generateGeometry(module, 'name-organiser', block({ name: 'ANN MARIE' })).parts!;
     inspectStl(encodeBinaryStl(letters.mesh), { components: 2 });
+  });
+  // Review Important 2: accents, dots and quote marks that would float free are
+  // bridged into their word, so each word still prints as one piece.
+  it.each(FONT_IDS)('bridges accents and punctuation into one piece per word (%s)', (font) => {
+    for (const name of ['ÉLODIE', 'ZOË', 'RENÉE', '"JO"', 'ZOË ÉLODIE']) {
+      const p = block({ name, font });
+      if (validateNameOrganiser(p).length) continue;
+      const [, letters] = generateGeometry(module, 'name-organiser', p).parts!;
+      try { inspectStl(encodeBinaryStl(letters.mesh), { components: name.split(' ').length }); }
+      catch (error) { throw new Error(`${name}: ${(error as Error).message}`); }
+    }
+  });
+  it.each(['ÉLODIE', 'ZOË', 'RENÉE'])('bridges %s in the default font into one front piece', (name) => {
+    const p = block({ name });
+    expect(validateNameOrganiser(p)).toEqual([]);
+    const [, letters] = generateGeometry(module, 'name-organiser', p).parts!;
+    inspectStl(encodeBinaryStl(letters.mesh), { components: 1 });
   });
 });

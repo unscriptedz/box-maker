@@ -103,6 +103,15 @@ describe('joined letters', () => {
     const spaced = renderName('A V', 'archivo-black', 42, 0, { overlap: 1.5 })!, wider = renderName('A V', 'archivo-black', 42, 3, { overlap: 1.5 })!;
     expect(wider.width - spaced.width).toBeCloseTo(6, 6);
   });
+  it('numbers the word each shape belongs to', () => {
+    for (const options of [{}, { overlap: 1.5 }]) {
+      const r = renderName('AB  ÉO', 'sniglet', 42, 2, options)!;
+      expect(r.words).toHaveLength(r.shapes.length);
+      // A and B, then (after two spaces) the É body, its accent and the O.
+      expect(r.words.slice(0, 2)).toEqual([0, 0]);
+      expect(new Set(r.words.slice(2))).toEqual(new Set([2]));
+    }
+  });
   it('keeps the old placement when no overlap is given', () => {
     expect(renderName('CHLOE', 'archivo-black', 42, 2, {})).toEqual(renderName('CHLOE', 'archivo-black', 42, 2));
   });
