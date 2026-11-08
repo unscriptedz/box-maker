@@ -13,10 +13,9 @@ The application implements two generators: `storage-box` and `storage-organiser`
 | `src/generators/storage-box/generate.ts`, `outline.ts` | Box-specific outline, CAD construction and validation |
 | `src/generators/storage-box/definition.ts` | Headless `storage-box` definition |
 | `src/generators/storage-box/persistence.ts` | Box storage namespace and JSON file codec |
-| `src/generators/storage-box/StorageBoxEditor.tsx`, `studio.tsx` | Box controls and React studio composition |
-| `src/generators/name-organiser/` | Personalised name caddies: parameters, strict schema (plaque fields optional), persistence, derived tray (`toTray`/`withLayout`), validation and build-plate warnings, plate outline (`plate-outline.ts`), one-piece plate (`plate.ts`), square or rounded box with clipped dividers and cloud rims (`box.ts`), two-part CAD for plaques and block letters, editor and studio adapter reusing the organiser layout and 3D divider editing |
+| `src/generators/name-organiser/` | Personalised name caddies: parameters, strict schema (plaque fields optional), persistence, derived tray (`toTray`/`withLayout`), validation and build-plate warnings, plate outline (`plate-outline.ts`), one-piece plate (`plate.ts`), square or rounded box with clipped dividers and cloud rims (`box.ts`), two-part CAD for plaques and block letters, and their print notes (`print-notes.ts`) |
 | `src/fonts/`, `src/geometry/name-text.ts` | Bundled OFL display fonts (typeface JSON, `npm run fonts:convert`) and per-character name rendering |
-| `src/generators/storage-organiser/` | Rectangular tray/grid parameters, resolved wall model, CAD, 2D layout, 3D editing adapter, controls and separate storage/file adapters |
+| `src/generators/storage-organiser/` | Rectangular tray/grid parameters, resolved wall model, CAD, layout maths and separate storage/file adapters |
 | `src/studio/workspace.ts` | Cross-type services: combined library listing, unsaved-work check, file-format detection and the App workspace contract |
 | `src/studio/history.ts` | Bounded, opt-in parameter history with grouped edits; geometry and camera state are excluded |
 | `src/studio/DesignStudio.tsx`, `types.ts` | Shared typed editor lifecycle, library, import review, export and presentation slots |
@@ -120,16 +119,6 @@ The box's stored-record parser retains the existing permissive read policy. Its 
 No `generatorId`, library ID, timestamp or mesh field is added to existing files. Unsupported formats, versions or units are rejected. Import chooses the codec from the file's `format` (`decodeDesignFile` in `src/studio/workspace.ts`) and the review names the detected design type before switching to it; each codec's strict validation is unchanged. See `DESIGN_FILES.md` for the public file schema and import-review behavior.
 
 Existing imports from `src/storage.ts`, `src/design-file.ts`, `src/types.ts` and the old box geometry entry points remain compatibility adapters. New shared code should import parameter-independent contracts directly, while box code should import its own module's parameters.
-
-## Unified container model (headless foundation)
-
-`src/generators/container/` is the foundation for one designer covering boxes and organisers. It is not yet used by the studio, worker, storage or file import/export; the two existing generators, their editors, libraries and formats are unchanged.
-
-- `parameters.ts` defines `ContainerParameters` with Width = X (left to right), Depth = Y (front to back) and Height = Z: shape (outline, corner radius, polygon sides), exterior size, wall/floor thickness, optional per-side heights, optional `GridCompartments`, one floor label, and `origin`, the proven builder a design came from. Future layouts (partial walls, per-wall heights) add another compartment `kind`; future label placements, wall profiles and lids are separate additions rather than changes to these fields.
-- `convert.ts` provides `fromBox`, `fromOrganiser`, `toBox` and `toOrganiser`. Organiser `length`/`width` map to `width`/`depth`; wall positions keep their X/Y axes. Values and optional-field presence are copied exactly. A `to…` conversion succeeds only when converting its result back reproduces the design exactly; otherwise it throws `ContainerConversionError` naming every field that would be lost. Its `geometryOnly` option ignores settings that cannot change the solid (corner radius on a rectangle, label style without visible text, divider settings of a 1 × 1 layout) and is used only to choose a builder, never to write files.
-- `builders.ts` selects a builder: the design's original builder first, so existing and ambiguous designs (an empty rectangular tray fits both) keep identical STL bytes, then the other proven builder when it represents the same solid. Combinations neither can build exactly (for example rounded or polygon compartments, or a labelled organiser) return `builder: null` for the composed builder planned later. `generateContainer` builds through the unchanged legacy generators and their validation.
-
-`tests/container.test.ts` round-trips every fixture and 1,000 seeded random designs per generator, compares JSON output and stored-record parsing, checks rejections and builder choice, and confirms all 21 STL fixtures and random samples build byte-identically through the container path.
 
 ## Adding a generator later
 

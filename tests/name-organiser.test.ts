@@ -7,7 +7,6 @@ import { nameOrganiserFiles, nameOrganiserStorage } from '../src/generators/name
 import { editNameOrganiserNumber, nameMetrics, plateWidth, renderedName, nameOrganiserWarnings, toTray, trayHeight, trayLength, validateNameOrganiser, withLayout } from '../src/generators/name-organiser/layout';
 import { formatMm } from '../src/generators/storage-organiser/layout';
 import { renderName } from '../src/geometry/name-text';
-import { nameOrganiserStudioModule } from '../src/generators/name-organiser/studio';
 
 describe('name organiser schema and persistence', () => {
   let items: Map<string, string>;
@@ -266,15 +265,6 @@ describe('new fonts in block style', () => {
   it('rejects a hanging J in block style only', () => {
     expect(validateNameOrganiser({ ...BLOCK_NAME_ORGANISER, name: 'JO', font: 'titan-one' })).toContain('These letters hang below the others and cannot stand flat: J. Choose another font.');
     expect(validateNameOrganiser({ ...DEFAULT_NAME_ORGANISER, name: 'JO', font: 'titan-one' }).join(' ')).not.toContain('hang below');
-  });
-});
-
-describe('design summary', () => {
-  const detail = (p: NameOrganiserParameters) => nameOrganiserStudioModule.summaryRows(p).find(({ label }) => label.startsWith('Overall'))!.detail;
-  it('describes the spare length at each end truthfully', () => {
-    expect(detail({ ...FLAT_PLAQUE, endMargin: 4 })).toBe('The box fits the name and its 5 mm border, with 4 mm spare at each end.');
-    expect(detail({ ...BLOCK_NAME_ORGANISER, endMargin: 0 })).toBe('The tray fits the name with 0 mm spare at each end.');
-    expect(detail({ ...DEFAULT_NAME_ORGANISER, lengthMode: 'custom', trayLength: 300 })).toBe('Custom length.');
   });
 });
 

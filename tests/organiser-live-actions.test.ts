@@ -5,7 +5,6 @@ import { encodeBinaryStl } from '../src/geometry/stl';
 import { generateGeometry } from '../src/generators';
 import { storageOrganiserDescriptor, TRAY_SIDES, type OrganiserParameters } from '../src/generators/storage-organiser/parameters';
 import { addDivider, compartmentSpans, dividerInsertion, dividerPositions, editablePositions, editOrganiserNumber, editSideHeight, effectiveDividerHeight, matchSideHeights, moveDivider, removeDivider, resizeTray, sideHeight, trayResizeBounds, validateOrganiser } from '../src/generators/storage-organiser/layout';
-import { actOnOrganiserSurface, moveOrganiserSurface, organiserSurfaces } from '../src/generators/storage-organiser/viewport-editing';
 import { parseOrganiserParameters } from '../src/generators/storage-organiser/schema';
 import { storageOrganiserFiles } from '../src/generators/storage-organiser/persistence';
 import { inspectStl } from './helpers/inspect-stl';
@@ -34,14 +33,13 @@ describe('wall add/remove and independent outer side heights', () => {
   it('removes the exact selected divider and can add again from an open tray', () => {
     let p = defaults();
     const last = dividerPositions(p, 'column')[1];
-    p = actOnOrganiserSurface(p, 'column-1', 'remove').parameters;
+    p = removeDivider(p, 'column', 0);
     expect(dividerPositions(p, 'column')).toEqual([last]);
     p = removeDivider(removeDivider(p, 'column', 0), 'row', 0);
     expect([p.layout.rows, p.layout.columns]).toEqual([1, 1]);
-    expect(organiserSurfaces(p).filter((surface) => surface.pickable !== false)).toHaveLength(4);
-    const result = actOnOrganiserSurface(p, 'side-front', 'add');
-    expect(result.selectedId).toBe('row-1'); expect(result.parameters.layout.rows).toBe(2);
-    inspectStl(encodeBinaryStl(generateGeometry(module, 'storage-organiser', result.parameters)));
+    const added = addDivider(p, 'row');
+    expect(added.layout.rows).toBe(2);
+    inspectStl(encodeBinaryStl(generateGeometry(module, 'storage-organiser', added)));
   });
 
   it('prevents adding walls in tiny spaces, beyond 20 columns, or above the lowest rim', () => {
@@ -55,7 +53,7 @@ describe('wall add/remove and independent outer side heights', () => {
   });
 
   it('keeps planar coordinates and the other three heights unchanged when raising one side', () => {
-    const p = defaults(), next = moveOrganiserSurface(p, 'side-left', 73.123456789);
+    const p = defaults(), next = editSideHeight(p, 'left', 73.123456789);
     expect(next.sideHeights).toEqual({ front: 35, back: 35, left: 73.123456789, right: 35 });
     expect(next.height).toBe(73.123456789); expect(next.layout).toEqual(p.layout);
     expect(effectiveDividerHeight(next)).toBe(32.6);
@@ -87,15 +85,13 @@ describe('wall add/remove and independent outer side heights', () => {
 });
 
 describe('matching outer walls to the selected side', () => {
-  const cases = TRAY_SIDES.flatMap((side) => (['tray', 'custom'] as const).flatMap((heightMode) => (['side', 'resize'] as const).map((handle) => ({ side, heightMode, handle }))));
-  it.each(cases)('copies $side height from its $handle handle with $heightMode dividers, preserving exact measurements and STL material', ({ side, heightMode, handle }) => {
+  const cases = TRAY_SIDES.flatMap((side) => (['tray', 'custom'] as const).map((heightMode) => ({ side, heightMode })));
+  it.each(cases)('copies the $side height with $heightMode dividers, preserving exact measurements and STL material', ({ side, heightMode }) => {
     let p = moveDivider(defaults(), 'column', 0, 31.234567891);
     p = { ...p, layout: { ...p.layout, heightMode, dividerHeight: 10.111111111 } };
     for (const [i, key] of TRAY_SIDES.entries()) p = editSideHeight(p, key, [15.123456789, 60.234567891, 40.345678912, 25.456789123][i]);
-    const height = sideHeight(p, side), id = `${handle}-${side}`;
-    const result = actOnOrganiserSurface(p, id, 'equal-height'), next = result.parameters;
-    expect(next).toEqual(matchSideHeights(p, side));
-    expect(result.selectedId).toBe(id);
+    const height = sideHeight(p, side);
+    const next = matchSideHeights(p, side);
     expect(next.height).toBe(height);
     expect(next.sideHeights).toBeUndefined();
     expect(TRAY_SIDES.map((key) => sideHeight(next, key))).toEqual(TRAY_SIDES.map(() => height));
@@ -114,16 +110,6 @@ describe('matching outer walls to the selected side', () => {
     const restored = storageOrganiserFiles.decode(storageOrganiserFiles.encode({ name: 'Matched selected side', parameters: next })).parameters;
     expect(restored).toEqual(next);
     expect(encodeBinaryStl(generateGeometry(module, 'storage-organiser', restored))).toEqual(bytes);
-  });
-
-  it('disables matching on a uniform tray and ignores requests on an internal divider', () => {
-    const p = defaults();
-    for (const id of ['side-front', 'resize-front']) {
-      expect(organiserSurfaces(p).find((surface) => surface.id === id)!.actions!.find((action) => action.id === 'equal-height')!.disabled).toBe(true);
-      expect(actOnOrganiserSurface(p, id, 'equal-height').parameters).toBe(p);
-    }
-    const stepped = editSideHeight(p, 'front', 15);
-    expect(actOnOrganiserSurface(stepped, 'column-1', 'equal-height').parameters).toBe(stepped);
   });
 });
 
@@ -201,13 +187,9 @@ describe('live footprint resizing', () => {
     expect(encodeBinaryStl(generateGeometry(module, 'storage-organiser', restored))).toEqual(encodeBinaryStl(generateGeometry(module, 'storage-organiser', p)));
   });
 
-  it.each(TRAY_SIDES)('resizes from the %s handle without changing wall heights or thickness', (side) => {
+  it.each(['length', 'width'] as const)('resizes the %s without changing wall heights or thickness', (dimension) => {
     const p = editSideHeight(defaults(), 'front', 25);
-    const target = organiserSurfaces(p).find(({ id }) => id === `resize-${side}`)!;
-    expect(target.pickable).toBe(false);
-    expect(target.movementScale).toBe(side === 'left' || side === 'front' ? -2 : 2);
-    const resized = moveOrganiserSurface(p, target.id, 211.123456789);
-    const dimension = side === 'left' || side === 'right' ? 'length' : 'width';
+    const resized = resizeTray(p, dimension, 211.123456789);
     expect(resized[dimension]).toBe(211.123456789);
     expect(resized.sideHeights).toEqual(p.sideHeights);
     expect(resized.height).toBe(p.height); expect(resized.wallThickness).toBe(p.wallThickness);

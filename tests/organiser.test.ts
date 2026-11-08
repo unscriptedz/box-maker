@@ -9,8 +9,8 @@ import { compartmentSpans, dividerBounds, dividerPositions, editOrganiserNumber,
 import { parseOrganiserParameters, parseStoredOrganiser } from '../src/generators/storage-organiser/schema';
 import { storageOrganiserFiles, storageOrganiserStorage } from '../src/generators/storage-organiser/persistence';
 import { inspectStl } from './helpers/inspect-stl';
-import { storageOrganiserStudioModule } from '../src/generators/storage-organiser/studio';
-import { organiserSurfaces } from '../src/generators/storage-organiser/viewport-editing';
+import { boxStudioModule } from '../src/generators/box/studio';
+import { fromOrganiser } from '../src/generators/box/convert';
 import { validateTray } from '../src/generators/storage-organiser/layout';
 
 let module: ManifoldModule;
@@ -267,19 +267,18 @@ describe('displayed organiser measurements', () => {
   // 44.800000000000004, as produced by a 0.1 mm-snapped 3D side-height drag.
   const matched: OrganiserParameters = { ...parameters(), height: 43.7, layout: { ...DEFAULT_ORGANISER.layout, heightMode: 'tray' } };
   const stepped: OrganiserParameters = { ...matched, height: 43.7 + 1.1, sideHeights: { front: 43.7 + 1.1, back: 43.7, left: 43.7, right: 43.7 } };
-  const row = (p: OrganiserParameters, label: string) => storageOrganiserStudioModule.summaryRows(p).find((entry) => entry.label === label)!.value;
+  // Organisers open in the box maker, which shows them with the box's names.
+  const row = (p: OrganiserParameters, label: string) => boxStudioModule.summaryRows(fromOrganiser(p)).find((entry) => entry.label === label)!.value;
 
-  it('formats the computed matched divider height as 41.3 mm while CAD keeps the exact value', () => {
+  it('keeps the exact computed matched divider height in CAD', () => {
     expect(effectiveDividerHeight(matched)).toBe(43.7 - 2.4);
     expect(effectiveDividerHeight(matched)).not.toBe(41.3);
-    expect(row(matched, 'Dividers')).toBe('1.8 mm thick · 41.3 mm above floor · follows tray height');
     expect(resolveGrid(matched).every(({ heightAboveFloor }) => heightAboveFloor === 43.7 - 2.4)).toBe(true);
   });
 
-  it('formats side heights, dimensions, 3D guidance and validation limits without changing stored values', () => {
-    expect(row(stepped, 'Side heights')).toBe('front: 44.8 mm · back: 43.7 mm · left: 43.7 mm · right: 43.7 mm');
-    expect(row(stepped, 'Outside length × width × height')).toBe('180 × 120 × 44.8 mm');
-    expect(organiserSurfaces(stepped).find(({ id }) => id === 'side-front')!.actions!.find(({ id }) => id === 'equal-height')!.guidance).toBe("Set all four outer sides to this side's height (44.8 mm).");
+  it('formats side heights, dimensions and validation limits without changing stored values', () => {
+    expect(row(stepped, 'Wall heights')).toBe('Front 44.8 · back 43.7 · left 43.7 · right 43.7 mm');
+    expect(row(stepped, 'Width × depth × height')).toBe('180 × 120 × 44.8 mm');
     expect(validateTray({ ...stepped, floorThickness: 5.1, sideHeights: { ...stepped.sideHeights!, back: 5 } })).toContain('back side height must be between 5.7 and 500 mm.');
     const decoded = storageOrganiserFiles.decode(storageOrganiserFiles.encode({ name: 'Precise', parameters: stepped }));
     expect(decoded.parameters.sideHeights!.front).toBe(43.7 + 1.1);
@@ -288,7 +287,7 @@ describe('displayed organiser measurements', () => {
 
   it('keeps exact user-entered precision available beyond the 0.001 mm display', () => {
     const precise: OrganiserParameters = { ...parameters(), length: 183.456789 };
-    expect(row(precise, 'Outside length × width × height')).toBe('183.457 × 120 × 35 mm');
+    expect(row(precise, 'Width × depth × height')).toBe('183.457 × 120 × 35 mm');
     expect(storageOrganiserFiles.decode(storageOrganiserFiles.encode({ name: 'Precise', parameters: precise })).parameters.length).toBe(183.456789);
   });
 });

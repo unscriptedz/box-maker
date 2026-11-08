@@ -196,21 +196,23 @@ describe('sunk plaque exports', () => {
 
 describe('sunk plate wording', () => {
   it('tells the maker to drop the plate into the pocket', async () => {
-    const { plaquePrintInstructions } = await import('../src/generators/name-organiser/NameOrganiserEditor');
+    const { plaquePrintInstructions } = await import('../src/generators/name-organiser/print-notes');
     expect(plaquePrintInstructions(plaque())).toContain('Drop the plate into the front pocket and glue it to the box front.');
     expect(plaquePrintInstructions(plaque({ plateInset: false }))).toContain('Glue the plate to the front of the box.');
   });
 
-  it('describes the pocket in the summary and the help', async () => {
-    const { nameOrganiserStudioModule } = await import('../src/generators/name-organiser/studio');
+  it('describes the plaque in the box summary and the pocket in the help', async () => {
+    const { boxStudioModule } = await import('../src/generators/box/studio');
+    const { fromNameOrganiser } = await import('../src/generators/box/convert');
+    const { FONT_LABELS } = await import('../src/fonts');
     const { NAME_HELP } = await import('../src/generators/name-organiser/help');
-    const rows = (p: NameOrganiserParameters) => nameOrganiserStudioModule.summaryRows(p);
-    const fit = (p: NameOrganiserParameters) => rows(p).find(({ label }) => label.startsWith('Overall'))!.detail;
-    expect(rows(plaque()).find(({ label }) => label === 'Plate')!.value).toContain('sunk into the box front');
-    expect(rows(plaque()).find(({ label }) => label === 'Plate fit')!.value).toBe('0.15 mm clearance at the sides and bottom');
-    expect(rows(plaque({ plateInset: false })).find(({ label }) => label === 'Plate fit')).toBeUndefined();
-    expect(fit(plaque({ endMargin: 4 }))).toBe('The box fits the name, its 5 mm border and the 3 mm frame round the plate, with 4 mm spare at each end.');
-    expect(fit(plaque({ endMargin: 4, plateInset: false }))).toBe('The box fits the name and its 5 mm border, with 4 mm spare at each end.');
+    const p = plaque();
+    const box = fromNameOrganiser(p);
+    const rows = boxStudioModule.summaryRows(box);
+    expect(rows.find(({ label }) => label === 'Front')!.value).toBe(`Plaque · “${p.name}” in ${FONT_LABELS[p.font]}`);
+    expect(rows.find(({ label }) => label === 'Width × depth × height')!.value).toBe(`${boxStudioModule.measurements(box).map(formatMm).join(' × ')} mm`);
+    expect(rows.find(({ label }) => label === 'Floor label')).toBeUndefined();
+    expect(boxStudioModule.exportSummary(box)).toMatchObject({ partCount: 2, partLabels: ['box', 'plate'] });
     expect(NAME_HELP.plateInset).toMatch(/sides and bottom/);
     expect(NAME_HELP.plateClearance).toMatch(/plate/);
   });

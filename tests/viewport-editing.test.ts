@@ -1,32 +1,17 @@
 import { describe, expect, it } from 'vitest';
 import { Ray, Vector3 } from 'three';
 import { dividerDragPlane, surfaceAtPoint } from '../src/components/viewport-editing';
-import { organiserSurfaces, moveOrganiserSurface } from '../src/generators/storage-organiser/viewport-editing';
-import { storageOrganiserDescriptor } from '../src/generators/storage-organiser/parameters';
-import { dividerPositions } from '../src/generators/storage-organiser/layout';
+import { boxSurfaces } from '../src/generators/box/viewport-editing';
+import { DEFAULT_BOX } from '../src/generators/box/parameters';
 
-describe('3D wall picking and world-space dragging', () => {
-  it('maps validated wall bounds and movement to the same editable grid', () => {
-    const p = storageOrganiserDescriptor.createDefaultParameters();
-    const surfaces = organiserSurfaces(p);
-    expect(surfaces.filter((surface) => surface.pickable !== false)).toHaveLength(7);
-    const column = surfaces.find(({ id }) => id === 'column-1')!;
-    const row = surfaces.find(({ id }) => id === 'row-1')!;
-    expect(column.axis).toBe('x'); expect(row.axis).toBe('y');
-    expect(column.bounds.min[2]).toBe(2.4); expect(column.bounds.max[2]).toBe(35);
-    const moved = moveOrganiserSurface(p, column.id, column.position + 10.123456);
-    expect(dividerPositions(moved, 'column')[0]).toBeCloseTo(dividerPositions(p, 'column')[0] + 10.123456, 8);
-    expect(dividerPositions(moved, 'row')).toEqual(dividerPositions(p, 'row'));
-    expect(moved.layout.dividerHeight).toBe(p.layout.dividerHeight);
-  });
-
-  it('selects the clicked face at a divider crossing and selects outer sides separately', () => {
-    const surfaces = organiserSurfaces(storageOrganiserDescriptor.createDefaultParameters());
-    const column = surfaces[0], row = surfaces[2];
-    const point = new Vector3(column.position, row.position, 20);
-    expect(surfaceAtPoint(surfaces, point, new Vector3(1, 0, 0))?.id).toBe(column.id);
-    expect(surfaceAtPoint(surfaces, point, new Vector3(0, 1, 0))?.id).toBe(row.id);
+describe('3D picking and world-space dragging', () => {
+  it('selects each clicked outer side separately and ignores the floor', () => {
+    // The default box: 180 × 120 × 35 mm with 2.4 mm walls, centred on the origin.
+    const surfaces = boxSurfaces(DEFAULT_BOX, 'size');
     expect(surfaceAtPoint(surfaces, new Vector3(0, -60, 20), new Vector3(0, -1, 0))?.id).toBe('side-front');
+    expect(surfaceAtPoint(surfaces, new Vector3(0, 60, 20), new Vector3(0, 1, 0))?.id).toBe('side-back');
+    expect(surfaceAtPoint(surfaces, new Vector3(-90, 0, 20), new Vector3(-1, 0, 0))?.id).toBe('side-left');
+    expect(surfaceAtPoint(surfaces, new Vector3(90, 0, 20), new Vector3(1, 0, 0))?.id).toBe('side-right');
     expect(surfaceAtPoint(surfaces, new Vector3(0, 0, 0), new Vector3(0, 0, -1))).toBeNull();
   });
 

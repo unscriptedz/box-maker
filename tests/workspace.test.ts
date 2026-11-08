@@ -1,18 +1,22 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { storageBoxStudioModule } from '../src/generators/storage-box/studio';
-import { storageOrganiserStudioModule } from '../src/generators/storage-organiser/studio';
+import { boxStudioModule } from '../src/generators/box/studio';
+import { DEFAULT_BOX } from '../src/generators/box/parameters';
+import { fromOrganiser, fromStorageBox } from '../src/generators/box/convert';
+import { BOX_KEYS } from '../src/generators/box/library';
 import { DEFAULT_PARAMETERS, type BoxParameters } from '../src/generators/storage-box/parameters';
 import { DEFAULT_ORGANISER, type OrganiserParameters } from '../src/generators/storage-organiser/parameters';
 import { storageBoxFiles } from '../src/generators/storage-box/persistence';
 import { storageOrganiserFiles } from '../src/generators/storage-organiser/persistence';
 import { decodeDesignFile, hasUnsavedWork, loadLibrary, sameValue } from '../src/studio/workspace';
+import type { Box } from '../src/generators/box/model';
 
-const modules = [storageBoxStudioModule, storageOrganiserStudioModule];
+const modules = [boxStudioModule];
 const box: BoxParameters = { ...DEFAULT_PARAMETERS, width: 123.456789, depth: 87.35, label: 'B8O' };
 const organiser: OrganiserParameters = {
   ...DEFAULT_ORGANISER, length: 183.456789,
   layout: { ...DEFAULT_ORGANISER.layout, heightMode: 'tray', columnPositions: [58.1, 120.123456789] },
 };
+const precise: Box = { ...DEFAULT_BOX, width: 183.456789 };
 const record = <P>(id: string, name: string, parameters: P, updatedAt: string) => ({ id, name, parameters, updatedAt });
 
 describe('unified design library', () => {
@@ -25,27 +29,30 @@ describe('unified design library', () => {
     });
   });
 
-  it('lists both libraries newest first without writing to either', () => {
-    items.set('formbox.designs.v1', JSON.stringify({ version: 1, designs: [record('b1', 'Older box', box, '2026-10-01T00:00:00.000Z'), record('b2', 'Newest box', DEFAULT_PARAMETERS, '2026-10-30T00:00:00.000Z')] }));
+  it('lists the box library and the old libraries newest first without writing to any', () => {
+    items.set('formbox.designs.v1', JSON.stringify({ version: 1, designs: [record('b1', 'Older box', box, '2026-10-01T00:00:00.000Z')] }));
     items.set('formbox.organisers.v1', JSON.stringify({ version: 1, designs: [record('o1', 'Parts tray', organiser, '2026-10-15T00:00:00.000Z')] }));
+    items.set(BOX_KEYS.library, JSON.stringify({ version: 1, designs: [record('n1', 'Newest box', precise, '2026-10-30T00:00:00.000Z')] }));
     const before = new Map(items);
     const entries = loadLibrary(modules);
-    expect(entries.map(({ design, module }) => [design.name, module.label])).toEqual([['Newest box', 'Storage Box'], ['Parts tray', 'Storage Organiser'], ['Older box', 'Storage Box']]);
-    expect(entries[1].design.parameters).toStrictEqual(organiser);
-    expect(entries[2].design.parameters).toStrictEqual(box);
+    expect(entries.map(({ design, module }) => [design.name, module.label])).toEqual([['Newest box', 'Box'], ['Parts tray', 'Box'], ['Older box', 'Box']]);
+    expect(entries[0].design.parameters).toStrictEqual(precise);
+    expect(entries[1].design.parameters).toStrictEqual(fromOrganiser(organiser));
+    expect(entries[2].design.parameters).toStrictEqual(fromStorageBox(box));
     expect(items).toEqual(before);
   });
 
   it('keeps designs that share an ID in different libraries separate', () => {
     items.set('formbox.designs.v1', JSON.stringify({ version: 1, designs: [record('shared', 'Box', box, '2026-10-01T00:00:00.000Z')] }));
     items.set('formbox.organisers.v1', JSON.stringify({ version: 1, designs: [record('shared', 'Tray', organiser, '2026-10-02T00:00:00.000Z')] }));
-    const organiserBytes = items.get('formbox.organisers.v1');
+    const before = new Map(items);
     const entries = loadLibrary(modules);
-    expect(entries.map(({ key }) => key)).toEqual(['storage-organiser:shared', 'storage-box:shared']);
-    const boxEntry = entries.find(({ module }) => module === storageBoxStudioModule)!;
-    boxEntry.module.storage.deleteDesign(boxEntry.design.id);
-    expect(items.get('formbox.organisers.v1')).toBe(organiserBytes);
-    expect(loadLibrary(modules).map(({ key }) => key)).toEqual(['storage-organiser:shared']);
+    expect(entries.map(({ key }) => key)).toEqual(['box:storage-organiser:shared', 'box:storage-box:shared']);
+    boxStudioModule.storage.deleteDesign(entries[1].design.id);
+    // Deleting hides the old design; neither old library is rewritten.
+    expect(items.get('formbox.designs.v1')).toBe(before.get('formbox.designs.v1'));
+    expect(items.get('formbox.organisers.v1')).toBe(before.get('formbox.organisers.v1'));
+    expect(loadLibrary(modules).map(({ key }) => key)).toEqual(['box:storage-organiser:shared']);
   });
 
   it('skips an unreadable library without hiding the other or rewriting it', () => {
@@ -57,23 +64,22 @@ describe('unified design library', () => {
 });
 
 describe('unsaved work detection', () => {
-  const saved = [record('a', 'Parts box', box, '2026-10-01T00:00:00.000Z')];
+  const saved = [record('a', 'Parts box', precise, '2026-10-01T00:00:00.000Z')];
 
   it('treats empty, default and saved-and-unchanged drafts as safe to replace', () => {
-    expect(hasUnsavedWork(storageBoxStudioModule, null, saved)).toBe(false);
-    expect(hasUnsavedWork(storageBoxStudioModule, { name: 'Anything', parameters: { ...DEFAULT_PARAMETERS }, id: null }, saved)).toBe(false);
-    expect(hasUnsavedWork(storageBoxStudioModule, { name: 'Parts box', parameters: { ...box }, id: 'a' }, saved)).toBe(false);
-    expect(hasUnsavedWork(storageBoxStudioModule, { name: '  Parts box  ', parameters: { ...box }, id: 'a' }, saved)).toBe(false);
-    expect(hasUnsavedWork(storageOrganiserStudioModule, { name: 'Tray', parameters: storageOrganiserStudioModule.generator.createDefaultParameters() }, [])).toBe(false);
+    expect(hasUnsavedWork(boxStudioModule, null, saved)).toBe(false);
+    expect(hasUnsavedWork(boxStudioModule, { name: 'Anything', parameters: structuredClone(DEFAULT_BOX), id: null }, saved)).toBe(false);
+    expect(hasUnsavedWork(boxStudioModule, { name: 'Parts box', parameters: structuredClone(precise), id: 'a' }, saved)).toBe(false);
+    expect(hasUnsavedWork(boxStudioModule, { name: '  Parts box  ', parameters: structuredClone(precise), id: 'a' }, saved)).toBe(false);
   });
 
   it('detects changed measurements, names and never-saved designs exactly', () => {
-    expect(hasUnsavedWork(storageBoxStudioModule, { name: 'Parts box', parameters: { ...box, width: 123.45678900001 }, id: 'a' }, saved)).toBe(true);
-    expect(hasUnsavedWork(storageBoxStudioModule, { name: 'Renamed', parameters: { ...box }, id: 'a' }, saved)).toBe(true);
-    expect(hasUnsavedWork(storageBoxStudioModule, { name: 'Parts box', parameters: { ...box }, id: null }, saved)).toBe(true);
+    expect(hasUnsavedWork(boxStudioModule, { name: 'Parts box', parameters: { ...precise, width: 183.45678900001 }, id: 'a' }, saved)).toBe(true);
+    expect(hasUnsavedWork(boxStudioModule, { name: 'Renamed', parameters: structuredClone(precise), id: 'a' }, saved)).toBe(true);
+    expect(hasUnsavedWork(boxStudioModule, { name: 'Parts box', parameters: structuredClone(precise), id: null }, saved)).toBe(true);
     // A draft whose record was deleted is protected unless it is back at the defaults.
-    expect(hasUnsavedWork(storageBoxStudioModule, { name: 'Parts box', parameters: { ...box }, id: 'deleted' }, saved)).toBe(true);
-    expect(hasUnsavedWork(storageOrganiserStudioModule, { name: 'Tray', parameters: organiser }, [])).toBe(true);
+    expect(hasUnsavedWork(boxStudioModule, { name: 'Parts box', parameters: structuredClone(precise), id: 'deleted' }, saved)).toBe(true);
+    expect(hasUnsavedWork(boxStudioModule, { name: 'Tray', parameters: fromOrganiser(organiser) }, [])).toBe(true);
   });
 
   it('compares values exactly, independent of property order', () => {
@@ -86,17 +92,18 @@ describe('unsaved work detection', () => {
 describe('design file type detection', () => {
   const boxFile = storageBoxFiles.encode({ name: 'Precise box', parameters: box });
   const organiserFile = storageOrganiserFiles.encode({ name: 'Precise tray', parameters: organiser });
+  const newFile = boxStudioModule.files.encode({ name: 'New box', parameters: precise });
 
-  it('opens each format with its own strict codec and exact values', () => {
+  it('opens each format with its own strict codec and exact values, and names its source', () => {
     const fromBox = decodeDesignFile(modules, boxFile);
-    expect(fromBox.module).toBe(storageBoxStudioModule);
-    expect(fromBox.design).toStrictEqual(storageBoxFiles.decode(boxFile));
-    expect(fromBox.design.parameters).toStrictEqual(box);
-    const fromOrganiser = decodeDesignFile(modules, organiserFile);
-    expect(fromOrganiser.module).toBe(storageOrganiserStudioModule);
-    expect(fromOrganiser.design).toStrictEqual(storageOrganiserFiles.decode(organiserFile));
-    expect(fromOrganiser.design.parameters).toStrictEqual(organiser);
-    expect(decodeDesignFile(modules, `﻿${organiserFile}`).module).toBe(storageOrganiserStudioModule);
+    expect(fromBox.module).toBe(boxStudioModule);
+    expect(fromBox.design).toStrictEqual({ name: 'Precise box', parameters: fromStorageBox(storageBoxFiles.decode(boxFile).parameters) });
+    expect(fromBox.source).toBe('Storage Box file (older format, converted)');
+    const fromTray = decodeDesignFile(modules, organiserFile);
+    expect(fromTray.design.parameters).toStrictEqual(fromOrganiser(organiser));
+    expect(fromTray.source).toBe('Storage Organiser file (older format, converted)');
+    expect(decodeDesignFile(modules, `﻿${organiserFile}`).module).toBe(boxStudioModule);
+    expect(decodeDesignFile(modules, newFile).design).toStrictEqual({ name: 'New box', parameters: precise });
   });
 
   it('keeps each codec’s validation and messages', () => {

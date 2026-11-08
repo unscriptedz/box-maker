@@ -1,16 +1,23 @@
 import { describe, expect, it } from 'vitest';
 import { nudgeNumber, snapTravel, sumDecimal } from '../src/components/ui/precision';
 import { DEFAULT_ORGANISER, type OrganiserParameters } from '../src/generators/storage-organiser/parameters';
-import { addDivider, dividerBounds, dividerPositions, editablePositions, editOrganiserNumber, moveDivider, removeDivider, resolveGrid, trayResizeBounds, validateOrganiser } from '../src/generators/storage-organiser/layout';
+import { addDivider, dividerBounds, dividerPositions, editablePositions, editOrganiserNumber, moveDivider, removeDivider, resolveGrid } from '../src/generators/storage-organiser/layout';
 import { exact, exactToNumber, over } from '../src/components/ui/precision';
 import { storageOrganiserFiles } from '../src/generators/storage-organiser/persistence';
-import { moveOrganiserSurface, organiserSurfaces } from '../src/generators/storage-organiser/viewport-editing';
+import { boxSurfaces, moveBoxSurface } from '../src/generators/box/viewport-editing';
+import { DEFAULT_BOX } from '../src/generators/box/parameters';
+import { boxResizeBounds, type Box } from '../src/generators/box/model';
+import { validateBox } from '../src/generators/box/generate';
 
-// Mirrors the 3D gesture path: travel snapped to 0.1 mm, clamped, then mapped back.
-function drag(p: OrganiserParameters, id: string, travel: number) {
-  const surface = organiserSurfaces(p).find((entry) => entry.id === id)!;
-  return moveOrganiserSurface(p, id, Math.min(surface.max, Math.max(surface.min, snapTravel(surface.position, travel))));
+// Mirrors the 3D gesture path on the Size step: travel snapped to 0.1 mm, clamped, then mapped back.
+function drag(box: Box, id: string, travel: number) {
+  const surface = boxSurfaces(box, 'size').find((entry) => entry.id === id)!;
+  return moveBoxSurface(box, id, Math.min(surface.max, Math.max(surface.min, snapTravel(surface.position, travel))));
 }
+// Mirrors the top-down plan path: a wall moved by snapped travel from its exact centreline.
+const wallDrag = (p: OrganiserParameters, axis: 'column' | 'row', index: number, travel: number) => moveDivider(p, axis, index, snapTravel(editablePositions(p, axis)[index], travel));
+
+const preciseBox: Box = { ...DEFAULT_BOX, width: 183.456789, height: 43.7 };
 
 const arranged: OrganiserParameters = {
   ...DEFAULT_ORGANISER, length: 183.456789, height: 43.7,
@@ -28,41 +35,38 @@ describe('decimal-exact drag measurements', () => {
     expect(nudgeNumber(43.7, 0.1, 11, 0, 500)).toBe(44.8);
   });
 
-  it('stores 3D side-height drags such as 43.7 + 1.1 as exactly 44.8 mm', () => {
-    const raised = drag(arranged, 'side-front', 1.1000000000000014);
-    expect(raised.sideHeights!.front).toBe(44.8);
+  it('stores 3D height drags such as 43.7 + 1.1 as exactly 44.8 mm', () => {
+    const raised = drag(preciseBox, 'height-front', 1.1000000000000014);
     expect(raised.height).toBe(44.8);
     expect(String(raised.height)).toBe('44.8');
   });
 
-  it('stores 3D divider drags as the exact stored position plus the step', () => {
+  it('stores plan wall drags as the exact stored position plus the step', () => {
     // The previous world-space float path produced 58.400000000000006 here.
-    expect(drag(arranged, 'column-1', 0.3).layout.columnPositions).toEqual([58.4, 116.3]);
-    expect(drag(arranged, 'column-2', -2.5).layout.columnPositions).toEqual([58.1, 113.8]);
+    expect(wallDrag(arranged, 'column', 0, 0.3).layout.columnPositions).toEqual([58.4, 116.3]);
+    expect(wallDrag(arranged, 'column', 1, -2.5).layout.columnPositions).toEqual([58.1, 113.8]);
   });
 
-  it('lands exactly on a clean limit when a divider or side is dragged past it', () => {
+  it('lands exactly on a clean limit when a wall or the box is dragged past it', () => {
     const limits = dividerBounds(arranged, 'column', 0);
     expect(limits).toEqual({ min: 1.5, max: 113.9 });
-    expect(drag(arranged, 'column-1', 500).layout.columnPositions![0]).toBe(113.9);
-    expect(drag(arranged, 'column-1', -500).layout.columnPositions![0]).toBe(1.5);
-    const custom: OrganiserParameters = { ...arranged, floorThickness: 2.7, layout: { ...arranged.layout, heightMode: 'custom', dividerHeight: 25.3 } };
-    expect(drag(custom, 'side-back', -500).sideHeights!.back).toBe(28);
+    expect(drag(preciseBox, 'resize-right', 1000).width).toBe(500);
+    expect(drag({ ...preciseBox, spaces: { kind: 'space' } }, 'height-back', -500).height).toBe(5);
   });
 
   it('stores resize drags exactly and clamps to a short, valid minimum', () => {
-    const wider = drag(arranged, 'resize-right', 2.2);
-    expect(wider.length).toBe(185.656789);
-    const smallest = drag(arranged, 'resize-right', -1000);
-    expect(smallest.length).toBe(trayResizeBounds(arranged, 'length').min);
-    expect(String(smallest.length).split('.')[1]?.length ?? 0).toBeLessThanOrEqual(3);
-    expect(validateOrganiser(smallest)).toEqual([]);
+    const wider = drag(preciseBox, 'resize-right', 2.2);
+    expect(wider.width).toBe(185.656789);
+    const smallest = drag(preciseBox, 'resize-right', -1000);
+    expect(smallest.width).toBe(boxResizeBounds(preciseBox, 'width').min);
+    expect(String(smallest.width).split('.')[1]?.length ?? 0).toBeLessThanOrEqual(3);
+    expect(validateBox(smallest)).toEqual([]);
   });
 
   it('keeps manually entered and exact programmatic measurements unrounded', () => {
     expect(editOrganiserNumber(arranged, 'height', 123.456789).height).toBe(123.456789);
-    expect(moveOrganiserSurface(arranged, 'side-left', 73.123456789).sideHeights!.left).toBe(73.123456789);
-    expect(moveOrganiserSurface(arranged, 'resize-front', 131.987654321).width).toBe(131.987654321);
+    expect(moveBoxSurface(preciseBox, 'height-left', 73.123456789).height).toBe(73.123456789);
+    expect(moveBoxSurface(preciseBox, 'resize-front', 131.987654321).depth).toBe(131.987654321);
   });
 });
 
@@ -78,14 +82,14 @@ describe('equal-spacing positions committed by edits', () => {
     editablePositions(equal, 'column').forEach((position, i) => expect(Math.abs(position - dividerPositions(equal, 'column')[i])).toBeLessThan(1e-9));
   });
 
-  it('commits clean positions for 2D drags, keyboard nudges, 3D drags and every untouched wall', () => {
+  it('commits clean positions for drags, keyboard nudges and every untouched wall', () => {
     expect(58.099999999999994 + 0.3).toBe(58.39999999999999);
     expect(columns(moveDivider(equal, 'column', 0, snapTravel(editablePositions(equal, 'column')[0], 0.3)))).toEqual([58.4, 117.1]);
     expect(columns(moveDivider(equal, 'column', 0, nudgeNumber(editablePositions(equal, 'column')[0], 1, 1, 0, 500)))).toEqual([59.1, 117.1]);
-    expect(columns(drag(equal, 'column-1', 0.3))).toEqual([58.4, 117.1]);
-    expect(columns(drag(equal, 'column-2', -0.3))).toEqual([58.1, 116.8]);
+    expect(columns(wallDrag(equal, 'column', 0, 0.3))).toEqual([58.4, 117.1]);
+    expect(columns(wallDrag(equal, 'column', 1, -0.3))).toEqual([58.1, 116.8]);
     expect(editablePositions(equal, 'row')).toEqual([57.6]);
-    expect(drag(equal, 'row-1', 1).layout.rowPositions).toEqual([58.6]);
+    expect(wallDrag(equal, 'row', 0, 1).layout.rowPositions).toEqual([58.6]);
     // A drag that ends where it started does not commit positions (no history entry).
     expect(moveDivider(equal, 'column', 0, editablePositions(equal, 'column')[0])).toBe(equal);
   });
@@ -118,11 +122,11 @@ describe('equal-spacing positions committed by edits', () => {
     const precise: OrganiserParameters = { ...equal, layout: { ...equal.layout, columnPositions: [58.123456789, 117.987654321] } };
     expect(editablePositions(precise, 'column')).toEqual([58.123456789, 117.987654321]);
     expect(columns(moveDivider(precise, 'column', 0, snapTravel(58.123456789, 0.3)))).toEqual([58.423456789, 117.987654321]);
-    expect(columns(drag(precise, 'column-2', -1))).toEqual([58.123456789, 116.987654321]);
+    expect(columns(wallDrag(precise, 'column', 1, -1))).toEqual([58.123456789, 116.987654321]);
   });
 
   it('round-trips clean committed positions through editable JSON unchanged', () => {
-    const edited = drag(equal, 'column-1', 0.3);
+    const edited = wallDrag(equal, 'column', 0, 0.3);
     const json = storageOrganiserFiles.encode({ name: 'Clean', parameters: edited });
     expect(json).toContain('58.4');
     expect(json).not.toMatch(/\d\.\d{12,}/);

@@ -3,7 +3,7 @@ import { useState } from 'react';
 import type { GeometryMesh } from '../../geometry/types';
 import { BED_PRESETS, bedFit, filamentGrams, loadPrinter, partSize, savePrinter } from '../../studio/print-info';
 import { formatMm } from '../storage-organiser/layout';
-import { blockPrintInstructions, plaquePrintInstructions } from '../name-organiser/NameOrganiserEditor';
+import { blockPrintInstructions, plaquePrintInstructions } from '../name-organiser/print-notes';
 import { toNameOrganiserParameters } from './convert';
 import { hasFront, type Box } from './model';
 

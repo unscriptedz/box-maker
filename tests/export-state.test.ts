@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { getExportReadiness, type ExportReadinessInput } from '../src/studio/export-state';
-import { storageBoxStudioModule } from '../src/generators/storage-box/studio';
-import { DEFAULT_PARAMETERS } from '../src/generators/storage-box/parameters';
+import { boxStudioModule } from '../src/generators/box/studio';
+import { DEFAULT_BOX } from '../src/generators/box/parameters';
+import { setFrontStyle } from '../src/generators/box/front';
+import { setShape } from '../src/generators/box/model';
 
 const ready: ExportReadinessInput = {
   fieldError: null, geometryError: null, generating: false, hasMesh: true,
@@ -58,13 +60,14 @@ describe('export readiness and existing export gates', () => {
   });
 });
 
-describe('storage box export metadata', () => {
-  it('reports only the implemented single part, outline and text', () => {
-    expect(storageBoxStudioModule.exportSummary(DEFAULT_PARAMETERS)).toEqual({ partCount: 1, properties: [{ label: 'Outline', value: 'Rectangle' }, { label: 'Text', value: 'Off' }] });
-    expect(storageBoxStudioModule.exportSummary({ ...DEFAULT_PARAMETERS, outline: 'polygon', polygonSides: 7, label: ' ', labelMode: 'engraved' }).properties)
-      .toEqual([{ label: 'Outline', value: 'Polygon · 7 sides' }, { label: 'Text', value: 'Off' }]);
-    expect(storageBoxStudioModule.exportSummary({ ...DEFAULT_PARAMETERS, label: 'BOX' }).properties[1].value).toBe('Raised');
-    expect(storageBoxStudioModule.exportSummary({ ...DEFAULT_PARAMETERS, label: 'BOX', labelMode: 'engraved', outline: 'rounded' }).properties)
-      .toEqual([{ label: 'Outline', value: 'Rounded' }, { label: 'Text', value: 'Engraved' }]);
+describe('box export metadata', () => {
+  it('reports the parts, shape and spaces', () => {
+    expect(boxStudioModule.exportSummary(DEFAULT_BOX)).toEqual({ partCount: 1, properties: [{ label: 'Shape', value: 'Square corners' }, { label: 'Spaces', value: '6 spaces' }] });
+    const polygon = setShape(DEFAULT_BOX, 'polygon');
+    expect(boxStudioModule.exportSummary({ ...polygon, shape: { ...polygon.shape, polygonSides: 7 } }).properties)
+      .toEqual([{ label: 'Shape', value: 'Polygon · 7 sides' }, { label: 'Spaces', value: '1 space' }]);
+    expect(boxStudioModule.exportSummary(setShape(DEFAULT_BOX, 'rounded')).properties[0].value).toBe('Rounded corners · 12 mm');
+    expect(boxStudioModule.exportSummary(setFrontStyle(DEFAULT_BOX, 'plaque'))).toMatchObject({ partCount: 2, partLabels: ['box', 'plate'] });
+    expect(boxStudioModule.exportSummary(setFrontStyle(DEFAULT_BOX, 'block'))).toMatchObject({ partCount: 2, partLabels: ['tray', 'letters'] });
   });
 });
