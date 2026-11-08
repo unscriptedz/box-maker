@@ -46,6 +46,11 @@ test('the last old draft opens when there is no new draft', async ({ page }) => 
 });
 test('the library opens, saves and imports offline', async ({ page, context }) => {
   await openBox(page, oldItems);
+  // Reloading offline needs the service worker in control of the page.
+  await page.evaluate(async () => {
+    await navigator.serviceWorker.ready;
+    if (!navigator.serviceWorker.controller) await new Promise<void>((resolve) => navigator.serviceWorker.addEventListener('controllerchange', () => resolve(), { once: true }));
+  });
   await context.setOffline(true);
   await page.reload();
   await ready(page);
