@@ -531,19 +531,20 @@
       "trayHeightMode": "plate",
       "spacingMode": "join",
       "letterOverlap": 1.5,
-      "cornerRadius": 15
+      "cornerRadius": 15,
+      "plateInset": true
     },
     "sizeMm": [
-      242.51999999582767,
-      80,
-      52.72
+      248.81999999284744,
+      86,
+      55.87
     ],
-    "volumeMm3": 165307.8410219615,
+    "volumeMm3": 182005.23761948463,
     "volumeSource": "cad",
     "components": 1,
-    "triangles": 444,
-    "bytes": 22284,
-    "sha256": "caa56d554b54b8c760ab6f8e34fe7522dc4493bcbcbe8ff44072f6e835793390",
+    "triangles": 460,
+    "bytes": 23084,
+    "sha256": "7c559491a062a0445b47cd386a31844805cdef245c2b33adf300ac49c5873d5e",
     "bambuStudioStatus": "Not tested"
   },
   {
@@ -582,19 +583,20 @@
       "trayHeightMode": "plate",
       "spacingMode": "join",
       "letterOverlap": 1.5,
-      "cornerRadius": 15
+      "cornerRadius": 15,
+      "plateInset": true
     },
     "sizeMm": [
       242.51999999582767,
       52.71999999880791,
       10
     ],
-    "volumeMm3": 98385.43571359359,
+    "volumeMm3": 98497.16813297589,
     "volumeSource": "cad",
     "components": 1,
-    "triangles": 7632,
-    "bytes": 381684,
-    "sha256": "ad56e141372e4f19e510a4b1f94aef9e99a2e34dc0b3055e392f8849a683defc",
+    "triangles": 7592,
+    "bytes": 379684,
+    "sha256": "584ccf4210e486cf9c0861b03562755b16c213ada102a0566c30cd15a4e39edc",
     "bambuStudioStatus": "Not tested"
   },
   {
@@ -633,7 +635,8 @@
       "trayHeightMode": "plate",
       "spacingMode": "join",
       "letterOverlap": 1.5,
-      "cornerRadius": 15
+      "cornerRadius": 15,
+      "plateInset": true
     },
     "sizeMm": [
       189.71267390560658,
@@ -684,7 +687,8 @@
       "trayHeightMode": "plate",
       "spacingMode": "join",
       "letterOverlap": 1.5,
-      "cornerRadius": 15
+      "cornerRadius": 15,
+      "plateInset": true
     },
     "sizeMm": [
       189.7126739025116,
@@ -735,7 +739,8 @@
       "trayHeightMode": "plate",
       "spacingMode": "join",
       "letterOverlap": 1.5,
-      "cornerRadius": 15
+      "cornerRadius": 15,
+      "plateInset": false
     },
     "sizeMm": [
       191.52319587767124,
@@ -786,7 +791,8 @@
       "trayHeightMode": "plate",
       "spacingMode": "join",
       "letterOverlap": 1.5,
-      "cornerRadius": 15
+      "cornerRadius": 15,
+      "plateInset": false
     },
     "sizeMm": [
       191.52319587767124,
@@ -799,6 +805,110 @@
     "triangles": 14512,
     "bytes": 725684,
     "sha256": "c05603eed82354c95416d7421e2c6dc1ae77e6765c8dd39c0322656062a1f1fc",
+    "bambuStudioStatus": "Not tested"
+  },
+  {
+    "file": "10-plaque-sunk-low-rim-box.stl",
+    "part": "box",
+    "parameters": {
+      "name": "JUNE",
+      "font": "archivo-black",
+      "letterHeight": 42,
+      "letterDepth": 15,
+      "letterSpacing": 2,
+      "letterLift": 1.5,
+      "trayDepth": 80,
+      "trayHeight": 32,
+      "wallThickness": 3,
+      "floorThickness": 3,
+      "lengthMode": "fit",
+      "endMargin": 0,
+      "pocketDepth": 0,
+      "pocketClearance": 0.2,
+      "layout": {
+        "kind": "grid",
+        "rows": 1,
+        "columns": 3,
+        "dividerThickness": 2,
+        "dividerHeight": 47,
+        "heightMode": "tray"
+      },
+      "frontStyle": "plaque",
+      "plateOutline": "rounded",
+      "plateBorder": 5,
+      "plateThickness": 6,
+      "letterRelief": 4,
+      "plateEdgeRadius": 1,
+      "boxShape": "square",
+      "trayHeightMode": "custom",
+      "spacingMode": "join",
+      "letterOverlap": 1.5,
+      "cornerRadius": 15,
+      "plateInset": true
+    },
+    "sizeMm": [
+      204.68488372093023,
+      86,
+      32
+    ],
+    "volumeMm3": 112716.0337209302,
+    "volumeSource": "cad",
+    "components": 1,
+    "triangles": 112,
+    "bytes": 5684,
+    "sha256": "a2f4fc9c581f55c972123f4195c554e62fcccb281489a15b2551fa27d57007b7",
+    "bambuStudioStatus": "Not tested"
+  },
+  {
+    "file": "10-plaque-sunk-low-rim-plate.stl",
+    "part": "plate",
+    "parameters": {
+      "name": "JUNE",
+      "font": "archivo-black",
+      "letterHeight": 42,
+      "letterDepth": 15,
+      "letterSpacing": 2,
+      "letterLift": 1.5,
+      "trayDepth": 80,
+      "trayHeight": 32,
+      "wallThickness": 3,
+      "floorThickness": 3,
+      "lengthMode": "fit",
+      "endMargin": 0,
+      "pocketDepth": 0,
+      "pocketClearance": 0.2,
+      "layout": {
+        "kind": "grid",
+        "rows": 1,
+        "columns": 3,
+        "dividerThickness": 2,
+        "dividerHeight": 47,
+        "heightMode": "tray"
+      },
+      "frontStyle": "plaque",
+      "plateOutline": "rounded",
+      "plateBorder": 5,
+      "plateThickness": 6,
+      "letterRelief": 4,
+      "plateEdgeRadius": 1,
+      "boxShape": "square",
+      "trayHeightMode": "custom",
+      "spacingMode": "join",
+      "letterOverlap": 1.5,
+      "cornerRadius": 15,
+      "plateInset": true
+    },
+    "sizeMm": [
+      198.28488372266293,
+      52.732537999749184,
+      10
+    ],
+    "volumeMm3": 80804.05381858857,
+    "volumeSource": "cad",
+    "components": 1,
+    "triangles": 5952,
+    "bytes": 297684,
+    "sha256": "708397977619551952aae5199588dbf3f85580079de9ad6c042209ae37d3d20a",
     "bambuStudioStatus": "Not tested"
   }
 ]

@@ -75,7 +75,8 @@ async function main() {
       const spacing = spacingMode === 'custom' ? { letterSpacing: between(0.5, 6) } : { letterSpacing: between(-20, 10), letterOverlap: between(0.5, 10) };
       return { parameters: { ...defaults, ...common, spacingMode, ...spacing }, extraLength };
     }
-    return { parameters: { ...defaults, ...common, plateOutline: pick(['follow', 'rounded']), boxShape: pick(['rounded', 'square']), plateBorder: between(3, 12), cornerRadius: between(5, 30) }, extraLength };
+    // Sunk plates drop into a pocket with 0–1 mm clearance; flat plates cover the box front.
+    return { parameters: { ...defaults, ...common, plateOutline: pick(['follow', 'rounded']), boxShape: pick(['rounded', 'square']), plateBorder: between(3, 12), cornerRadius: between(5, 30), plateInset: random() < 0.6, pocketClearance: between(0, 1) }, extraLength };
   }
 
   /** Run one job in the worker. A job slower than the timeout, or one that crashes
@@ -106,6 +107,7 @@ async function main() {
       designs++;
       const p = result.parameters;
       count1(p.frontStyle === 'block' ? `block-${p.spacingMode}` : `plaque-${p.plateOutline}-${p.boxShape}`);
+      if (p.frontStyle === 'plaque') count1(p.plateInset ? 'plaque-sunk' : 'plaque-flat');
       if (p.lengthMode === 'custom') count1('custom-length');
       if (p.trayHeightMode === 'custom') count1('custom-height');
       if (/[ÉËÖ'"-]/.test(p.name)) count1('accents-or-marks');

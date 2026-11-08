@@ -29,7 +29,9 @@ try {
     ['06-precision', { name: 'AVA', letterHeight: 55.123456, letterLift: 1.234567, letterDepth: 17.654321, letterSpacing: 1.234567, trayDepth: 83.456789, trayHeight: 61.234567, wallThickness: 2.345678, floorThickness: 2.456789, pocketDepth: 0.876543, pocketClearance: 0.123456 }],
     ['07-plaque-default', {}, current],
     ['08-block-joined', { frontStyle: 'block' }, current],
-    ['09-plaque-rounded-2x2', { name: 'NOAH', font: 'bowlby-one', plateOutline: 'rounded', layout: { rows: 2, columns: 2 } }, current],
+    // 09 keeps the plate glued over the whole box front; the default (07) and 10 sink it into a pocket.
+    ['09-plaque-rounded-2x2', { name: 'NOAH', font: 'bowlby-one', plateOutline: 'rounded', plateInset: false, layout: { rows: 2, columns: 2 } }, current],
+    ['10-plaque-sunk-low-rim', { name: 'JUNE', plateOutline: 'rounded', boxShape: 'square', trayHeightMode: 'custom', trayHeight: 32, letterLift: 1.5, pocketClearance: 0.2 }, current],
   ];
   await mkdir(destination, { recursive: true });
   const manifest = [];

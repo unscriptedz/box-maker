@@ -157,26 +157,26 @@
   },
   {
     "file": "07-plaque-default-box.stl",
-    "triangles": 444,
+    "triangles": 460,
     "sizeMm": [
-      242.52000427246094,
-      80,
-      52.720001220703125
+      248.82000732421875,
+      86,
+      55.869998931884766
     ],
-    "signedMaterialVolumeMm3": 165307.8415251931,
+    "signedMaterialVolumeMm3": 182005.2390686178,
     "pairedOrientedEdges": true,
     "components": 1,
     "bambuStudioStatus": "Not tested"
   },
   {
     "file": "07-plaque-default-plate.stl",
-    "triangles": 7632,
+    "triangles": 7592,
     "sizeMm": [
       242.52000427246094,
       52.720001220703125,
       10
     ],
-    "signedMaterialVolumeMm3": 98385.43846794551,
+    "signedMaterialVolumeMm3": 98497.17109579376,
     "pairedOrientedEdges": true,
     "components": 1,
     "bambuStudioStatus": "Not tested"
@@ -229,6 +229,32 @@
       10
     ],
     "signedMaterialVolumeMm3": 82932.29467152695,
+    "pairedOrientedEdges": true,
+    "components": 1,
+    "bambuStudioStatus": "Not tested"
+  },
+  {
+    "file": "10-plaque-sunk-low-rim-box.stl",
+    "triangles": 112,
+    "sizeMm": [
+      204.6848907470703,
+      86,
+      32
+    ],
+    "signedMaterialVolumeMm3": 112716.03681945796,
+    "pairedOrientedEdges": true,
+    "components": 1,
+    "bambuStudioStatus": "Not tested"
+  },
+  {
+    "file": "10-plaque-sunk-low-rim-plate.stl",
+    "triangles": 5952,
+    "sizeMm": [
+      198.28488159179688,
+      52.73253631591797,
+      10
+    ],
+    "signedMaterialVolumeMm3": 80804.05094505646,
     "pairedOrientedEdges": true,
     "components": 1,
     "bambuStudioStatus": "Not tested"
