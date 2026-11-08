@@ -43,7 +43,8 @@ function BoxHelp() {
   return <ol className="help-steps">
     <li><span>01</span><div><strong>Size</strong><p>Set the outside width, depth and height in millimetres and choose a shape. Wall thickness, different wall heights and a floor label are under More settings.</p></div></li>
     <li><span>02</span><div><strong>Compartments</strong><p>Split the spaces on the top-down plan, drag a wall to resize the spaces beside it, remove walls or make the spaces equal. Divider thickness is here too; the divider height is under More settings.</p></div></li>
-    <li><span>03</span><div><strong>Download</strong><p>Export the STL and open it in your slicer. The preview and the export use the same CAD geometry. {BOX_PRINT_NOTE}</p></div></li>
+    <li><span>03</span><div><strong>Front</strong><p>Add a name across the front: block letters that make the front themselves, or raised letters on a plaque sunk into the box. The box width follows the name and the height matches the letters or plate; type your own size to change either.</p></div></li>
+    <li><span>04</span><div><strong>Download</strong><p>Check the parts fit your printer and how much filament they take, then export the STL and open it in your slicer. The preview and the export use the same CAD geometry. {BOX_PRINT_NOTE}</p></div></li>
   </ol>;
 }
 
