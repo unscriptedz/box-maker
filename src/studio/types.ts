@@ -2,6 +2,7 @@ import type { ComponentType } from 'react';
 import type { GeneratorDescriptor } from '../generators/types';
 import type { DesignStorage, DesignFileCodec } from '../designs/types';
 import type { EditableSurface } from '../components/viewport-editing';
+import type { GeometryMesh } from '../geometry/types';
 
 export interface EditorReset {
   revision: number;
@@ -22,6 +23,11 @@ export interface GeneratorEditorProps<P extends object> {
   onResetDefaults: () => void;
   resetDisabled: boolean;
   selectedSurfaceId?: string | null;
+  /** The current step, for modules with steps. */
+  step?: string;
+  onStepChange?: (id: string) => void;
+  /** The current printable mesh, or null while it is building or invalid. */
+  mesh?: GeometryMesh | null;
 }
 
 export interface DesignSummaryRow {
@@ -35,6 +41,18 @@ export interface ExportSummary {
   properties: readonly DesignSummaryRow[];
   /** Labels of separately exported parts, so their buttons stay visible while no mesh is ready. */
   partLabels?: readonly string[];
+}
+
+/** One step of a step-by-step studio. */
+export interface StudioStep<P> {
+  id: string;
+  label: string;
+  /** The 3D model, or the top-down Layout in its place. */
+  view: 'model' | 'plan';
+  /** Show the export panel on this step. */
+  exports?: boolean;
+  /** Why this step cannot be used for these parameters, or null when it can. */
+  unavailable?: (parameters: P) => string | null;
 }
 
 export interface GeneratorLayoutProps<P> {
@@ -65,8 +83,14 @@ export interface StudioModule<P extends object> {
   Editor: ComponentType<GeneratorEditorProps<P>>;
   Layout?: ComponentType<GeneratorLayoutProps<P>>;
   history?: boolean;
+  /** Step-by-step studios show a step bar with Back and Next. */
+  steps?: readonly StudioStep<P>[];
+  /** A short name for this design in My designs; the label is used when absent. */
+  describe?: (parameters: P) => string;
+  /** Rewords geometry errors in this design type's own terms. */
+  formatError?: (message: string, parameters: P) => string;
   viewportEditing?: {
-    surfaces: (parameters: P) => readonly EditableSurface[];
+    surfaces: (parameters: P, step?: string) => readonly EditableSurface[];
     move: (parameters: P, id: string, position: number) => P;
     act?: (parameters: P, id: string, action: string) => { parameters: P; selectedId: string | null };
   };

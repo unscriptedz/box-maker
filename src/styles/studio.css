@@ -183,3 +183,26 @@ a { color: inherit; text-decoration: none; }
 @media (max-width: 600px) { .fit-label-desktop { display: none; }.fit-label-mobile { display: inline; }.preview-tools button { width: 28px; }.preview-tools .fit-model { width: auto; padding: 0 6px; gap: 4px; }.inspector-heading { padding-left: 16px; padding-right: 16px; }.inspector-heading > div { gap: 8px; } }
 @media (max-width: 600px) { .document-actions .button { flex: 1 1 0; min-width: 0; padding: 10px 8px; gap: 6px; } }
 @media (max-width: 400px) { .document-actions .button svg { display: none; } }
+/* Step-by-step studios: the step bar, Back and Next, and More settings. */
+.studio-mode-bar { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; margin-bottom: 14px; }
+.history-actions { display: flex; gap: 6px; }
+.step-bar { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; flex: 1; min-width: 0; }
+.steps ol { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.step-button { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 8px 14px 8px 8px; border: 1px solid var(--border); border-radius: 999px; background: var(--surface); color: var(--text-secondary); font: inherit; font-size: 13px; cursor: pointer; }
+.step-button:not(:disabled):hover { color: var(--text); border-color: var(--accent-light); }
+.step-button[aria-current="step"] { color: var(--text); border-color: var(--accent-light); background: var(--accent-wash); font-weight: 600; }
+.step-button:disabled { cursor: not-allowed; opacity: .6; }
+.step-button:focus-visible { outline: 3px solid var(--accent-light); outline-offset: 2px; }
+.step-number { display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; border: 1px solid var(--border); background: var(--input); font-size: 12px; font-weight: 600; }
+.step-button[aria-current="step"] .step-number { border-color: var(--accent-light); color: var(--text); }
+.step-moves { display: flex; gap: 6px; }
+.geometry-status { margin-left: 4px; }
+.more-settings { margin-top: 20px; border-top: 1px solid var(--border-soft); }
+.more-settings > summary { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 44px; padding: 10px 0; cursor: pointer; list-style: none; font-size: 13px; font-weight: 600; color: var(--text); }
+.more-settings > summary::-webkit-details-marker { display: none; }
+.more-settings > summary:focus-visible { outline: 3px solid var(--accent-light); outline-offset: 2px; }
+.more-settings-issues { color: var(--danger); font-weight: 500; }
+.more-settings-chevron { transition: transform .15s; color: var(--text-secondary); }
+.more-settings[open] .more-settings-chevron { transform: rotate(180deg); }
+.more-settings-content { padding: 6px 0 4px; }
+@media (max-width: 650px) { .step-bar { gap: 8px; }.step-button { padding: 6px 10px 6px 6px; font-size: 12px; }.step-moves { flex: 1; justify-content: flex-end; } }

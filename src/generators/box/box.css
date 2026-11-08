@@ -1,0 +1,23 @@
+.box-panel { padding: 16px 18px 20px; }
+.box-panel .section-description { margin-top: 0; }
+.box-panel > .precision-stack + .box-choice, .box-panel > .box-choice + .precision-stack { margin-top: 18px; }
+.box-choice { display: block; }
+.box-shape-options { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 8px; }
+.box-shape-options label { position: relative; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 10px 6px; border: 1px solid var(--border); border-radius: var(--radius-small); background: var(--input); color: var(--text-secondary); font-size: 12px; text-align: center; cursor: pointer; }
+.box-shape-options label.selected { color: var(--text); border-color: var(--accent-light); background: var(--accent-wash); }
+.box-shape-options label:focus-within { outline: 3px solid var(--accent-light); outline-offset: 2px; }
+.box-shape-options input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
+.box-shape-options svg { stroke: currentColor; stroke-width: 1.6; }
+.box-radio-row { display: flex; flex-wrap: wrap; gap: 8px 18px; margin-top: 8px; font-size: 13px; }
+.box-radio-row label { display: inline-flex; align-items: center; gap: 8px; cursor: pointer; }
+.box-check { display: flex; align-items: flex-start; gap: 10px; margin-top: 18px; padding: 12px; background: var(--accent-wash); border: 1px solid var(--border); border-radius: 8px; cursor: pointer; }
+.box-check input { accent-color: var(--accent-button); margin: 3px 0 0; width: 17px; height: 17px; flex-shrink: 0; }
+.box-check strong { display: block; font-size: 12px; font-weight: 500; }
+.box-check small { display: block; margin-top: 5px; color: var(--text-secondary); font-size: 11px; line-height: 1.7; }
+.box-check + .precision-stack { margin-top: 16px; }
+.box-floor-label { margin: 20px 0 0; padding: 14px 0 0; border: 0; border-top: 1px solid var(--border-soft); min-width: 0; display: grid; gap: 14px; }
+.box-floor-label > legend { float: left; width: 100%; padding: 0; margin-bottom: 2px; }
+.box-floor-label > legend + * { clear: both; }
+.box-floor-label:disabled > :not(legend):not(.field-hint) { opacity: .55; }
+.box-floor-label > .field-hint { margin: 0; }
+.download-panel .print-instructions { margin-top: 0; }

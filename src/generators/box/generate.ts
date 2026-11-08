@@ -6,25 +6,12 @@ import { formatMm, lowestSideHeight, validateTray } from '../storage-organiser/l
 import { buildNameOrganiser } from '../name-organiser/generate';
 import { validateNameOrganiser } from '../name-organiser/layout';
 import { boxWalls, toNameOrganiserParameters, toStorageBoxParameters, toTrayDimensions } from './convert';
-import { boxInner, dividerHeightAboveFloor, frontLayout, hasFront, nameOrganiserParameters, type Box } from './model';
+import { boxBuilder, boxInner, dividerHeightAboveFloor, frontLayout, hasFront, hasLabel, nameOrganiserParameters, type Box } from './model';
 import { buildRoundedTray } from './rounded-tray';
 import { countSpaces, LEAF, spacesIssues } from './spaces';
 
-/** The proven CAD builder a box is made with. */
-export type BoxBuilder = 'storage-box' | 'tray' | 'rounded-tray' | 'name-organiser';
-
-const hasLabel = (box: Box) => box.label.text.trim() !== '';
-
-/** Old designs keep their builder so their STL stays byte-identical: a one-space
- * box goes to the Storage Box unless it is a plain rectangle that came from elsewhere. */
-export function boxBuilder(box: Box): BoxBuilder {
-  if (hasFront(box)) return 'name-organiser';
-  const oneSpace = countSpaces(box.spaces) === 1;
-  if (oneSpace && !box.sideHeights && (box.shape.outline !== 'rectangle' || hasLabel(box) || box.origin === 'storage-box')) return 'storage-box';
-  if (box.shape.outline === 'rectangle') return 'tray';
-  // Polygons have one space; validation explains any others.
-  return box.shape.outline === 'polygon' ? 'storage-box' : 'rounded-tray';
-}
+// The builder choice is UI-safe, so the editor can word messages for it.
+export { boxBuilder, type BoxBuilder } from './model';
 
 /** Settings that no builder can combine. */
 function combinationIssues(box: Box): string[] {

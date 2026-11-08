@@ -4,7 +4,7 @@ import { lowestSideHeight } from '../storage-organiser/layout';
 import type { GridLayout } from '../storage-organiser/parameters';
 import { nameMetrics, trayHeight, trayLength } from '../name-organiser/layout';
 import type { NameOrganiserParameters } from '../name-organiser/parameters';
-import { LEAF, resizeSpaces, spacesToGrid, type Inner, type Space } from './spaces';
+import { countSpaces, LEAF, resizeSpaces, spacesToGrid, type Inner, type Space } from './spaces';
 
 export type BoxOutline = 'rectangle' | 'rounded' | 'polygon';
 export type BoxSide = 'front' | 'back' | 'left' | 'right';
@@ -44,6 +44,22 @@ type MissingFrontKey = Exclude<Exclude<keyof NameFront, 'style'>, (typeof NAME_F
 // Fails to compile when NameOrganiserParameters gains a front setting not listed above.
 const _everyFrontKey: MissingFrontKey extends never ? true : never = true;
 void _everyFrontKey;
+
+export const hasLabel = (box: Box) => box.label.text.trim() !== '';
+
+/** The proven CAD builder a box is made with. */
+export type BoxBuilder = 'storage-box' | 'tray' | 'rounded-tray' | 'name-organiser';
+
+/** Old designs keep their builder so their STL stays byte-identical: a one-space
+ * box goes to the Storage Box unless it is a plain rectangle that came from elsewhere. */
+export function boxBuilder(box: Box): BoxBuilder {
+  if (hasFront(box)) return 'name-organiser';
+  const oneSpace = countSpaces(box.spaces) === 1;
+  if (oneSpace && !box.sideHeights && (box.shape.outline !== 'rectangle' || hasLabel(box) || box.origin === 'storage-box')) return 'storage-box';
+  if (box.shape.outline === 'rectangle') return 'tray';
+  // Polygons have one space; validation explains any others.
+  return box.shape.outline === 'polygon' ? 'storage-box' : 'rounded-tray';
+}
 
 export function hasFront(box: Box): box is Box & { front: NameFront } {
   return box.front.style !== 'none';

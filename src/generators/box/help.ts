@@ -1,0 +1,20 @@
+/** Plain-language explanations shown when a box setting's name is hovered or its field has focus. */
+export const BOX_HELP = {
+  width: 'The outside size of the box from left to right, in millimetres.',
+  depth: 'The outside size of the box from front to back, in millimetres.',
+  height: 'The outside height, from the bottom of the box up to the rim. With different wall heights, this is the tallest wall.',
+  shape: 'The outline of the box seen from above: square corners, rounded corners, or a polygon with straight sides.',
+  cornerRadius: 'How rounded the corners are. 0 gives sharp, square corners.',
+  polygonSides: 'How many straight sides go around the box, from a triangle (3) up to 12. A polygon box has one space.',
+  wallThickness: 'How thick the outside walls are. Thicker walls are stronger but use more filament.',
+  floorThickness: 'How thick the bottom of the box is.',
+  sideHeights: 'Give each outside wall its own height, for example a low front so things are easy to reach.',
+  frontHeight: 'How tall the front wall is, measured from the bottom of the box.',
+  backHeight: 'How tall the back wall is, measured from the bottom of the box.',
+  leftHeight: 'How tall the left wall is, measured from the bottom of the box.',
+  rightHeight: 'How tall the right wall is, measured from the bottom of the box.',
+  label: 'Optional text on the inside floor of the box, such as what it holds.',
+  labelMode: 'Raised text stands up from the floor; engraved text is cut into it.',
+  labelSize: 'How tall the letters of the floor text are, in millimetres.',
+  labelDepth: 'How far raised text stands up from the floor, or how deep engraved text is cut into it.',
+} as const;

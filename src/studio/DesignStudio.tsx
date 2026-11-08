@@ -1,6 +1,6 @@
 import { useEffect, useReducer, useRef, useState } from 'react';
 import { version } from '../../package.json';
-import { AlertCircle, ArrowRight, Box, Check, CheckCheck, ChevronRight, CircleHelp, FolderOpen, Grid2X2, LoaderCircle, Maximize2, Minimize2, PackageOpen, Pencil, Plus, RotateCcw, Save, Trash2, Upload, WifiOff, X, Settings2, Scan, Undo2, Redo2 } from 'lucide-react';
+import { AlertCircle, ArrowRight, Box, Check, CheckCheck, ChevronRight, CircleHelp, FolderOpen, Grid2X2, LoaderCircle, Maximize2, Minimize2, PackageOpen, Pencil, Plus, RotateCcw, Save, Trash2, Upload, WifiOff, X, Settings2, Scan, Undo2, Redo2, ArrowLeft } from 'lucide-react';
 import { Viewport } from '../components/Viewport';
 import { useGeometry } from '../hooks/useGeometry';
 import { downloadStl } from '../export';
@@ -11,6 +11,8 @@ import type { DesignSummaryRow, EditorReset, StudioModule } from './types';
 import { ExportPanel } from './ExportPanel';
 import { getExportReadiness, type FileOperation } from './export-state';
 import { Button } from '../components/ui/Button';
+import { StatusBadge } from '../components/ui/StatusBadge';
+import { nextStep, previousStep } from './steps';
 import { canUndo, createHistory, historyReducer } from './history';
 import type { ViewportInteraction } from '../components/viewport-editing';
 import { decodeDesignFile, hasUnsavedWork, loadLibrary, type AnyStudioModule, type LibraryEntry, type StudioArrival, type StudioWorkspace } from './workspace';
@@ -78,7 +80,16 @@ function StudioSession<P extends object>({ module, workspace, initialDraft, init
   const [draftFailed, setDraftFailed] = useState(false);
   const dimensions = module.measurements(parameters);
   const viewportRef = useRef<HTMLDivElement>(null);
-  const { mesh, busy, error } = useGeometry(module.generator.id, parameters, geometryRevision, editingLayout);
+  const { mesh, busy, error: rawError } = useGeometry(module.generator.id, parameters, geometryRevision, editingLayout);
+  const error = rawError && module.formatError ? module.formatError(rawError, parameters) : rawError;
+  const steps = module.steps;
+  const [stepId, setStepId] = useState(() => steps?.[0].id);
+  // A step these parameters cannot use falls back to the first step.
+  const currentStep = steps?.find((step) => step.id === stepId && !step.unavailable?.(parameters)) ?? steps?.[0];
+  // On a plan step the Layout replaces the 3D view, which stays mounted.
+  const planView = currentStep?.view === 'plan';
+  const previous = steps && currentStep ? previousStep(steps, parameters, currentStep.id) : null;
+  const next = steps && currentStep ? nextStep(steps, parameters, currentStep.id) : null;
   const fieldError = invalidFields.size ? module.formatFieldError(invalidFields) || 'Enter valid values in the highlighted fields.' : null;
   const effectiveError = fieldError ?? error;
   const fileOperationBusy = importing || exporting || exportingJson;
@@ -93,7 +104,7 @@ function StudioSession<P extends object>({ module, workspace, initialDraft, init
   const currentMesh = !busy && !effectiveError && !editingLayout ? mesh : null;
   const layoutBlocked = fileOperationBusy || Boolean(pendingImport) || resetDefaultsOpen || libraryOpen || helpOpen || newOpen || Boolean(confirmation);
   const historyBlocked = layoutBlocked || editingLayout;
-  const editTargets = module.viewportEditing?.surfaces(parameters) ?? [];
+  const editTargets = module.viewportEditing?.surfaces(parameters, currentStep?.id) ?? [];
   const viewportInteraction: ViewportInteraction | undefined = module.viewportEditing ? {
     surfaces: editTargets, selectedId, onSelect: setSelectedId,
     disabled: layoutBlocked || Boolean(effectiveError) || !mesh || (busy && editSource.current !== 'viewport') || editSource.current === 'layout',
@@ -372,6 +383,7 @@ function StudioSession<P extends object>({ module, workspace, initialDraft, init
     setDesignId(null);
     setInvalidFields(new Set());
     setEditorReset((current) => ({ revision: current.revision + 1, reason: 'new' }));
+    setStepId(steps?.[0].id);
     setLibraryOpen(false);
     setResetToken((value) => value + 1);
   };
@@ -426,7 +438,7 @@ function StudioSession<P extends object>({ module, workspace, initialDraft, init
           <span className="draft-state">{draftSaved ? <CheckCheck size={14} /> : <span className="draft-dot" />}{draftSaved ? 'Saved on this device' : draftFailed ? 'Draft not saved' : 'Unsaved changes'}</span>
         </div>
         <div className="document-actions" role="group" aria-label="Design actions">
-          <Button onClick={() => setNewOpen(true)} disabled={fileOperationBusy || Boolean(pendingImport) || resetDefaultsOpen || editingLayout}><Plus size={16} />New design</Button>
+          <Button onClick={() => { if (workspace.modules.length > 1) setNewOpen(true); else startNew(module); }} disabled={fileOperationBusy || Boolean(pendingImport) || resetDefaultsOpen || editingLayout}><Plus size={16} />New design</Button>
           <Button onClick={save} disabled={!mesh || busy || Boolean(effectiveError) || resetDefaultsOpen || editingLayout}>{saved ? <Check size={16} /> : <Save size={16} />}{saved ? 'Saved' : 'Save design'}</Button>
           <Button aria-label="Import design" aria-busy={importing} disabled={fileOperationBusy || Boolean(pendingImport) || resetDefaultsOpen || editingLayout} onClick={importDesign}>{importing ? <LoaderCircle size={16} className="spin" /> : <Upload size={16} />}<span>Import design</span></Button>
           {importing && <span className="sr-only" role="status">Opening and checking the design…</span>}
@@ -438,24 +450,34 @@ function StudioSession<P extends object>({ module, workspace, initialDraft, init
       </header>
 
       <main className="workspace">
-        {workspace.modules.length > 1 && <div className="studio-mode-bar">
-          <label className="generator-picker"><span>Design type</span><select aria-label="Design type" value={module.generator.id} disabled={busy || Boolean(effectiveError) || historyBlocked || !mesh} onChange={(event) => switchGenerator(event.target.value)}>{workspace.modules.map(({ generator, label }) => <option key={generator.id} value={generator.id}>{label}</option>)}</select></label>
+        {(workspace.modules.length > 1 || module.history || steps) && <div className="studio-mode-bar">
+          {workspace.modules.length > 1 && <label className="generator-picker"><span>Design type</span><select aria-label="Design type" value={module.generator.id} disabled={busy || Boolean(effectiveError) || historyBlocked || !mesh} onChange={(event) => switchGenerator(event.target.value)}>{workspace.modules.map(({ generator, label }) => <option key={generator.id} value={generator.id}>{label}</option>)}</select></label>}
+          {steps && currentStep && <div className="step-bar">
+            <nav className="steps" aria-label="Steps"><ol>{steps.map((step, index) => {
+              const reason = step.unavailable?.(parameters) ?? null;
+              return <li key={step.id}><button type="button" className="step-button" aria-current={step.id === currentStep.id ? 'step' : undefined} disabled={Boolean(reason)} title={reason ?? undefined} onClick={() => setStepId(step.id)}><span className="step-number" aria-hidden="true">{index + 1}</span>{step.label}</button></li>;
+            })}</ol></nav>
+            <div className="step-moves" role="group" aria-label="Move between steps">
+              <Button disabled={!previous} onClick={() => { if (previous) setStepId(previous); }}><ArrowLeft size={15} aria-hidden="true" />Back</Button>
+              <Button variant="primary" disabled={!next} onClick={() => { if (next) setStepId(next); }}>Next<ArrowRight size={15} aria-hidden="true" /></Button>
+            </div>
+          </div>}
           {module.history && <div className="history-actions" role="group" aria-label="Edit history"><Button aria-label="Undo" title="Undo (Ctrl+Z)" disabled={historyBlocked || !canUndo(history)} onClick={() => applyHistory('undo')}><Undo2 size={15} />Undo</Button><Button aria-label="Redo" title="Redo (Ctrl+Shift+Z or Ctrl+Y)" disabled={historyBlocked || !history.future.length} onClick={() => applyHistory('redo')}><Redo2 size={15} />Redo</Button></div>}
         </div>}
         <nav className="studio-mobile-nav" aria-label="Workspace sections"><a href="#design-preview"><Box size={15} />3D view</a><a href="#model-settings"><Settings2 size={15} />Model settings</a></nav>
         <div className="editor-layout">
-          <Editor selectedSurfaceId={selectedId} parameters={parameters} onChange={setParameters} onEditStart={module.history ? () => dispatchHistory({ type: 'begin' }) : undefined} onEditEnd={module.history ? () => dispatchHistory({ type: 'end' }) : undefined} onValidity={updateValidity} invalidFields={invalidFields} reset={editorReset} error={effectiveError} busy={busy} hasMesh={Boolean(mesh)} onResetDefaults={() => setResetDefaultsOpen(true)} resetDisabled={fileOperationBusy || Boolean(pendingImport) || resetDefaultsOpen || editingLayout} />
+          <Editor selectedSurfaceId={selectedId} parameters={parameters} onChange={setParameters} onEditStart={module.history ? () => dispatchHistory({ type: 'begin' }) : undefined} onEditEnd={module.history ? () => dispatchHistory({ type: 'end' }) : undefined} onValidity={updateValidity} invalidFields={invalidFields} reset={editorReset} error={effectiveError} busy={busy} hasMesh={Boolean(mesh)} onResetDefaults={() => setResetDefaultsOpen(true)} resetDisabled={fileOperationBusy || Boolean(pendingImport) || resetDefaultsOpen || editingLayout} step={currentStep?.id} onStepChange={setStepId} mesh={currentMesh} />
 
           <section className="preview-panel" id="design-preview" tabIndex={-1} aria-label="Design preview">
-            <div className="preview-topbar"><div><span className="preview-title"><Box size={16} aria-hidden="true" />3D workspace</span></div><div className="preview-tools"><button className={gridVisible ? 'active' : ''} title="Toggle floor grid" aria-label="Toggle floor grid" aria-pressed={gridVisible} onClick={() => setGridVisible((value) => !value)}><Grid2X2 size={16} /></button><span /><button className="fit-model" title="Fit Model: frame the current object without changing the viewing angle" aria-label="Fit Model" disabled={!mesh || busy || Boolean(effectiveError)} onClick={() => setFitToken((value) => value + 1)}><Scan size={16} /><span className="fit-label-desktop">Fit Model</span><span className="fit-label-mobile">Fit</span></button><button title="Reset view" aria-label="Reset view" onClick={() => setResetToken((value) => value + 1)}><RotateCcw size={16} /></button><button title="Fullscreen preview" aria-label="Fullscreen preview" onClick={toggleFullscreen}><Maximize2 size={16} /></button></div></div>
-            <div className={Layout ? 'preview-views has-layout' : 'preview-views'}>
-              {Layout && <Layout parameters={parameters} error={fieldError} disabled={layoutBlocked || editSource.current === 'viewport'} onChange={setParameters} selectedId={selectedId} onSelect={setSelectedId}
+            <div className="preview-topbar"><div><span className="preview-title"><Box size={16} aria-hidden="true" />3D workspace</span>{steps && <StatusBadge className="geometry-status" tone={readiness.phase === 'ready' ? 'ready' : readiness.phase === 'error' || readiness.phase === 'invalid' ? 'danger' : 'warning'}><span data-testid="geometry-status">{readiness.label}</span></StatusBadge>}</div><div className="preview-tools"><button className={gridVisible ? 'active' : ''} title="Toggle floor grid" aria-label="Toggle floor grid" aria-pressed={gridVisible} onClick={() => setGridVisible((value) => !value)}><Grid2X2 size={16} /></button><span /><button className="fit-model" title="Fit Model: frame the current object without changing the viewing angle" aria-label="Fit Model" disabled={!mesh || busy || Boolean(effectiveError)} onClick={() => setFitToken((value) => value + 1)}><Scan size={16} /><span className="fit-label-desktop">Fit Model</span><span className="fit-label-mobile">Fit</span></button><button title="Reset view" aria-label="Reset view" onClick={() => setResetToken((value) => value + 1)}><RotateCcw size={16} /></button><button title="Fullscreen preview" aria-label="Fullscreen preview" onClick={toggleFullscreen}><Maximize2 size={16} /></button></div></div>
+            <div className={Layout && !steps ? 'preview-views has-layout' : 'preview-views'}>
+              {Layout && (!steps || planView) && <Layout parameters={parameters} error={fieldError} disabled={layoutBlocked || editSource.current === 'viewport'} onChange={setParameters} selectedId={selectedId} onSelect={setSelectedId}
                 onEditStart={() => { editSource.current = 'layout'; dispatchHistory({ type: 'begin' }); setEditingLayout(true); }}
                 onEditEnd={() => { editSource.current = null; dispatchHistory({ type: 'end' }); setEditingLayout(false); }}
                 onEditCancel={() => { editSource.current = null; dispatchHistory({ type: 'cancel' }); setEditingLayout(false); }} />}
-              <div className="viewport" ref={viewportRef}><button className="fullscreen-exit" onClick={toggleFullscreen}><Minimize2 size={15} />Exit fullscreen</button><Viewport mesh={effectiveError ? null : mesh} busy={busy} error={effectiveError} gridVisible={gridVisible} resetToken={resetToken} fitToken={fitToken} ariaLabel={module.viewport.ariaLabel} loadingTitle={module.viewport.loadingTitle} interaction={viewportInteraction} /><div className="viewport-measurement">{formatNumber(dimensions[0])}<span>×</span>{formatNumber(dimensions[1])}<span>×</span>{formatNumber(dimensions[2])}<small>mm</small></div></div>
+              <div className="viewport" ref={viewportRef} style={planView ? { display: 'none' } : undefined}><button className="fullscreen-exit" onClick={toggleFullscreen}><Minimize2 size={15} />Exit fullscreen</button><Viewport mesh={effectiveError ? null : mesh} busy={busy} error={effectiveError} gridVisible={gridVisible} resetToken={resetToken} fitToken={fitToken} ariaLabel={module.viewport.ariaLabel} loadingTitle={module.viewport.loadingTitle} interaction={viewportInteraction} /><div className="viewport-measurement">{formatNumber(dimensions[0])}<span>×</span>{formatNumber(dimensions[1])}<span>×</span>{formatNumber(dimensions[2])}<small>mm</small></div></div>
             </div>
-            <ExportPanel readiness={readiness} currentMesh={currentMesh} summary={module.exportSummary(parameters)} operation={operation} onExportStl={() => exportStl()} onExportPart={exportStl} onExportJson={exportDesignJson} />
+            {(!steps || currentStep?.exports) && <ExportPanel readiness={readiness} currentMesh={currentMesh} summary={module.exportSummary(parameters)} operation={operation} onExportStl={() => exportStl()} onExportPart={exportStl} onExportJson={exportDesignJson} />}
           </section>
         </div>
         <footer className="app-footer"><span><WifiOff size={12} /> Your ideas stay on your device.</span><span>formbox <small>v{version}</small></span></footer>
@@ -466,7 +488,7 @@ function StudioSession<P extends object>({ module, workspace, initialDraft, init
         const { module: owner, design } = entry;
         const EntryThumbnail = owner.Thumbnail;
         const current = owner.generator.id === module.generator.id && design.id === designId;
-        return <div className="saved-design" key={entry.key}><button className="saved-design-open" aria-current={current || undefined} onClick={() => openEntry(entry)}><span className="saved-shape"><EntryThumbnail parameters={design.parameters} /></span><span><strong>{design.name}</strong><small><span className="design-type">{owner.label}</span>{owner.measurements(design.parameters).map((value: number) => formatNumber(value, 3)).join(' × ')} mm<span> · {new Date(design.updatedAt).toLocaleDateString()}</span>{current && <span className="design-current"> · Open now</span>}</small></span><ChevronRight size={17} /></button><button className="delete-design" title={`Delete ${design.name} (${owner.label})`} aria-label={`Delete ${design.name}`} onClick={() => setConfirmation({ title: `Delete “${design.name}”?`, message: `This ${owner.label} design will be permanently removed from My designs on this device. Exported files are not affected.`, confirmLabel: 'Delete design', cancelLabel: 'Cancel', danger: true, onConfirm: () => deleteEntry(entry) })}><Trash2 size={16} /></button></div>;
+        return <div className="saved-design" key={entry.key}><button className="saved-design-open" aria-current={current || undefined} onClick={() => openEntry(entry)}><span className="saved-shape"><EntryThumbnail parameters={design.parameters} /></span><span><strong>{design.name}</strong><small><span className="design-type">{owner.describe?.(design.parameters) ?? owner.label}</span>{owner.measurements(design.parameters).map((value: number) => formatNumber(value, 3)).join(' × ')} mm<span> · {new Date(design.updatedAt).toLocaleDateString()}</span>{current && <span className="design-current"> · Open now</span>}</small></span><ChevronRight size={17} /></button><button className="delete-design" title={`Delete ${design.name} (${owner.label})`} aria-label={`Delete ${design.name}`} onClick={() => setConfirmation({ title: `Delete “${design.name}”?`, message: `This ${owner.label} design will be permanently removed from My designs on this device. Exported files are not affected.`, confirmLabel: 'Delete design', cancelLabel: 'Cancel', danger: true, onConfirm: () => deleteEntry(entry) })}><Trash2 size={16} /></button></div>;
       })}</div> : <div className="empty-library"><PackageOpen size={42} strokeWidth={1.2} /><strong>A fresh start.</strong><p>Save a design and it will be waiting here.</p></div>}<div className="modal-actions"><button className="button button-secondary" onClick={() => setLibraryOpen(false)}>{module.backToEditorLabel}</button></div></section></div>}
       {helpOpen && <div className="modal-backdrop" onClick={() => setHelpOpen(false)}><section className="modal help-modal" role="dialog" aria-modal="true" aria-labelledby="help-title" onClick={(event) => event.stopPropagation()}><div className="modal-heading"><div><span className="eyebrow">{module.help.eyebrow}</span><h2 id="help-title">{module.help.title}<span>.</span></h2></div><button className="icon-button" aria-label="Close help" onClick={() => setHelpOpen(false)}><X size={20} /></button></div><HelpContent /><p className="help-note"><WifiOff size={16} />Offline web use requires the local app cache to finish loading. Designs are stored on this device: the desktop app and each browser keep their own. Clearing browser data removes designs saved in that browser. Export design JSON to keep an editable backup, then use Import design to reopen it.</p><button className="button button-primary help-done" onClick={() => setHelpOpen(false)}>Let’s make something<ArrowRight size={16} /></button></section></div>}
       {resetDefaultsOpen && <div className="modal-backdrop" onClick={() => setResetDefaultsOpen(false)}>
