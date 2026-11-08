@@ -163,6 +163,16 @@ describe('block letters as the full-height front', () => {
     const [, letters] = generateGeometry(module, 'name-organiser', block({ name: 'ANN MARIE' })).parts!;
     inspectStl(encodeBinaryStl(letters.mesh), { components: 2 });
   });
+  // Extra block draws part of each diaeresis dot as a separate sliver about 0.03 mm
+  // from the dot; it must print as part of the dot, not as a loose stick.
+  it.each([['ZOË', 20.571], ['HMÖ', 71.062]] as const)('fuses the diaeresis sliver of %s in Extra block into its dot', (name, letterHeight) => {
+    const p = { ...BLOCK_NAME_ORGANISER, name, font: 'bowlby-one' as const, letterHeight, trayHeight: letterHeight + 10, pocketDepth: 0 };
+    expect(validateNameOrganiser(p)).toEqual([]);
+    // Z O E-body and two dots; H M O-body and two dots.
+    inspectStl(encodeBinaryStl(build(p).parts![1].mesh), { components: 5 });
+    const joined = block({ name, font: 'bowlby-one', letterHeight });
+    inspectStl(encodeBinaryStl(generateGeometry(module, 'name-organiser', joined).parts![1].mesh), { components: 1 });
+  });
   it('keeps two words two pieces at the smallest word gap', () => {
     for (const name of ['AB CD', 'LT TY']) {
       const [, letters] = generateGeometry(module, 'name-organiser', block({ name, letterSpacing: -20 })).parts!;

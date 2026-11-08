@@ -3,7 +3,7 @@ import type { ManifoldModule } from '../../geometry/manifold';
 import { composeParts, extractMesh } from '../../geometry/mesh';
 import type { Colour, GeometryMesh } from '../../geometry/types';
 import { boxSolid } from './box';
-import { bridgeIslands } from './bridge';
+import { bridgeIslands, fuseFragments } from './bridge';
 import { renderedName, toTray, trayHeight, validateNameOrganiser } from './layout';
 import type { NameOrganiserParameters } from './parameters';
 import { plateSolid, plateSolids } from './plate';
@@ -79,7 +79,8 @@ export function buildNameOrganiserSolids(module: ManifoldModule, p: NameOrganise
   // The font baseline is the desk. Trim round overshoot below it so every
   // letter stands flat on its whole foot instead of rocking on a curve.
   // Joined letters print one piece per word: an accent, dot or quote mark that
-  // would float free is bridged to the nearest part of its word.
+  // would float free is bridged to the nearest part of its word. Spaced letters
+  // keep their pieces, but a font fragment almost touching its mark is fused into it.
   let outlines: CrossSection;
   if (p.spacingMode === 'join') {
     const words = [...new Set(rendered.words)].map((word) => {
@@ -87,7 +88,7 @@ export function buildNameOrganiserSolids(module: ManifoldModule, p: NameOrganise
       return bridgeIslands(module, own(new module.CrossSection(shapes.flat(), 'Positive')), BRIDGE_REACH * p.letterHeight, own);
     });
     outlines = words.length === 1 ? words[0] : own(module.CrossSection.union(words));
-  } else outlines = own(new module.CrossSection(rendered.polygons, 'Positive'));
+  } else outlines = fuseFragments(module, own(new module.CrossSection(rendered.polygons, 'Positive')), own);
   const span = rendered.width + rendered.height + 10;
   const aboveDesk = own(new module.CrossSection([[[-span, 0], [span, 0], [span, span], [-span, span]]], 'Positive'));
   // Stand the flat bottoms on the letter lift (at 0 they stand on the desk with the tray).
