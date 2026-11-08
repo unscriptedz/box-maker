@@ -8,6 +8,7 @@ import { validateNameOrganiser } from '../name-organiser/layout';
 import { boxWalls, toNameOrganiserParameters, toStorageBoxParameters, toTrayDimensions } from './convert';
 import { boxBuilder, boxInner, dividerHeightAboveFloor, frontLayout, hasFront, hasLabel, nameOrganiserParameters, type Box } from './model';
 import { buildRoundedTray } from './rounded-tray';
+import { holderIssues, LABEL_HOLDER, POLYGON_HOLDER } from './side-holder';
 import { countSpaces, LEAF, spacesIssues } from './spaces';
 
 // The builder choice is UI-safe, so the editor can word messages for it.
@@ -26,6 +27,8 @@ function combinationIssues(box: Box): string[] {
   if (outline === 'polygon' && front) issues.push('Polygon boxes have no name front.');
   if (front && box.front.style === 'block' && outline !== 'rectangle') issues.push('Block letters need square corners.');
   if (front && !frontLayout(box)) issues.push('A name front needs walls that run the whole width or depth of the box.');
+  if (box.sideHolder && outline === 'polygon') issues.push(POLYGON_HOLDER);
+  if (box.sideHolder && hasLabel(box)) issues.push(LABEL_HOLDER);
   return issues;
 }
 
@@ -67,7 +70,7 @@ export function validateBox(box: Box): string[] {
   const spaces = spacesIssues(box.spaces, boxInner(box), box.dividers.thickness);
   // A builder's own limits only make sense for a combination it can build.
   if (combinations.length) return [...combinations, ...spaces];
-  return [...new Set([...spaces, ...builderIssues(box)])];
+  return [...new Set([...spaces, ...builderIssues(box), ...holderIssues(box)])];
 }
 
 /** One solid per box from the proven builders; old designs come out byte-identical. */

@@ -19,6 +19,20 @@ export type FrontStyle = 'block' | 'plaque';
 /** A name organiser's front: every setting except those the box itself carries. */
 export type NameFront = { style: FrontStyle } & Omit<NameOrganiserParameters, 'frontStyle' | 'trayDepth' | 'trayHeight' | 'trayLength' | 'wallThickness' | 'floorThickness' | 'layout' | 'boxShape' | 'cornerRadius'>;
 export type BoxFront = { style: 'none' } | NameFront;
+export type HolderSide = 'left' | 'right';
+/** A polygon or round cup fused to the middle of the box's left or right end. */
+export interface SideHolder {
+  side: HolderSide;
+  outline: 'round' | 'polygon';
+  /** 3–12; kept while round so switching back restores it. */
+  sides: number;
+  /** mm across: a round cup's diameter, or the circle through a polygon's corners. */
+  size: number;
+  /** 'box': as tall as the end it is on. */
+  heightMode: 'box' | 'custom';
+  /** Used when heightMode is 'custom'. */
+  height: number;
+}
 export interface Box {
   origin: BoxOrigin;
   shape: BoxShape;
@@ -34,7 +48,10 @@ export interface Box {
   dividers: BoxDividers;
   label: BoxLabel;
   front: BoxFront;
+  /** Absent means no side holder; old designs never have one. */
+  sideHolder?: SideHolder;
 }
+export type HeldBox = Box & { sideHolder: SideHolder };
 
 export const NAME_FRONT_KEYS = [
   'name', 'font', 'letterHeight', 'letterDepth', 'letterSpacing', 'spacingMode', 'letterOverlap', 'letterLift',
@@ -55,6 +72,8 @@ export type BoxBuilder = 'storage-box' | 'tray' | 'rounded-tray' | 'name-organis
  * box goes to the Storage Box unless it is a plain rectangle that came from elsewhere. */
 export function boxBuilder(box: Box): BoxBuilder {
   if (hasFront(box)) return 'name-organiser';
+  // A side holder needs a builder with real walls; polygons have none (validation explains it).
+  if (box.sideHolder && box.shape.outline !== 'polygon') return box.shape.outline === 'rounded' ? 'rounded-tray' : 'tray';
   const oneSpace = countSpaces(box.spaces) === 1;
   if (oneSpace && !box.sideHeights && (box.shape.outline !== 'rectangle' || hasLabel(box) || box.origin === 'storage-box')) return 'storage-box';
   if (box.shape.outline === 'rectangle') return 'tray';
@@ -189,11 +208,14 @@ export function shiftBoxHeight(box: Box, height: number): Box {
   return { ...box, height, sideHeights };
 }
 
-/** Polygons have no walls, front or side heights; rounded boxes no side heights. */
+/** Polygons have no walls, front, side heights or side holder; rounded boxes no side heights. */
 export function setShape(box: Box, outline: BoxOutline): Box {
   const { sideHeights, ...rest } = box;
   const next: Box = { ...rest, shape: { ...box.shape, outline } };
-  if (outline === 'polygon') return { ...next, spaces: LEAF, front: { style: 'none' } };
+  if (outline === 'polygon') {
+    const { sideHolder: _dropped, ...plain } = next;
+    return { ...plain, spaces: LEAF, front: { style: 'none' } };
+  }
   if (outline === 'rounded' || !sideHeights) return next;
   return { ...next, sideHeights };
 }

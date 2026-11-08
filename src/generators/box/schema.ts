@@ -1,6 +1,6 @@
 import { enumChoice, finiteNumber, plainRecord, singleLineText } from '../../designs/validation';
 import { FONT_IDS } from '../../fonts';
-import type { Box, BoxFront, BoxSide, NameFront } from './model';
+import type { Box, BoxFront, BoxSide, NameFront, SideHolder } from './model';
 import { NAME_FRONT_KEYS } from './model';
 import { MAX_STORED_SPACES, type Space } from './spaces';
 
@@ -12,11 +12,11 @@ const has = (value: unknown, key: string) => Boolean(value && typeof value === '
 /** A field's value without invoking an accessor (plainRecord rejects accessors afterwards). */
 const peek = (value: unknown, key: string) => (has(value, key) ? Object.getOwnPropertyDescriptor(value, key)?.value : undefined);
 
-/** Strict file-input parser: exact keys at every level; only `sideHeights` and
+/** Strict file-input parser: exact keys at every level; only `sideHeights`, `sideHolder` and
  * `dividers.heightMode` are optional. CAD limits are checked by validation. */
 export function parseBoxParameters(value: unknown): Box {
-  const hasSides = has(value, 'sideHeights');
-  const p = plainRecord(value, P, [...BOX_KEYS, ...(hasSides ? ['sideHeights'] : [])]);
+  const hasSides = has(value, 'sideHeights'), hasHolder = has(value, 'sideHolder');
+  const p = plainRecord(value, P, [...BOX_KEYS, ...(hasSides ? ['sideHeights'] : []), ...(hasHolder ? ['sideHolder'] : [])]);
   return {
     origin: enumChoice(p.origin, `${P}.origin`, ['box', 'storage-box', 'storage-organiser', 'name-organiser']),
     shape: parseShape(p.shape),
@@ -30,6 +30,7 @@ export function parseBoxParameters(value: unknown): Box {
     dividers: parseDividers(p.dividers),
     label: parseLabel(p.label),
     front: parseFront(p.front),
+    ...(hasHolder ? { sideHolder: parseSideHolder(p.sideHolder) } : {}),
   };
 }
 
@@ -53,6 +54,21 @@ function parseSideHeights(value: unknown): Record<BoxSide, number> {
   const path = `${P}.sideHeights`;
   const sides = plainRecord(value, path, SIDES);
   return { front: finiteNumber(sides.front, `${path}.front`), back: finiteNumber(sides.back, `${path}.back`), left: finiteNumber(sides.left, `${path}.left`), right: finiteNumber(sides.right, `${path}.right`) };
+}
+
+function parseSideHolder(value: unknown): SideHolder {
+  const path = `${P}.sideHolder`;
+  const h = plainRecord(value, path, ['side', 'outline', 'sides', 'size', 'heightMode', 'height']);
+  const sides = finiteNumber(h.sides, `${path}.sides`);
+  if (!Number.isInteger(sides)) throw new Error(`${path}.sides must be an integer.`);
+  return {
+    side: enumChoice(h.side, `${path}.side`, ['left', 'right']),
+    outline: enumChoice(h.outline, `${path}.outline`, ['round', 'polygon']),
+    sides,
+    size: finiteNumber(h.size, `${path}.size`),
+    heightMode: enumChoice(h.heightMode, `${path}.heightMode`, ['box', 'custom']),
+    height: finiteNumber(h.height, `${path}.height`),
+  };
 }
 
 /** Counts leaves while reading, so a huge tree stops at the limit instead of being walked. */

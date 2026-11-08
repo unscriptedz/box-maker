@@ -4,6 +4,7 @@ import { DEFAULT_BOX } from '../src/generators/box/parameters';
 import { fromNameOrganiser } from '../src/generators/box/convert';
 import { DEFAULT_NAME_ORGANISER } from '../src/generators/name-organiser/parameters';
 import { MANY_SPACES } from './helpers/box';
+import { setSideHolder } from '../src/generators/box/side-holder';
 
 const json = <T>(value: T): T => JSON.parse(JSON.stringify(value));
 
@@ -31,5 +32,26 @@ describe('Box schema', () => {
   });
   it('returns null for unreadable stored records', () => {
     expect(parseStoredBox({ ...json(DEFAULT_BOX), front: { style: 'cloud' } })).toBeNull();
+  });
+});
+
+describe('Box schema: side holder', () => {
+  const holder = setSideHolder(DEFAULT_BOX, 'right').sideHolder!;
+  it('reads a side holder back exactly and leaves it out when absent', () => {
+    const box = setSideHolder(DEFAULT_BOX, 'right');
+    expect(parseBoxParameters(json(box))).toEqual(box);
+    expect(parseBoxParameters(json(DEFAULT_BOX))).not.toHaveProperty('sideHolder');
+  });
+  it.each([
+    ['an unknown field', { colour: 'red' }, 'design.parameters.sideHolder contains an unsupported field: colour.'],
+    ['a fractional side count', { sides: 6.5 }, 'design.parameters.sideHolder.sides must be an integer.'],
+    ['an end that is not left or right', { side: 'front' }, 'design.parameters.sideHolder.side must be one of: left, right.'],
+    ['an unknown height mode', { heightMode: 'tray' }, 'design.parameters.sideHolder.heightMode must be one of: box, custom.'],
+  ])('rejects a side holder with %s', (_case, patch, message) => {
+    expect(() => parseBoxParameters(json({ ...DEFAULT_BOX, sideHolder: { ...holder, ...patch } }))).toThrow(message);
+  });
+  it('requires every side holder setting', () => {
+    const { size: _size, ...missing } = holder;
+    expect(() => parseBoxParameters(json({ ...DEFAULT_BOX, sideHolder: missing }))).toThrow('design.parameters.sideHolder.size');
   });
 });

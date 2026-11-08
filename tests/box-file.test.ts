@@ -8,6 +8,7 @@ import { fromNameOrganiser, fromOrganiser, fromStorageBox } from '../src/generat
 import { storageBoxFiles } from '../src/generators/storage-box/persistence';
 import { parseNameOrganiserParameters } from '../src/generators/name-organiser/schema';
 import { decodeDesignFile, type AnyStudioModule } from '../src/studio/workspace';
+import { setSideHolder } from '../src/generators/box/side-holder';
 
 const v1 = (format: string, parameters: unknown) => JSON.stringify({ format, version: 1, units: 'mm', design: { name: 'Old', parameters } });
 const storage = boxFixtures[5].parameters, organiser = organiserFixtures[10].parameters, named = nameFixtures[0].parameters;
@@ -76,5 +77,17 @@ describe('formbox-box version 2 files', () => {
       expect(expected).not.toBe('');
       expect(() => boxFiles.decode(text)).toThrow(expected);
     });
+  });
+});
+
+describe('formbox-box version 2 files: side holder', () => {
+  it('saves a side holder in a version 2 file and opens it again', () => {
+    const design = { name: 'Pens', parameters: setSideHolder(DEFAULT_BOX, 'left') };
+    const text = boxFiles.encode(design);
+    expect(JSON.parse(text)).toMatchObject({ format: 'formbox-box', version: 2, units: 'mm' });
+    expect(boxFiles.decode(text)).toEqual(design);
+  });
+  it('writes no sideHolder key for boxes without one', () => {
+    expect(boxFiles.encode({ name: 'Plain', parameters: DEFAULT_BOX })).not.toContain('sideHolder');
   });
 });
