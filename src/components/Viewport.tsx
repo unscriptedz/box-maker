@@ -4,9 +4,23 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import type { GeometryMesh } from '../geometry/types';
 import { boundsAreInFrame, calculateCameraFrame, DEFAULT_VIEW_DIRECTION, significantSizeChange } from './camera-framing';
-import { createViewportRendering, partColours } from './viewport-rendering';
+import { createViewportRendering, NEUTRAL_PALETTE, partColours } from './viewport-rendering';
 import { installViewportEditing, type ModelLabel, type ViewportInteraction } from './viewport-editing';
 import { nudgeNumber } from './ui/precision';
+
+/** The part greys are display (sRGB) values, like the `--preview-*` tokens; a single-mesh model uses the box grey. */
+const PLAIN_GREY = new THREE.Color().setRGB(...NEUTRAL_PALETTE[0], THREE.SRGBColorSpace);
+/** Vertex colours are linear in three.js: convert the few distinct greys once each. */
+function linearColours(colours: Float32Array): Float32Array {
+  const linear = new Map<number, number>();
+  for (let index = 0; index < colours.length; index++) {
+    const value = colours[index];
+    let converted = linear.get(value);
+    if (converted === undefined) linear.set(value, converted = new THREE.Color().setRGB(value, value, value, THREE.SRGBColorSpace).r);
+    colours[index] = converted;
+  }
+  return colours;
+}
 
 interface ViewportProps {
   mesh: GeometryMesh | null;
@@ -112,22 +126,22 @@ export function Viewport({ mesh, busy, error, gridVisible, resetToken, fitToken,
     controls.target.set(0, 0, 20);
     controls.update();
 
-    scene.add(new THREE.HemisphereLight(0xf1f5ff, 0x5e5361, 2.5));
-    const keyLight = new THREE.DirectionalLight(0xfff7ed, 3.2);
+    scene.add(new THREE.HemisphereLight(0xffffff, 0x5c5c5c, 2.5));
+    const keyLight = new THREE.DirectionalLight(0xffffff, 3.2);
     keyLight.position.set(-120, -180, 300);
     scene.add(keyLight);
-    const fillLight = new THREE.DirectionalLight(0xb7d8ff, 1.5);
+    const fillLight = new THREE.DirectionalLight(0xffffff, 1.5);
     fillLight.position.set(150, 70, 120);
     scene.add(fillLight);
     const rimLight = new THREE.DirectionalLight(0xffffff, 1);
     rimLight.position.set(0, 150, 200);
     scene.add(rimLight);
 
-    const material = new THREE.MeshStandardMaterial({ color: 0xe6b89a, roughness: 0.64, metalness: 0.04, side: THREE.FrontSide, flatShading: true });
+    const material = new THREE.MeshStandardMaterial({ color: PLAIN_GREY, roughness: 0.64, metalness: 0.04, side: THREE.FrontSide, flatShading: true });
     const model = new THREE.Mesh(new THREE.BufferGeometry(), material);
     model.visible = false;
     scene.add(model);
-    const grid = new THREE.GridHelper(1000, 50, 0x526174, 0x344052);
+    const grid = new THREE.GridHelper(1000, 50, 0x8c8c8c, 0x8c8c8c);
     grid.rotation.x = Math.PI / 2;
     grid.position.z = -0.06;
     grid.material.transparent = true;
@@ -248,13 +262,14 @@ export function Viewport({ mesh, busy, error, gridVisible, resetToken, fitToken,
       const geometry = new THREE.BufferGeometry();
       geometry.setAttribute('position', new THREE.BufferAttribute(mesh.positions.slice(), 3));
       geometry.setIndex(new THREE.BufferAttribute(mesh.indices.slice(), 1));
-      // Multi-part designs tint each printable part; single meshes keep the plain material colour.
-      const colours = partColours(mesh);
+      // Multi-part designs paint each preview run its own grey; single meshes keep the plain material colour.
+      const greys = partColours(mesh);
+      const colours = greys && linearColours(greys);
       if (colours) geometry.setAttribute('color', new THREE.BufferAttribute(colours, 3));
       const material = state.model.material;
       if (material.vertexColors !== Boolean(colours)) {
         material.vertexColors = Boolean(colours);
-        material.color.set(colours ? 0xffffff : 0xe6b89a);
+        material.color.set(colours ? 0xffffff : PLAIN_GREY);
         material.needsUpdate = true;
       }
       geometry.computeVertexNormals();

@@ -3,21 +3,21 @@
 .precision-heading .field-label { margin: 0; color: var(--text); font-size: 14px; font-weight: 500; }
 .precision-value { display: flex; align-items: center; flex-shrink: 0; gap: 4px; margin-left: auto; }
 .precision-nudge { display: grid; place-items: center; width: 28px; height: 36px; border: 1px solid var(--border); border-radius: 6px; background: var(--surface-raised); color: var(--text-secondary); touch-action: none; }
-.precision-nudge:not(:disabled):hover { color: var(--accent-light); border-color: var(--accent); background: var(--accent-wash); }
+.precision-nudge:not(:disabled):hover { color: var(--text); border-color: var(--text); background: var(--hover); }
 .precision-control .number-input-wrap { display: flex; align-items: center; width: 116px; min-width: 0; height: 36px; border: 1px solid var(--border); border-radius: 6px; background: var(--input); box-shadow: inset 0 1px 3px #0002; padding-right: 7px; }
-.precision-control .number-input-wrap:focus-within { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-wash); }
+.precision-control .number-input-wrap:focus-within { border-color: var(--focus); box-shadow: 0 0 0 1px var(--focus); }
 .precision-control .number-input-wrap input { width: 100%; min-width: 0; padding: 7px 2px 7px 8px; color: var(--text); background: transparent; border: 0; font-size: 15px; font-weight: 500; font-variant-numeric: tabular-nums; outline: none; }
 .precision-control .number-input-wrap input:focus-visible { outline: none; }
 .precision-control .input-unit { color: var(--text-secondary); font-size: 11px; }
 .precision-slider { display: block; width: 100%; height: 28px; margin: 4px 0 0; padding: 0; appearance: none; background: transparent; cursor: pointer; border-radius: 6px; touch-action: pan-y; }
-.precision-slider::-webkit-slider-runnable-track { height: 4px; border-radius: 5px; background: linear-gradient(90deg, var(--accent) 0%, #e9956e var(--slider-progress), var(--track) var(--slider-progress), var(--track) 100%); box-shadow: 0 1px #0005, 0 -1px #ffffff05; }
+.precision-slider::-webkit-slider-runnable-track { height: 4px; border-radius: 5px; background: linear-gradient(90deg, var(--primary) 0%, var(--primary) var(--slider-progress), var(--track) var(--slider-progress), var(--track) 100%); }
 .precision-slider::-moz-range-track { height: 4px; border-radius: 5px; background: var(--track); }
-.precision-slider::-moz-range-progress { height: 4px; border-radius: 5px; background: var(--accent); }
-.precision-slider::-webkit-slider-thumb { appearance: none; width: 15px; height: 15px; margin-top: -5.5px; border: 3px solid #f6b791; border-radius: 50%; background: var(--accent-button); box-shadow: 0 0 0 4px #e68d5910, 0 2px 5px #0008; transition: box-shadow .15s; }
-.precision-slider::-moz-range-thumb { width: 10px; height: 10px; border: 3px solid #f6b791; border-radius: 50%; background: var(--accent-button); box-shadow: 0 0 0 4px #e68d5910, 0 2px 5px #0008; }
-.precision-slider:hover::-webkit-slider-thumb, .precision-slider:focus-visible::-webkit-slider-thumb { box-shadow: 0 0 0 6px #e68d5927, 0 2px 5px #0008; }
+.precision-slider::-moz-range-progress { height: 4px; border-radius: 5px; background: var(--primary); }
+.precision-slider::-webkit-slider-thumb { appearance: none; width: 15px; height: 15px; margin-top: -5.5px; border: 3px solid var(--surface); border-radius: 50%; background: var(--primary); box-shadow: 0 0 0 1px var(--primary), 0 1px 3px #0004; transition: box-shadow .15s; }
+.precision-slider::-moz-range-thumb { width: 10px; height: 10px; border: 3px solid var(--surface); border-radius: 50%; background: var(--primary); box-shadow: 0 0 0 1px var(--primary), 0 1px 3px #0004; }
+.precision-slider:hover::-webkit-slider-thumb, .precision-slider:focus-visible::-webkit-slider-thumb { box-shadow: 0 0 0 1px var(--primary), 0 0 0 5px var(--hover), 0 1px 3px #0004; }
 .precision-range { display: flex; justify-content: space-between; color: var(--text-muted); font-size: 11px; line-height: 16px; font-variant-numeric: tabular-nums; }
-.precision-control.invalid .number-input-wrap { border-color: var(--danger-border); background: #3a2528; }
+.precision-control.invalid .number-input-wrap { border-color: var(--danger-border); background: var(--danger-wash); }
 .field-error { color: var(--danger); font-size: 12px; line-height: 1.5; margin: 7px 0 0; }
 @media (pointer: coarse) { .precision-nudge { width: 36px; height: 44px; }.precision-control .number-input-wrap { height: 44px; }.precision-slider { height: 44px; } }
 @media (max-width: 800px) { .precision-nudge { width: 36px; height: 44px; }.precision-control .number-input-wrap { height: 44px; }.precision-control .number-input-wrap input { font-size: 16px; }.precision-slider { height: 36px; } }

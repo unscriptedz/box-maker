@@ -74,10 +74,10 @@ export function installViewportEditing({ element, camera, model, controls, scene
 }) {
   const raycaster = new THREE.Raycaster();
   const geometry = new THREE.BoxGeometry(1, 1, 1);
-  const material = new THREE.MeshBasicMaterial({ color: 0xf39460, transparent: true, opacity: .35, depthWrite: false, toneMapped: false });
+  const material = new THREE.MeshBasicMaterial({ color: 0x1a1a1a, transparent: true, opacity: .35, depthWrite: false, toneMapped: false });
   const highlight = new THREE.Mesh(geometry, material);
   const outlineGeometry = new THREE.EdgesGeometry(geometry);
-  const outlineMaterial = new THREE.LineBasicMaterial({ color: 0xffa16a, depthWrite: false, toneMapped: false });
+  const outlineMaterial = new THREE.LineBasicMaterial({ color: 0x000000, depthWrite: false, toneMapped: false });
   highlight.add(new THREE.LineSegments(outlineGeometry, outlineMaterial));
   highlight.visible = false;
   scene.add(highlight);

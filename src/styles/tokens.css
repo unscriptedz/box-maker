@@ -1,29 +1,67 @@
+/* Script's Boxes is black and white. The owner picks filament colours at print time,
+ * so nothing in the interface or the 3D preview suggests a colour. Only error red is
+ * chromatic. The light palette is the default; the dark palette follows the system. */
 :root {
-  color-scheme: dark;
-  --background: #111720;
-  --surface: #1b2533;
-  --surface-raised: #243143;
-  --input: #151e2a;
-  --border: #3b4a5e;
-  --border-soft: #2c394b;
-  --text: #f0f4f8;
-  --text-secondary: #c3cdd9;
-  --text-muted: #afbdcd;
-  --accent: #d96b43;
-  --accent-button: #b94f2b;
-  --accent-light: #f2a078;
-  --accent-wash: #d96b4317;
-  --ready: #c2e5d0;
-  --danger: #ffd0c3;
-  --danger-border: #ab746b;
-  --track: #435269;
+  color-scheme: light;
+  --background: #f4f4f4;
+  --surface: #ffffff;
+  --surface-raised: #ececec;
+  --input: #ffffff;
+  --border: #858585;
+  --border-soft: #d6d6d6;
+  --text: #111111;
+  --text-secondary: #3d3d3d;
+  --text-muted: #5c5c5c;
+  --primary: #111111;
+  --primary-text: #ffffff;
+  --primary-hover: #333333;
+  --focus: #111111;
+  --track: #c4c4c4;
+  --hover: #0000000d;
+  --scrim: #ffffffe0;
+  --backdrop: #0000005c;
+  --viewport-background: #e4e4e4;
+  --preview-box: #cccccc;
+  --preview-plate: #9e9e9e;
+  --preview-letters: #4d4d4d;
+  --danger: #b3261e;
+  --danger-border: #b3261e;
+  --danger-wash: #fbeceb;
   --radius: 12px;
   --radius-small: 8px;
-  --shadow-panel: 0 10px 28px #0003, 0 1px 0 #ffffff05 inset;
+  --shadow-panel: 0 1px 2px #0000000f, 0 6px 18px #00000010;
   --space-1: 4px;
   --space-2: 8px;
   --space-3: 12px;
   --space-4: 16px;
   --space-6: 24px;
   --font: 'Segoe UI', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --background: #121212;
+    --surface: #1c1c1c;
+    --surface-raised: #262626;
+    --input: #161616;
+    --border: #7a7a7a;
+    --border-soft: #333333;
+    --text: #f2f2f2;
+    --text-secondary: #c8c8c8;
+    --text-muted: #a8a8a8;
+    --primary: #f2f2f2;
+    --primary-text: #111111;
+    --primary-hover: #d4d4d4;
+    --focus: #ffffff;
+    --track: #4a4a4a;
+    --hover: #ffffff12;
+    --scrim: #1c1c1ce0;
+    --backdrop: #000000b3;
+    --viewport-background: #202020;
+    --danger: #ff8a80;
+    --danger-border: #e57368;
+    --danger-wash: #3a1f1d;
+    --shadow-panel: 0 10px 28px #00000059;
+  }
 }

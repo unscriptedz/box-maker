@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { PerspectiveCamera, Vector3 } from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
-import { advanceCamera, createViewportRendering, PART_PALETTE, partColours } from '../src/components/viewport-rendering';
+import { advanceCamera, createViewportRendering, NEUTRAL_PALETTE, partColours } from '../src/components/viewport-rendering';
 import type { GeometryMesh } from '../src/geometry/types';
 
 class ControlSurface extends EventTarget {
@@ -117,28 +117,34 @@ describe('partColours', () => {
   it('returns null for single meshes', () => {
     expect(partColours(single)).toBeNull();
   });
-  it('colours the vertices of each part from the palette in part order', () => {
+  it('colours the vertices of each part in neutral greys, in part order', () => {
     const two: GeometryMesh = { ...single, positions: new Float32Array(18), indices: new Uint32Array([0, 1, 2, 3, 4, 5]), triangleCount: 2, parts: [
       { id: 'a', label: 'A', filename: 'a', mesh: single, previewTriangles: 1 },
       { id: 'b', label: 'B', filename: 'b', mesh: single, previewTriangles: 1 },
     ] };
     const colours = partColours(two)!;
     expect(colours).toHaveLength(18);
-    expect(Array.from(colours.slice(0, 3))).toEqual(Array.from(new Float32Array(PART_PALETTE[0])));
-    expect(Array.from(colours.slice(9, 12))).toEqual(Array.from(new Float32Array(PART_PALETTE[1])));
+    expect(Array.from(colours.slice(0, 3))).toEqual(Array.from(new Float32Array(NEUTRAL_PALETTE[0])));
+    expect(Array.from(colours.slice(9, 12))).toEqual(Array.from(new Float32Array(NEUTRAL_PALETTE[1])));
   });
 });
 
 describe('partColours with coloured pieces', () => {
-  it('uses each piece colour in order', () => {
+  it('ignores piece colours and paints every run in order with the next grey', () => {
     const single: GeometryMesh = { positions: new Float32Array(9), indices: new Uint32Array([0, 1, 2]), volume: 1, surfaceArea: 1, triangleCount: 1, bounds: { min: [0, 0, 0], max: [1, 1, 1] } };
-    const mesh: GeometryMesh = { ...single, positions: new Float32Array(27), indices: new Uint32Array([0, 1, 2, 3, 4, 5, 6, 7, 8]), triangleCount: 3, parts: [
+    const mesh: GeometryMesh = { ...single, positions: new Float32Array(36), indices: new Uint32Array([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]), triangleCount: 4, parts: [
       { id: 'box', label: 'box', filename: 'box', mesh: single, previewTriangles: 1, previewPieces: [{ triangles: 1, colour: [0.6, 0.7, 0.6] }] },
       { id: 'plate', label: 'plate', filename: 'plate', mesh: single, previewTriangles: 2, previewPieces: [{ triangles: 1, colour: [1, 1, 1] }, { triangles: 1, colour: [1, 0.5, 0.5] }] },
+      { id: 'extra', label: 'extra', filename: 'extra', mesh: single, previewTriangles: 1 },
     ] };
     const colours = partColours(mesh)!;
-    expect(Array.from(colours.slice(0, 3))).toEqual(Array.from(new Float32Array([0.6, 0.7, 0.6])));
-    expect(Array.from(colours.slice(9, 12))).toEqual([1, 1, 1]);
-    expect(Array.from(colours.slice(18, 21))).toEqual([1, 0.5, 0.5]);
+    const grey = (run: number) => Array.from(new Float32Array(NEUTRAL_PALETTE[run]));
+    expect(Array.from(colours.slice(0, 3))).toEqual(grey(0));
+    expect(Array.from(colours.slice(9, 12))).toEqual(grey(1));
+    expect(Array.from(colours.slice(18, 21))).toEqual(grey(2));
+    expect(Array.from(colours.slice(27, 30))).toEqual(grey(0));
+  });
+  it('has three distinct neutral greys: box, plate and letters', () => {
+    expect(NEUTRAL_PALETTE).toEqual([[0.80, 0.80, 0.80], [0.62, 0.62, 0.62], [0.30, 0.30, 0.30]]);
   });
 });

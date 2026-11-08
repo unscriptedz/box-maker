@@ -1,4 +1,4 @@
-import type { GeometryMesh } from '../geometry/types';
+import type { Colour, GeometryMesh } from '../geometry/types';
 
 interface DampedControls {
   dampingFactor: number;
@@ -55,15 +55,20 @@ export function createViewportRendering({ controls, render, onBusy, requestFrame
   };
 }
 
-/** RGB (0–1) per part, cycled: tray/body first, then letters, then a third accent. */
-export const PART_PALETTE: readonly (readonly [number, number, number])[] = [[0.902, 0.722, 0.604], [0.882, 0.478, 0.573], [0.6, 0.72, 0.86]];
+/** Neutral preview greys (RGB 0–1), cycled per preview run: box, then plate (or tray letters), then letters.
+ * The owner chooses filament colours at print time, so the preview never suggests one. */
+export const NEUTRAL_PALETTE: readonly Colour[] = [[0.80, 0.80, 0.80], [0.62, 0.62, 0.62], [0.30, 0.30, 0.30]];
 
-/** One RGB triple per preview vertex, by the part whose triangles use it; null for single meshes. */
+/** One RGB triple per preview vertex; null for single meshes. Every preview run — each
+ * `previewPieces` entry, or a whole part without pieces — takes the next neutral grey in
+ * order, so the box, plate slab and letters stay distinct. Piece colours are ignored. */
 export function partColours(mesh: GeometryMesh): Float32Array | null {
   if (!mesh.parts) return null;
   const colours = new Float32Array(mesh.positions.length);
   let triangle = 0;
-  const paint = (count: number, [r, g, b]: readonly [number, number, number]) => {
+  let run = 0;
+  const paint = (count: number) => {
+    const [r, g, b] = NEUTRAL_PALETTE[run++ % NEUTRAL_PALETTE.length];
     for (let end = triangle + count; triangle < end; triangle++) {
       for (let corner = 0; corner < 3; corner++) {
         const vertex = mesh.indices[triangle * 3 + corner] * 3;
@@ -71,9 +76,9 @@ export function partColours(mesh: GeometryMesh): Float32Array | null {
       }
     }
   };
-  mesh.parts.forEach((part, index) => {
-    if (part.previewPieces) for (const piece of part.previewPieces) paint(piece.triangles, piece.colour);
-    else paint(part.previewTriangles, PART_PALETTE[index % PART_PALETTE.length]);
-  });
+  for (const part of mesh.parts) {
+    if (part.previewPieces) for (const piece of part.previewPieces) paint(piece.triangles);
+    else paint(part.previewTriangles);
+  }
   return colours;
 }
