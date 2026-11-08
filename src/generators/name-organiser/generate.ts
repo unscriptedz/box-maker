@@ -3,7 +3,7 @@ import type { ManifoldModule } from '../../geometry/manifold';
 import { composeParts, extractMesh } from '../../geometry/mesh';
 import type { Colour, GeometryMesh } from '../../geometry/types';
 import { boxSolid } from './box';
-import { renderedName, toTray, validateNameOrganiser } from './layout';
+import { renderedName, toTray, trayHeight, validateNameOrganiser } from './layout';
 import type { NameOrganiserParameters } from './parameters';
 import { plateSolid, plateSolids } from './plate';
 
@@ -87,7 +87,7 @@ export function buildNameOrganiserSolids(module: ManifoldModule, p: NameOrganise
     own(own(own(section.extrude(depth)).rotate([90, 0, 0])).translate([0, frontY + p.pocketDepth, 0]));
   if (p.pocketDepth > 0) {
     const outline = p.pocketClearance > 0 ? own(letters2D.offset(p.pocketClearance, 'Round', 2, 16)) : letters2D;
-    const pocket = standing(skirtedPocket(module, outline, trayParameters.length, p.trayHeight, own), p.pocketDepth + POCKET_OVERLAP);
+    const pocket = standing(skirtedPocket(module, outline, trayParameters.length, trayHeight(p), own), p.pocketDepth + POCKET_OVERLAP);
     // A pocket corner can land exactly on a rim triangulation diagonal, leaving
     // a zero-area triangle; Manifold's tolerance-based simplify removes it.
     tray = own(own(tray.subtract(pocket)).simplify(POCKET_SIMPLIFY));

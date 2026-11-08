@@ -70,9 +70,9 @@ export const PLAQUE_DEFAULTS: Pick<NameOrganiserParameters, PlaqueKey> = {
 
 export const DEFAULT_NAME_ORGANISER: NameOrganiserParameters = {
   name: 'CHLOE', font: 'archivo-black',
-  letterHeight: 42, letterDepth: 20, letterSpacing: 2, letterLift: 2,
+  letterHeight: 42, letterDepth: 15, letterSpacing: 2, letterLift: 0,
   trayDepth: 80, trayHeight: 50, wallThickness: 3, floorThickness: 3,
-  lengthMode: 'fit', endMargin: 0, pocketDepth: 1, pocketClearance: 0.15,
+  lengthMode: 'fit', endMargin: 0, pocketDepth: 0, pocketClearance: 0.15,
   layout: { kind: 'grid', rows: 1, columns: 3, dividerThickness: 2, dividerHeight: 47, heightMode: 'tray' },
   ...PLAQUE_DEFAULTS,
   frontStyle: 'plaque', trayHeightMode: 'plate', spacingMode: 'join',

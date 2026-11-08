@@ -113,8 +113,12 @@ export function trayLength(p: NameOrganiserParameters): number {
   return (p.frontStyle === 'plaque' ? plateWidth(p) : rendered.width) + 2 * p.endMargin;
 }
 
-/** Exterior tray height: a plaque box can match the plate's top. */
+/** Exterior tray height: a plaque box can match the plate's top; a block box the letters' tops. */
 export function trayHeight(p: NameOrganiserParameters): number {
+  if (p.frontStyle === 'block' && p.trayHeightMode === 'plate') {
+    const height = p.letterLift + (renderedName(p)?.height ?? NaN);
+    return Number.isFinite(height) ? height : p.trayHeight;
+  }
   if (p.frontStyle === 'plaque' && p.trayHeightMode === 'plate') {
     const height = p.letterLift + plateHeight(p);
     return Number.isFinite(height) ? height : p.trayHeight;
@@ -150,7 +154,7 @@ export function nameMetrics(p: NameOrganiserParameters): NameMetrics | null {
   return {
     width: rendered.width, height: rendered.height, length: trayLength(p),
     overallDepth: p.trayDepth + p.letterDepth - p.pocketDepth,
-    overallHeight: Math.max(p.trayHeight, p.letterLift + rendered.height),
+    overallHeight: Math.max(trayHeight(p), p.letterLift + rendered.height),
   };
 }
 
@@ -197,18 +201,20 @@ export function validateNameOrganiser(p: NameOrganiserParameters): string[] {
   // Shapes that overlap print as one piece (some fonts draw an accent in two
   // overlapping parts), so their contact counts together.
   let above = false, beyond = false;
+  const boxHeight = trayHeight(p);
   for (const shape of overlappingPieces(rendered.shapes)) {
     // Rendered letters stand on y = 0; on the tray they stand letterLift higher.
-    if (contactArea(shape, -length / 2, length / 2, -p.letterLift, p.trayHeight - p.letterLift) >= MIN_CONTACT_AREA) continue;
+    if (contactArea(shape, -length / 2, length / 2, -p.letterLift, boxHeight - p.letterLift) >= MIN_CONTACT_AREA) continue;
     // Name each limit that cuts it off: the rim (it would touch within the tray's
     // length) and/or the ends (it would touch below the rim). Both when neither alone.
     const rim = contactArea(shape, -length / 2, length / 2, -Infinity, Infinity) >= MIN_CONTACT_AREA;
-    const ends = contactArea(shape, -Infinity, Infinity, -p.letterLift, p.trayHeight - p.letterLift) >= MIN_CONTACT_AREA;
+    const ends = contactArea(shape, -Infinity, Infinity, -p.letterLift, boxHeight - p.letterLift) >= MIN_CONTACT_AREA;
     if (rim || !ends) above = true;
     if (ends || !rim) beyond = true;
   }
-  if (above) errors.push('Part of the name sits above the tray with nothing behind it. Increase the tray height or reduce the letter height.');
-  if (beyond) errors.push('Part of the name falls beyond the tray ends. Increase the tray length or reduce the letter size.');
+  const match = p.trayHeightMode === 'plate';
+  if (above) errors.push(match ? 'Part of the name sits above the box with nothing behind it. Reduce the letter size.' : 'Part of the name sits above the tray with nothing behind it. Increase the tray height or reduce the letter height.');
+  if (beyond) errors.push(match ? 'Part of the name falls beyond the box ends. Increase the box length or reduce the letter size.' : 'Part of the name falls beyond the tray ends. Increase the tray length or reduce the letter size.');
   return [...errors, ...validateOrganiser(toTray(p))];
 }
 

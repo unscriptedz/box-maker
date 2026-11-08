@@ -7,7 +7,7 @@ import { generateGeometry } from '../src/generators';
 import { renderName } from '../src/geometry/name-text';
 import { FONT_IDS } from '../src/fonts';
 import { DEFAULT_NAME_ORGANISER, type NameOrganiserParameters } from '../src/generators/name-organiser/parameters';
-import { toTray, trayLength } from '../src/generators/name-organiser/layout';
+import { renderedName, toTray, trayHeight, trayLength } from '../src/generators/name-organiser/layout';
 import { buildNameOrganiserSolids } from '../src/generators/name-organiser/generate';
 import { inspectStl } from './helpers/inspect-stl';
 
@@ -143,5 +143,24 @@ describe('name organiser CAD', () => {
     expect(build({ lengthMode: 'custom', trayLength: 300 }).parts![0].mesh.bounds.max[0]).toBeCloseTo(150, 5);
     // A tray shorter than the name would let letters overhang its ends.
     expect(() => build({ lengthMode: 'custom', trayLength: trayLength(BLOCK_NAME_ORGANISER) - 10 })).toThrow(/wider than the tray/);
+  });
+});
+
+describe('block letters as the full-height front', () => {
+  const block = (o: Partial<NameOrganiserParameters> = {}): NameOrganiserParameters => ({ ...DEFAULT_NAME_ORGANISER, frontStyle: 'block' as const, ...o });
+  it('makes the box exactly as tall as the letters', () => {
+    const p = block();
+    expect(trayHeight(p)).toBeCloseTo(renderedName(p)!.height, 6);
+  });
+  it.each(['CHLOE', 'JO', 'A', 'ELI'])('prints %s as one front piece and one box', (name) => {
+    const mesh = generateGeometry(module, 'name-organiser', block({ name }));
+    const [tray, letters] = mesh.parts!;
+    inspectStl(encodeBinaryStl(tray.mesh));
+    inspectStl(encodeBinaryStl(letters.mesh), { components: 1 });
+    expect(tray.mesh.bounds.max[2] - tray.mesh.bounds.min[2]).toBeCloseTo(trayHeight(block({ name })), 3);
+  });
+  it('prints one piece per word', () => {
+    const [, letters] = generateGeometry(module, 'name-organiser', block({ name: 'ANN MARIE' })).parts!;
+    inspectStl(encodeBinaryStl(letters.mesh), { components: 2 });
   });
 });
