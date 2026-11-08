@@ -16,11 +16,10 @@ async function open(page: Page) {
   await page.getByRole('combobox', { name: 'Design type' }).selectOption('name-organiser');
   await expect(boxButton(page)).toBeEnabled();
 }
-/** Block letters with plain rims, as name organisers were before plaques. */
+/** Block letters: joined letters as tall as the box. */
 async function openBlock(page: Page) {
   await open(page);
   await page.getByRole('radio', { name: 'Block letters', exact: true }).check();
-  for (const side of ['Back', 'Left', 'Right']) await page.getByRole('checkbox', { name: side, exact: true }).uncheck();
   await expect(trayButton(page)).toBeEnabled();
 }
 async function edit(page: Page, label: string, value: string) {
@@ -40,8 +39,12 @@ async function importJson(page: Page, contents: string) {
   await (await pending).setFiles({ name: 'name.formbox.json', mimeType: 'application/json', buffer: Buffer.from(contents) });
 }
 
-test('block letters export a tray and face-down letters with live name metrics', async ({ page }) => {
+test('block letters export a tray and a joined, face-down front as tall as the box', async ({ page }) => {
   await openBlock(page);
+  await expect(page.getByRole('checkbox', { name: /Match the letters/ })).toBeChecked();
+  await expect(page.getByRole('checkbox', { name: /Join letters/ })).toBeChecked();
+  await expect(field(page, 'Letter overlap')).toHaveValue('1.5');
+  await expect(field(page, 'Letter depth')).toHaveValue('15');
   await expect(lettersButton(page)).toBeEnabled();
   await expect(page.getByRole('button', { name: 'Export STL', exact: true })).toHaveCount(0);
   await expect(page.locator('.export-metrics')).toContainText('Printable parts2');
@@ -51,11 +54,12 @@ test('block letters export a tray and face-down letters with live name metrics',
   expect(tray.name).toBe('Name caddy-tray.stl');
   const traySize = inspectStl(tray.bytes).size;
   expect(traySize[1]).toBeCloseTo(80, 3);
-  expect(traySize[2]).toBeCloseTo(50, 3);
+  expect(traySize[2]).toBeCloseTo(42, 3);
   const letters = await download(page, 'Export letters STL');
   expect(letters.name).toBe('Name caddy-letters.stl');
-  const flat = inspectStl(letters.bytes, { components: 5 });
-  expect(flat.size[2]).toBeCloseTo(20, 3);
+  const flat = inspectStl(letters.bytes, { components: 1 });
+  expect(flat.size[1]).toBeCloseTo(42, 3);
+  expect(flat.size[2]).toBeCloseTo(15, 3);
 });
 
 test('editing the name, font and spacing rebuilds the design in capitals, and a floating accent is reported', async ({ page }) => {
@@ -65,10 +69,12 @@ test('editing the name, font and spacing rebuilds the design in capitals, and a 
   await field(page, 'Name').fill('Noah');
   await expect(field(page, 'Name')).toHaveValue('NOAH');
   await page.getByRole('combobox', { name: 'Font', exact: true }).selectOption('sniglet');
+  await page.getByRole('checkbox', { name: /Join letters/ }).uncheck();
   await edit(page, 'Letter spacing', '10');
   await expect(trayButton(page)).toBeEnabled();
   await expect.poll(width).not.toBe(before);
   await field(page, 'Name').fill('É');
+  await page.getByRole('checkbox', { name: /Match the letters/ }).uncheck();
   await edit(page, 'Tray height', '20');
   await expect(page.locator('#export-message')).toContainText('sits above the tray');
   await expect(trayButton(page)).toBeDisabled();
@@ -133,20 +139,27 @@ test('dividers can be dragged in the top-down layout', async ({ page }) => {
   await expect(divider).toHaveAttribute('aria-valuenow', before!);
 });
 
-test('a new name organiser is a plaque: a cloud-ready box and a one-piece plate that prints flat', async ({ page }) => {
+test('a new name organiser is a plaque: a rounded-back box and a thick one-piece plate that prints flat', async ({ page }) => {
   await open(page);
   await expect(page.getByRole('radio', { name: 'Plaque', exact: true })).toBeChecked();
+  await expect(field(page, 'Plate thickness')).toHaveValue('6');
+  await expect(field(page, 'Letter relief')).toHaveValue('4');
+  await expect(field(page, 'Corner radius')).toHaveValue('15');
+  await expect(page.getByRole('checkbox', { name: /Rim at the letters' middle/ })).toBeChecked();
   await expect(trayButton(page)).toHaveCount(0);
   await expect(page.locator('.export-metrics')).toContainText('Printable parts2');
   const plate = await download(page, 'Export plate STL');
   expect(plate.name).toBe('Name caddy-plate.stl');
   const flat = inspectStl(plate.bytes);
   expect(flat.components).toBe(1);
-  expect(flat.size[2]).toBeCloseTo(3.6, 3);
+  expect(flat.size[2]).toBeCloseTo(10, 3);
   const box = await download(page, 'Export box STL');
   expect(box.name).toBe('Name caddy-box.stl');
-  expect(inspectStl(box.bytes).size[1]).toBeCloseTo(80, 3);
-  await expect(page.locator('#model-settings .print-instructions')).toContainText('change filament at 2.4 mm');
+  const boxSize = inspectStl(box.bytes).size;
+  expect(boxSize[1]).toBeCloseTo(80, 3);
+  // The plate is exactly as wide as the box.
+  expect(flat.size[0]).toBeCloseTo(boxSize[0], 3);
+  await expect(page.locator('#model-settings .print-instructions')).toContainText('change filament at 6 mm');
 });
 
 test('switching between block letters and a plaque keeps the settings of each style', async ({ page }) => {
@@ -161,20 +174,21 @@ test('switching between block letters and a plaque keeps the settings of each st
   await expect(field(page, 'Plate border')).toHaveValue('9');
 });
 
-test('cloud rims and plate outlines change the printed parts', async ({ page }) => {
+test('the plate outline and box shape change the printed parts', async ({ page }) => {
   await open(page);
-  const rimmed = inspectStl((await download(page, 'Export box STL')).bytes).size[2];
-  for (const side of ['Back', 'Left', 'Right']) await page.getByRole('checkbox', { name: side, exact: true }).uncheck();
-  await expect(field(page, 'Rim bump size')).toHaveCount(0);
-  const plain = inspectStl((await download(page, 'Export box STL')).bytes).size[2];
-  expect(rimmed - plain).toBeCloseTo(0.75 * 8, 3);
   const follow = inspectStl((await download(page, 'Export plate STL')).bytes);
-  await page.getByRole('radio', { name: 'Cloud bumps', exact: true }).check();
-  await expect(field(page, 'Bump size')).toBeVisible();
-  const cloud = inspectStl((await download(page, 'Export plate STL')).bytes);
-  expect(cloud.size[0]).toBeGreaterThan(follow.size[0]);
+  await page.getByRole('radio', { name: 'Rounded rectangle', exact: true }).check();
+  const rounded = inspectStl((await download(page, 'Export plate STL')).bytes);
+  expect(rounded.size[0]).toBeCloseTo(follow.size[0], 3);
+  // Its flat top covers more than the outline that follows the letters.
+  expect(rounded.volume).toBeGreaterThan(follow.volume);
+  await page.getByRole('radio', { name: 'Follow the letters', exact: true }).check();
+  const roundedBack = inspectStl((await download(page, 'Export box STL')).bytes).volume;
   await page.getByRole('radio', { name: 'Square', exact: true }).check();
+  await expect(field(page, 'Corner radius')).toHaveCount(0);
   await expect(boxButton(page)).toBeEnabled();
+  const square = inspectStl((await download(page, 'Export box STL')).bytes).volume;
+  expect(square).toBeGreaterThan(roundedBack);
 });
 
 test('a name organiser file saved before plaques opens as block letters', async ({ page }) => {
