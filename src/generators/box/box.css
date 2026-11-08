@@ -20,7 +20,7 @@
 .box-floor-label > legend + * { clear: both; }
 .box-floor-label:disabled > :not(legend):not(.field-hint) { opacity: .55; }
 .box-floor-label > .field-hint { margin: 0; }
-.download-panel .print-instructions { margin-top: 0; }
+.download-panel .print-instructions { margin-top: 14px; }
 .compartments-count { margin: 0 0 14px; font-size: 13px; }
 .compartments-panel > .field-hint { margin: 0 0 14px; }
 .compartments-error { margin: 14px 0 0; }
@@ -49,3 +49,10 @@
 .space-plan-arrow { fill: var(--accent-light); text-anchor: middle; dominant-baseline: central; pointer-events: none; }
 .space-plan-wall-control[aria-disabled=true] { cursor: default; opacity: .65; }
 .space-plan-drag-sizes { position: absolute; transform: translate(14px, -130%); padding: 6px 9px; border: 1px solid var(--border); border-radius: 6px; background: var(--surface-raised); color: var(--text); font-size: 12px; font-variant-numeric: tabular-nums; white-space: nowrap; pointer-events: none; box-shadow: var(--shadow-panel); }
+.download-printer { display: grid; gap: 6px; margin-top: 16px; font-size: 12px; font-weight: 500; }
+.download-printer select { min-height: 38px; }
+.download-parts { list-style: none; margin: 16px 0 0; padding: 0; display: grid; gap: 10px; }
+.download-parts li { display: grid; gap: 3px; padding: 11px 13px; border: 1px solid var(--border-soft); border-radius: 8px; font-size: 12px; color: var(--text-secondary); }
+.download-parts li strong { color: var(--text); font-size: 13px; font-weight: 600; }
+.download-parts li.too-big { border-color: var(--danger); }
+.download-parts li.too-big [data-testid^="bed-fit-"] { color: var(--danger); font-weight: 500; }
