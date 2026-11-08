@@ -15,7 +15,8 @@
     "verify:stl": "node scripts/verify-stl.mjs && node scripts/verify-stl.mjs --organiser && node scripts/verify-stl.mjs --name-organiser",
     "tauri": "tauri",
     "fonts:convert": "node scripts/convert-fonts.mjs",
-    "fixtures:name-organiser": "node scripts/name-organiser-fixtures.mjs"
+    "fixtures:name-organiser": "node scripts/name-organiser-fixtures.mjs",
+    "sweep:name-organiser": "node scripts/name-organiser-sweep.mjs"
   },
   "dependencies": {
     "@tauri-apps/api": "^2.8.0",

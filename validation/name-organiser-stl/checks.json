@@ -156,7 +156,7 @@
     "bambuStudioStatus": "Not tested"
   },
   {
-    "file": "07-plaque-follow-box.stl",
+    "file": "07-plaque-default-box.stl",
     "triangles": 444,
     "sizeMm": [
       242.52000427246094,
@@ -169,7 +169,7 @@
     "bambuStudioStatus": "Not tested"
   },
   {
-    "file": "07-plaque-follow-plate.stl",
+    "file": "07-plaque-default-plate.stl",
     "triangles": 21150,
     "sizeMm": [
       242.52000427246094,
@@ -182,7 +182,33 @@
     "bambuStudioStatus": "Not tested"
   },
   {
-    "file": "09-plaque-rounded-rect-no-rims-box.stl",
+    "file": "08-block-joined-tray.stl",
+    "triangles": 60,
+    "sizeMm": [
+      189.71267700195312,
+      80,
+      42
+    ],
+    "signedMaterialVolumeMm3": 118783.80889892578,
+    "pairedOrientedEdges": true,
+    "components": 1,
+    "bambuStudioStatus": "Not tested"
+  },
+  {
+    "file": "08-block-joined-letters.stl",
+    "triangles": 1980,
+    "sizeMm": [
+      189.71267700195312,
+      42,
+      15
+    ],
+    "signedMaterialVolumeMm3": 81004.33179724857,
+    "pairedOrientedEdges": true,
+    "components": 1,
+    "bambuStudioStatus": "Not tested"
+  },
+  {
+    "file": "09-plaque-rounded-2x2-box.stl",
     "triangles": 460,
     "sizeMm": [
       191.523193359375,
@@ -195,7 +221,7 @@
     "bambuStudioStatus": "Not tested"
   },
   {
-    "file": "09-plaque-rounded-rect-no-rims-plate.stl",
+    "file": "09-plaque-rounded-2x2-plate.stl",
     "triangles": 16160,
     "sizeMm": [
       191.523193359375,

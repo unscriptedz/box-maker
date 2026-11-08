@@ -496,7 +496,7 @@
     "bambuStudioStatus": "Not tested"
   },
   {
-    "file": "07-plaque-follow-box.stl",
+    "file": "07-plaque-default-box.stl",
     "part": "box",
     "parameters": {
       "name": "CHLOE",
@@ -547,7 +547,7 @@
     "bambuStudioStatus": "Not tested"
   },
   {
-    "file": "07-plaque-follow-plate.stl",
+    "file": "07-plaque-default-plate.stl",
     "part": "plate",
     "parameters": {
       "name": "CHLOE",
@@ -598,7 +598,109 @@
     "bambuStudioStatus": "Not tested"
   },
   {
-    "file": "09-plaque-rounded-rect-no-rims-box.stl",
+    "file": "08-block-joined-tray.stl",
+    "part": "tray",
+    "parameters": {
+      "name": "CHLOE",
+      "font": "archivo-black",
+      "letterHeight": 42,
+      "letterDepth": 15,
+      "letterSpacing": 2,
+      "letterLift": 0,
+      "trayDepth": 80,
+      "trayHeight": 50,
+      "wallThickness": 3,
+      "floorThickness": 3,
+      "lengthMode": "fit",
+      "endMargin": 0,
+      "pocketDepth": 0,
+      "pocketClearance": 0.15,
+      "layout": {
+        "kind": "grid",
+        "rows": 1,
+        "columns": 3,
+        "dividerThickness": 2,
+        "dividerHeight": 47,
+        "heightMode": "tray"
+      },
+      "frontStyle": "block",
+      "plateOutline": "follow",
+      "plateBorder": 5,
+      "plateThickness": 6,
+      "letterRelief": 4,
+      "plateEdgeRadius": 1,
+      "boxShape": "rounded",
+      "trayHeightMode": "plate",
+      "spacingMode": "join",
+      "letterOverlap": 1.5,
+      "cornerRadius": 15
+    },
+    "sizeMm": [
+      189.71267390560658,
+      80,
+      42
+    ],
+    "volumeMm3": 118783.80743125753,
+    "volumeSource": "cad",
+    "components": 1,
+    "triangles": 60,
+    "bytes": 3084,
+    "sha256": "d14e51c46b0a8646d81b05191486e782b4cc23223761535a5a9d5f38e72f67c0",
+    "bambuStudioStatus": "Not tested"
+  },
+  {
+    "file": "08-block-joined-letters.stl",
+    "part": "letters",
+    "parameters": {
+      "name": "CHLOE",
+      "font": "archivo-black",
+      "letterHeight": 42,
+      "letterDepth": 15,
+      "letterSpacing": 2,
+      "letterLift": 0,
+      "trayDepth": 80,
+      "trayHeight": 50,
+      "wallThickness": 3,
+      "floorThickness": 3,
+      "lengthMode": "fit",
+      "endMargin": 0,
+      "pocketDepth": 0,
+      "pocketClearance": 0.15,
+      "layout": {
+        "kind": "grid",
+        "rows": 1,
+        "columns": 3,
+        "dividerThickness": 2,
+        "dividerHeight": 47,
+        "heightMode": "tray"
+      },
+      "frontStyle": "block",
+      "plateOutline": "follow",
+      "plateBorder": 5,
+      "plateThickness": 6,
+      "letterRelief": 4,
+      "plateEdgeRadius": 1,
+      "boxShape": "rounded",
+      "trayHeightMode": "plate",
+      "spacingMode": "join",
+      "letterOverlap": 1.5,
+      "cornerRadius": 15
+    },
+    "sizeMm": [
+      189.7126739025116,
+      42,
+      15
+    ],
+    "volumeMm3": 81004.32926353315,
+    "volumeSource": "cad",
+    "components": 1,
+    "triangles": 1980,
+    "bytes": 99084,
+    "sha256": "83a8f72d12fcd6505311ffe1eae787a6528ab9be8d3e815021de34a2b0117872",
+    "bambuStudioStatus": "Not tested"
+  },
+  {
+    "file": "09-plaque-rounded-2x2-box.stl",
     "part": "box",
     "parameters": {
       "name": "NOAH",
@@ -649,7 +751,7 @@
     "bambuStudioStatus": "Not tested"
   },
   {
-    "file": "09-plaque-rounded-rect-no-rims-plate.stl",
+    "file": "09-plaque-rounded-2x2-plate.stl",
     "part": "plate",
     "parameters": {
       "name": "NOAH",
