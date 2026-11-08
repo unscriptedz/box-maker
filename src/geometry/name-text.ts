@@ -69,6 +69,14 @@ function smallestRowGap(left: Point2[][], right: Point2[][], step: number): numb
 /** Round letters dip about 2–7% of the capital height below the baseline
  * (overshoot); real descenders (g j p q y, some Q tails) reach 19–40%. */
 export const DESCENDER_LIMIT = 0.1;
+/** Joined letters overlap by at most this share of the narrower letter's width, so a
+ * large overlap never swallows a narrow letter such as I or an apostrophe. */
+export const MAX_OVERLAP_SHARE = 0.25;
+/** The cap never brings the overlap below this, mm (the smallest overlap allowed). */
+export const MIN_JOIN_OVERLAP = 0.5;
+/** Joined words stay at least this far apart in every row they share, mm, so a
+ * negative word gap can never merge two words into one piece. */
+export const MIN_WORD_GAP = 1;
 
 /** Render a name character by character: the font baseline at Y = 0 and the
  * tallest letter `letterHeight` above it, with `letterSpacing` millimetres added
@@ -80,7 +88,9 @@ export const DESCENDER_LIMIT = 0.1;
  * With `options.overlap`, the letters of each word are joined instead:
  * `letterSpacing` is ignored between them and each letter is moved so its closest
  * point to the previous letter, measured along rows every `letterHeight / 200` mm,
- * overlaps it by `overlap` mm. A space keeps its own advance plus `letterSpacing`. */
+ * overlaps it by `overlap` mm (at most MAX_OVERLAP_SHARE of the narrower letter's
+ * width, but never less than MIN_JOIN_OVERLAP). A space keeps its own advance plus
+ * `letterSpacing` (the word gap), and the next word stays at least MIN_WORD_GAP clear. */
 export function renderName(name: string, fontId: FontId, letterHeight: number, letterSpacing: number, options: { overlap?: number } = {}): RenderedName | null {
   const font = getFont(fontId);
   const characters = [...name];
@@ -114,18 +124,29 @@ export function renderName(name: string, fontId: FontId, letterHeight: number, l
     });
   } else {
     const overlap = options.overlap;
+    const step = letterHeight / 200;
+    const width = (polygons: Point2[][]) => { const box = bounds(polygons.flat()); return box.maxX - box.minX; };
+    const moved = (polygons: Point2[][], shift: number) => polygons.map((polygon) => polygon.map(([x, y]): Point2 => [x + shift, y]));
     // The previous character's placed outline, or null after a space (or at the start).
     let previous: Point2[][] | null = null;
+    // Everything placed so far, which a new word must stay clear of.
+    const before: Point2[][] = [];
     let next = 0; // Normal position for the next character: previous shift + advance + spacing.
     for (const { character, advance, shapes } of placed) {
       const polygons = shapes.flat().map((polygon) => polygon.map(([x, y]): Point2 => [x * scale, y * scale]));
       let shift = next;
       if (character !== ' ' && previous?.length) {
-        const gap = smallestRowGap(previous, polygons, letterHeight / 200);
-        if (gap !== null) shift = -gap - overlap;
+        const gap = smallestRowGap(previous, polygons, step);
+        const limit = Math.max(MIN_JOIN_OVERLAP, MAX_OVERLAP_SHARE * Math.min(width(previous), width(polygons)));
+        if (gap !== null) shift = -gap - Math.min(overlap, limit);
+      } else if (polygons.length && before.length) {
+        // The first letter of a later word keeps clear of the words before it.
+        const gap = smallestRowGap(before, moved(polygons, shift), step);
+        if (gap !== null && gap < MIN_WORD_GAP) shift += MIN_WORD_GAP - gap;
       }
       for (const shape of shapes) scaledShapes.push(shape.map((polygon) => polygon.map(([x, y]): Point2 => [x * scale + shift, y * scale])));
-      previous = character === ' ' ? null : polygons.map((polygon) => polygon.map(([x, y]): Point2 => [x + shift, y]));
+      previous = character === ' ' ? null : moved(polygons, shift);
+      before.push(...moved(polygons, shift));
       next = shift + advance * scale + letterSpacing;
     }
   }

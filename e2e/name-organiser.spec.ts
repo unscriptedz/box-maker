@@ -44,6 +44,9 @@ test('block letters export a tray and a joined, face-down front as tall as the b
   await expect(page.getByRole('checkbox', { name: /Match the letters/ })).toBeChecked();
   await expect(page.getByRole('checkbox', { name: /Join letters/ })).toBeChecked();
   await expect(field(page, 'Letter overlap')).toHaveValue('1.5');
+  // Joined letters keep only the gap between words.
+  await expect(field(page, 'Word gap')).toHaveValue('2');
+  await expect(field(page, 'Letter spacing')).toHaveCount(0);
   await expect(field(page, 'Letter depth')).toHaveValue('15');
   await expect(lettersButton(page)).toBeEnabled();
   await expect(page.getByRole('button', { name: 'Export STL', exact: true })).toHaveCount(0);

@@ -103,6 +103,36 @@ describe('joined letters', () => {
     const spaced = renderName('A V', 'archivo-black', 42, 0, { overlap: 1.5 })!, wider = renderName('A V', 'archivo-black', 42, 3, { overlap: 1.5 })!;
     expect(wider.width - spaced.width).toBeCloseTo(6, 6);
   });
+  // Review minor 6: a negative word gap must never merge two words into one piece.
+  it.each(FONT_IDS)('keeps words apart at the most negative word gap (%s)', (font) => {
+    for (const name of ['AB CD', 'LT TY', 'W A', 'JO EVE', 'ANN MARIE']) {
+      const r = renderName(name, font, 42, -20, { overlap: 1.5 })!;
+      expect(unionIslandCount(r), name).toBe(name.split(' ').length);
+      // At least 1 mm apart in every row the two words share.
+      const [first, second] = [0, 1].map((word) => r.shapes.filter((_, index) => r.words[index] === word).flat());
+      const crossings = (polygons: Point2[][], y: number) => polygons.flatMap((polygon) => polygon.flatMap(([x0, y0], index) => {
+        const [x1, y1] = polygon[(index + 1) % polygon.length];
+        return (y0 <= y && y < y1) || (y1 <= y && y < y0) ? [x0 + (y - y0) / (y1 - y0) * (x1 - x0)] : [];
+      }));
+      for (let y = -10; y < 60; y += 0.1) {
+        const left = crossings(first, y), right = crossings(second, y);
+        if (left.length && right.length) expect(Math.min(...right) - Math.max(...left), `${name} at ${y.toFixed(1)}`).toBeGreaterThanOrEqual(1 - 0.05);
+      }
+      expect(renderName(name, font, 42, 0, { overlap: 1.5 })!.width, name).toBeGreaterThan(r.width - 1e-9);
+    }
+  });
+  // Review minor 9: a large overlap never swallows a narrow letter.
+  it.each(FONT_IDS)('caps the overlap at a quarter of the narrower letter (%s)', (font) => {
+    const single = renderName('I', font, 42, 0)!.width;
+    const r = renderName('III', font, 42, 0, { overlap: 10 })!;
+    expect(unionIslandCount(r)).toBe(1);
+    // The overlap is measured row by row; flared or curved stems can overlap a
+    // little more between their bounding boxes, so allow 0.25 mm per join.
+    expect(r.width).toBeGreaterThanOrEqual(3 * single - 2 * 0.25 * single - 0.5);
+    // Wide letters still overlap by the full amount.
+    const [a, b] = renderName('OO', font, 80, 0, { overlap: 10 })!.shapes.map((s) => bounds(s.flat()));
+    expect(a.maxX - b.minX).toBeGreaterThanOrEqual(10 - 0.05);
+  });
   it('numbers the word each shape belongs to', () => {
     for (const options of [{}, { overlap: 1.5 }]) {
       const r = renderName('AB  ÉO', 'sniglet', 42, 2, options)!;

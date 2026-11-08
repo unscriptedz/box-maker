@@ -36,11 +36,11 @@ export function NameOrganiserEditor(props: GeneratorEditorProps<NameOrganiserPar
   const warnings = nameOrganiserWarnings(p);
   const issues = (...fields: string[]) => fields.filter((key) => invalidFields.has(key)).length;
   const change = (next: NameOrganiserParameters) => onChange(withRescaledLayout(p, next));
-  const field = (key: NameNumericKey, label: string, integer = false) => {
+  const field = (key: NameNumericKey, label: string, integer = false, info: string = NAME_HELP[key]) => {
     const [min, max] = key in NAME_RANGES ? NAME_RANGES[key as keyof typeof NAME_RANGES].slice(1) as [number, number]
       : key === 'rows' || key === 'columns' ? [1, MAX_GRID_COUNT] : key === 'dividerThickness' ? [0.6, 100] : [0.6, 500];
     const value = key === 'rows' || key === 'columns' || key === 'dividerThickness' || key === 'dividerHeight' ? p.layout[key] : key === 'trayLength' ? p.trayLength ?? trayLength(p) : p[key];
-    return <PrecisionControl label={label} value={value} min={min} max={max} step={integer ? 1 : 0.1} integer={integer} unit={integer ? key : 'mm'} info={NAME_HELP[key]}
+    return <PrecisionControl label={label} value={value} min={min} max={max} step={integer ? 1 : 0.1} integer={integer} unit={integer ? key : 'mm'} info={info}
       onEditStart={onEditStart} onEditEnd={onEditEnd}
       onChange={(number) => onChange(editNameOrganiserNumber(p, key, number))}
       onValidity={(invalid) => onValidity(key, invalid)} />;
@@ -65,7 +65,7 @@ export function NameOrganiserEditor(props: GeneratorEditorProps<NameOrganiserPar
         <label className="text-field"><span className="field-label"><InfoTip id="name-organiser-name-info" text={NAME_HELP.name} placement="below">Name</InfoTip></span><input aria-label="Name" aria-describedby="name-organiser-name-info" maxLength={NAME_MAX_LENGTH} placeholder="e.g. CHLOE" value={p.name} onChange={(event) => change({ ...p, name: event.target.value.toUpperCase() })} /><span className="text-counter">{p.name.length}/{NAME_MAX_LENGTH}</span></label>
         <Choice label="Front style" info={NAME_HELP.frontStyle} value={p.frontStyle} options={[['plaque', 'Plaque'], ['block', 'Block letters']]} onChange={(frontStyle) => change({ ...p, frontStyle })} />
         <label className="text-field has-info"><span className="field-label"><InfoTip id="name-organiser-font-info" text={NAME_HELP.font}>Font</InfoTip></span><select aria-label="Font" aria-describedby="name-organiser-font-info" className="font-select" value={p.font} onChange={(event) => { if (isFontId(event.target.value)) change({ ...p, font: event.target.value }); }}>{FONT_IDS.map((id) => <option key={id} value={id}>{FONT_LABELS[id]}</option>)}</select></label>
-        <div className="precision-stack">{field('letterHeight', 'Letter height')}{!plaque && field('letterDepth', 'Letter depth')}{!joined && field('letterSpacing', 'Letter spacing')}{joined && field('letterOverlap', 'Letter overlap')}{field('letterLift', 'Letter lift')}</div>
+        <div className="precision-stack">{field('letterHeight', 'Letter height')}{!plaque && field('letterDepth', 'Letter depth')}{joined ? field('letterSpacing', 'Word gap', false, NAME_HELP.wordGap) : field('letterSpacing', 'Letter spacing')}{joined && field('letterOverlap', 'Letter overlap')}{field('letterLift', 'Letter lift')}</div>
         {!plaque && <label className="match-tray-height has-info"><input type="checkbox" checked={p.spacingMode === 'join'} aria-describedby="name-organiser-join-info" onChange={(event) => { onValidity('letterSpacing', false); onValidity('letterOverlap', false); change({ ...p, spacingMode: event.target.checked ? 'join' : 'custom' }); }} /><span><strong><InfoTip id="name-organiser-join-info" text={NAME_HELP.spacingMode}>Join letters</InfoTip></strong><small>{joined ? 'Letters in each word overlap into one piece.' : 'Use the letter spacing above.'}</small></span></label>}
         <p className="field-hint" data-testid="name-width">{metrics ? `Name width × height: ${formatMm(metrics.width)} × ${formatMm(metrics.height)} mm` : 'Type a name to see its size.'}</p>
       </ControlSection>

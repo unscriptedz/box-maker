@@ -16,7 +16,8 @@ export interface NameOrganiserParameters {
   /** Block letters: thickness from front to back in mm. */
   letterDepth: number;
   /** Extra spacing added between characters in mm; negative values tighten.
-   * In join mode it applies only around spaces. */
+   * In join mode it applies only around spaces (shown as the word gap), and words
+   * always stay at least MIN_WORD_GAP apart. */
   letterSpacing: number;
   /** Block letters: `join` pulls the letters of each word together until they overlap
    * by letterOverlap, forming one piece; `custom` spaces them by letterSpacing. */

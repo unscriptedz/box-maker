@@ -163,6 +163,12 @@ describe('block letters as the full-height front', () => {
     const [, letters] = generateGeometry(module, 'name-organiser', block({ name: 'ANN MARIE' })).parts!;
     inspectStl(encodeBinaryStl(letters.mesh), { components: 2 });
   });
+  it('keeps two words two pieces at the smallest word gap', () => {
+    for (const name of ['AB CD', 'LT TY']) {
+      const [, letters] = generateGeometry(module, 'name-organiser', block({ name, letterSpacing: -20 })).parts!;
+      inspectStl(encodeBinaryStl(letters.mesh), { components: 2 });
+    }
+  });
   // Review Important 2: accents, dots and quote marks that would float free are
   // bridged into their word, so each word still prints as one piece.
   it.each(FONT_IDS)('bridges accents and punctuation into one piece per word (%s)', (font) => {
