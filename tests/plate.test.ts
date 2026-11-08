@@ -61,7 +61,7 @@ describe('one-piece plate with raised letters', () => {
   }));
 
   it('builds without edge rounding and with thick plates', () => withOwn((own) => {
-    for (const overrides of [{ plateEdgeRadius: 0 }, { plateThickness: 6, plateEdgeRadius: 3 }, { plateOutline: 'cloud' as const }, { plateOutline: 'rounded' as const }]) {
+    for (const overrides of [{ plateEdgeRadius: 0 }, { plateThickness: 6, plateEdgeRadius: 3 }, { plateOutline: 'rounded' as const }]) {
       const { slab, letters } = plateSolids(module, plaque(overrides), own);
       const stl = inspectStl(encodeBinaryStl(extractMesh(own(slab.add(letters)))));
       expect(stl.components, JSON.stringify(overrides)).toBe(1);
@@ -72,7 +72,7 @@ describe('one-piece plate with raised letters', () => {
 describe('plate regressions', () => {
   // A 9 mm border left a doubled corner point in an inset layer.
   it.each([6, 9, 11.5, 15])('builds a clean plate with a %s mm border', (plateBorder) => withOwn((own) => {
-    for (const plateOutline of ['follow', 'cloud', 'rounded'] as const) {
+    for (const plateOutline of ['follow', 'rounded'] as const) {
       const { slab, letters } = plateSolids(module, plaque({ plateBorder, plateOutline }), own);
       expect(inspectStl(encodeBinaryStl(extractMesh(own(slab.add(letters))))).components, plateOutline).toBe(1);
     }
@@ -81,7 +81,7 @@ describe('plate regressions', () => {
 
 describe('plate letter regressions', () => {
   // Extra block glyph outlines carry near-duplicate points.
-  it.each([[24.44, 2.7, 'cloud'], [41.78, -1.6, 'rounded']] as const)('builds MAX in Extra block at %s mm', (letterHeight, letterSpacing, plateOutline) => withOwn((own) => {
+  it.each([[24.44, 2.7, 'follow'], [41.78, -1.6, 'rounded']] as const)('builds MAX in Extra block at %s mm', (letterHeight, letterSpacing, plateOutline) => withOwn((own) => {
     const { slab, letters } = plateSolids(module, plaque({ name: 'MAX', font: 'bowlby-one', letterHeight, letterSpacing, plateOutline, letterRelief: 2, plateEdgeRadius: 0.6 }), own);
     expect(inspectStl(encodeBinaryStl(extractMesh(own(slab.add(letters))))).components).toBe(1);
   }));

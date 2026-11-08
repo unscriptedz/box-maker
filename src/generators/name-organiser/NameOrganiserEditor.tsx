@@ -1,4 +1,4 @@
-import { Cloud, Grid2X2, Layers3, RotateCcw, Ruler, Settings2, Type } from 'lucide-react';
+import { Grid2X2, Layers3, RotateCcw, Ruler, Settings2, Shapes, Type } from 'lucide-react';
 import { useId } from 'react';
 import { ControlSection } from '../../components/ui/ControlSection';
 import { PrecisionControl } from '../../components/ui/PrecisionControl';
@@ -7,7 +7,7 @@ import { InfoTip } from '../../components/ui/InfoTip';
 import { FONT_IDS, FONT_LABELS, isFontId } from '../../fonts';
 import type { GeneratorEditorProps } from '../../studio/types';
 import { formatMm, gridMeasurements, MAX_GRID_COUNT } from '../storage-organiser/layout';
-import { RIM_SIDES, type NameOrganiserParameters } from './parameters';
+import type { NameOrganiserParameters } from './parameters';
 import { NAME_HELP } from './help';
 import { editNameOrganiserNumber, NAME_MAX_LENGTH, NAME_RANGES, nameMetrics, nameOrganiserWarnings, toTray, trayHeight, trayLength, withRescaledLayout, type NameNumericKey } from './layout';
 
@@ -32,7 +32,6 @@ export function NameOrganiserEditor(props: GeneratorEditorProps<NameOrganiserPar
   const metrics = nameMetrics(p);
   const grid = gridMeasurements(toTray(p));
   const warnings = nameOrganiserWarnings(p);
-  const rims = p.rimCloud.back || p.rimCloud.left || p.rimCloud.right;
   const issues = (...fields: string[]) => fields.filter((key) => invalidFields.has(key)).length;
   const change = (next: NameOrganiserParameters) => onChange(withRescaledLayout(p, next));
   const field = (key: NameNumericKey, label: string, integer = false) => {
@@ -67,21 +66,16 @@ export function NameOrganiserEditor(props: GeneratorEditorProps<NameOrganiserPar
         <div className="precision-stack">{field('letterHeight', 'Letter height')}{!plaque && field('letterDepth', 'Letter depth')}{field('letterSpacing', 'Letter spacing')}{field('letterLift', 'Letter lift')}</div>
         <p className="field-hint" data-testid="name-width">{metrics ? `Name width × height: ${formatMm(metrics.width)} × ${formatMm(metrics.height)} mm` : 'Type a name to see its size.'}</p>
       </ControlSection>
-      {plaque && <ControlSection title="Plate" icon={Cloud} issues={issues('plateBorder', 'bumpSize', 'plateThickness', 'letterRelief', 'plateEdgeRadius')}>
-        <Choice label="Plate outline" info={NAME_HELP.plateOutline} value={p.plateOutline} options={[['follow', 'Follow the letters'], ['cloud', 'Cloud bumps'], ['rounded', 'Rounded rectangle']]} onChange={(plateOutline) => change({ ...p, plateOutline })} />
-        <div className="precision-stack">{field('plateBorder', 'Plate border')}{p.plateOutline === 'cloud' && field('bumpSize', 'Bump size')}{field('plateThickness', 'Plate thickness')}{field('letterRelief', 'Letter relief')}{field('plateEdgeRadius', 'Plate edge rounding')}</div>
+      {plaque && <ControlSection title="Plate" icon={Shapes} issues={issues('plateBorder', 'plateThickness', 'letterRelief', 'plateEdgeRadius')}>
+        <Choice label="Plate outline" info={NAME_HELP.plateOutline} value={p.plateOutline} options={[['follow', 'Follow the letters'], ['rounded', 'Rounded rectangle']]} onChange={(plateOutline) => change({ ...p, plateOutline })} />
+        <div className="precision-stack">{field('plateBorder', 'Plate border')}{field('plateThickness', 'Plate thickness')}{field('letterRelief', 'Letter relief')}{field('plateEdgeRadius', 'Plate edge rounding')}</div>
         <p className="field-hint print-instructions">{plaquePrintInstructions(p)}</p>
       </ControlSection>}
-      <ControlSection title={plaque ? 'Box' : 'Tray'} icon={Ruler} issues={issues('trayLength', 'endMargin', 'trayDepth', 'trayHeight', 'rimBumpSize')}>
+      <ControlSection title={plaque ? 'Box' : 'Tray'} icon={Ruler} issues={issues('trayLength', 'endMargin', 'trayDepth', 'trayHeight')}>
         {plaque && <Choice label="Box shape" info={NAME_HELP.boxShape} value={p.boxShape} options={[['rounded', 'Rounded ends'], ['square', 'Square']]} onChange={(boxShape) => change({ ...p, boxShape })} />}
         <Choice label="Tray length" info={NAME_HELP.lengthMode} value={p.lengthMode} options={[['fit', plaque ? 'Fit the plate' : 'Fit the name'], ['custom', 'Custom']]} onChange={setLengthMode} />
         <div className="precision-stack">{p.lengthMode === 'custom' ? field('trayLength', 'Tray length') : field('endMargin', 'End margin')}{field('trayDepth', 'Tray depth')}{(!plaque || p.trayHeightMode === 'custom') && field('trayHeight', 'Tray height')}</div>
         {plaque && <label className="match-tray-height has-info"><input type="checkbox" checked={p.trayHeightMode === 'plate'} aria-describedby="name-organiser-height-info" onChange={(event) => setHeightMode(event.target.checked)} /><span><strong><InfoTip id="name-organiser-height-info" text={NAME_HELP.trayHeightMode}>Match the plate</InfoTip></strong><small>{p.trayHeightMode === 'plate' ? `The rim lines up with the plate top, ${formatMm(trayHeight(p))} mm high.` : 'Use the tray height above.'}</small></span></label>}
-        <fieldset className="rim-sides has-info" aria-describedby="name-organiser-rim-info">
-          <legend className="field-label"><InfoTip id="name-organiser-rim-info" text={NAME_HELP.rimCloud}>Cloud rim</InfoTip></legend>
-          {RIM_SIDES.map((side) => <label key={side}><input type="checkbox" checked={p.rimCloud[side]} onChange={(event) => { onValidity('rimBumpSize', false); change({ ...p, rimCloud: { ...p.rimCloud, [side]: event.target.checked } }); }} />{side[0].toUpperCase() + side.slice(1)}</label>)}
-        </fieldset>
-        {rims && <div className="precision-stack">{field('rimBumpSize', 'Rim bump size')}</div>}
         <p className="field-hint" data-testid="overall-size">{metrics ? `Overall ${formatMm(metrics.length)} × ${formatMm(metrics.overallDepth)} × ${formatMm(metrics.overallHeight)} mm (length × depth × height).` : 'The tray follows the name once it has letters.'}</p>
         {warnings.map((warning) => <p key={warning} className="field-hint plate-warning" role="note">{warning}</p>)}
       </ControlSection>

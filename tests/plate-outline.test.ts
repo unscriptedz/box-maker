@@ -19,7 +19,7 @@ const signedArea = (polygon: readonly (readonly number[])[]) => polygon.reduce((
 const plaque = (overrides: Partial<NameOrganiserParameters>): NameOrganiserParameters => ({ ...DEFAULT_NAME_ORGANISER, ...overrides });
 
 describe('plate outline', () => {
-  const modes: PlateOutline[] = ['follow', 'cloud', 'rounded'];
+  const modes: PlateOutline[] = ['follow', 'rounded'];
   for (const plateOutlineMode of modes) {
     it.each(['archivo-black', 'sniglet', 'titan-one'] as const)(`${plateOutlineMode}: one solid piece with a straight bottom around every letter (%s)`, (font) => {
       for (const name of ['CHLOE', 'I I', 'MIA', 'ÉVA', 'JO']) withOwn((own) => {
@@ -40,16 +40,6 @@ describe('plate outline', () => {
       });
     }, 60_000);
   }
-
-  it('cloud adds at least eight evenly spaced bumps beyond the follow outline', () => withOwn((own) => {
-    const follow = plateOutline(module, plaque({ plateOutline: 'follow' }), own);
-    const cloud = plateOutline(module, plaque({ plateOutline: 'cloud' }), own);
-    expect(cloud.bumps.length).toBeGreaterThanOrEqual(8);
-    expect(cloud.outline.area()).toBeGreaterThan(follow.outline.area());
-    const gaps = cloud.bumps.map((a, i) => Math.hypot(a[0] - cloud.bumps[(i + 1) % cloud.bumps.length][0], a[1] - cloud.bumps[(i + 1) % cloud.bumps.length][1]));
-    expect(Math.min(...gaps)).toBeGreaterThan(0.75 * 1.5 * 14 * 0.9);
-    expect(follow.bumps).toEqual([]);
-  }));
 
   it('rounded rectangle matches its exact area', () => withOwn((own) => {
     const p = plaque({ plateOutline: 'rounded' });

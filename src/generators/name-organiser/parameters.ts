@@ -2,11 +2,8 @@ import type { FontId } from '../../fonts';
 import type { GridLayout } from '../storage-organiser/parameters';
 
 export type FrontStyle = 'block' | 'plaque';
-export type PlateOutline = 'follow' | 'cloud' | 'rounded';
-/** `cloud`: the box follows the plate's cloud from the front and has cloud sides from above. */
-export type BoxShape = 'cloud' | 'rounded' | 'square';
-export interface RimSides { back: boolean; left: boolean; right: boolean }
-export const RIM_SIDES = ['back', 'left', 'right'] as const;
+export type PlateOutline = 'follow' | 'rounded';
+export type BoxShape = 'rounded' | 'square';
 
 /** A compartment tray fronted by a name in 3D letters, printed as two parts.
  * X runs along the name, Y from the front (negative) to the back, Z up. */
@@ -40,12 +37,10 @@ export interface NameOrganiserParameters {
   layout: GridLayout;
   /** Block letters form the front; a plaque is a plate with raised letters glued to the box. */
   frontStyle: FrontStyle;
-  /** Plaque outline: follows the letters, even cloud bumps, or a rounded rectangle. */
+  /** Plaque outline: follows the letters, or a rounded rectangle. */
   plateOutline: PlateOutline;
   /** Plate edge distance around the letters, mm. */
   plateBorder: number;
-  /** Cloud bump radius, mm. */
-  bumpSize: number;
   /** Plate slab thickness, mm; the filament change height when printing flat. */
   plateThickness: number;
   /** How far the letters stand above the plate, mm. */
@@ -56,19 +51,15 @@ export interface NameOrganiserParameters {
   boxShape: BoxShape;
   /** `plate`: the box rim matches the plate top; `custom`: trayHeight. */
   trayHeightMode: 'plate' | 'custom';
-  /** Sides that get cloud bumps (on the rim, or around the footprint of a cloud box); never the front. */
-  rimCloud: RimSides;
-  /** Rim bump radius, mm. */
-  rimBumpSize: number;
 }
 
-export const PLAQUE_KEYS = ['frontStyle', 'plateOutline', 'plateBorder', 'bumpSize', 'plateThickness', 'letterRelief', 'plateEdgeRadius', 'boxShape', 'trayHeightMode', 'rimCloud', 'rimBumpSize'] as const;
+export const PLAQUE_KEYS = ['frontStyle', 'plateOutline', 'plateBorder', 'plateThickness', 'letterRelief', 'plateEdgeRadius', 'boxShape', 'trayHeightMode'] as const;
 export type PlaqueKey = (typeof PLAQUE_KEYS)[number];
 
 /** Values for fields missing from designs saved before plaques existed: they stay block letters, unchanged. */
 export const PLAQUE_DEFAULTS: Pick<NameOrganiserParameters, PlaqueKey> = {
-  frontStyle: 'block', plateOutline: 'follow', plateBorder: 7, bumpSize: 14, plateThickness: 2.4, letterRelief: 1.2,
-  plateEdgeRadius: 1, boxShape: 'rounded', trayHeightMode: 'custom', rimCloud: { back: false, left: false, right: false }, rimBumpSize: 8,
+  frontStyle: 'block', plateOutline: 'follow', plateBorder: 7, plateThickness: 2.4, letterRelief: 1.2,
+  plateEdgeRadius: 1, boxShape: 'rounded', trayHeightMode: 'custom',
 };
 
 export const DEFAULT_NAME_ORGANISER: NameOrganiserParameters = {
@@ -78,12 +69,12 @@ export const DEFAULT_NAME_ORGANISER: NameOrganiserParameters = {
   lengthMode: 'fit', endMargin: 0, pocketDepth: 1, pocketClearance: 0.15,
   layout: { kind: 'grid', rows: 1, columns: 3, dividerThickness: 2, dividerHeight: 47, heightMode: 'tray' },
   ...PLAQUE_DEFAULTS,
-  frontStyle: 'plaque', boxShape: 'cloud', trayHeightMode: 'plate', rimCloud: { back: true, left: true, right: true },
+  frontStyle: 'plaque', trayHeightMode: 'plate',
 };
 
 export const nameOrganiserDescriptor = {
   id: 'name-organiser',
-  createDefaultParameters: (): NameOrganiserParameters => ({ ...DEFAULT_NAME_ORGANISER, layout: { ...DEFAULT_NAME_ORGANISER.layout }, rimCloud: { ...DEFAULT_NAME_ORGANISER.rimCloud } }),
+  createDefaultParameters: (): NameOrganiserParameters => ({ ...DEFAULT_NAME_ORGANISER, layout: { ...DEFAULT_NAME_ORGANISER.layout } }),
 };
 
 /** 45° bottom chamfer on the plate, against first-layer flare, mm. */

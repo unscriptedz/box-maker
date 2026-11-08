@@ -64,8 +64,8 @@ export const NAME_RANGES = {
   letterHeight: ['Letter height', 10, 200], letterDepth: ['Letter depth', 2, 100], letterSpacing: ['Letter spacing', -20, 100], letterLift: ['Letter lift', 0, 20],
   trayDepth: ['Tray depth', 10, 500], trayHeight: ['Tray height', 5, 500], wallThickness: ['Wall thickness', 0.6, 100], floorThickness: ['Floor thickness', 0.6, 100],
   trayLength: ['Tray length', 10, 500], endMargin: ['End margin', 0, 100], pocketDepth: ['Pocket depth', 0, 10], pocketClearance: ['Pocket clearance', 0, 1],
-  plateBorder: ['Plate border', 2, 40], bumpSize: ['Bump size', 3, 40], plateThickness: ['Plate thickness', 1.2, 10], letterRelief: ['Letter relief', 0.4, 10],
-  plateEdgeRadius: ['Plate edge rounding', 0, 3], rimBumpSize: ['Rim bump size', 3, 20],
+  plateBorder: ['Plate border', 2, 40], plateThickness: ['Plate thickness', 1.2, 10], letterRelief: ['Letter relief', 0.4, 10],
+  plateEdgeRadius: ['Plate edge rounding', 0, 3],
 } as const satisfies Record<string, readonly [string, number, number]>;
 
 export type NameNumericKey = keyof typeof NAME_RANGES | 'rows' | 'columns' | 'dividerThickness' | 'dividerHeight';
@@ -86,40 +86,35 @@ export function renderedName(p: NameOrganiserParameters): RenderedName | null {
   return rendered;
 }
 
-/** The plaque's largest possible width: name width plus the border (and a full
- * cloud bump) at each end. The real outline is never wider, so a fitted box
- * always covers the plate. Exact for the rounded rectangle. */
+/** The plaque's largest possible width: name width plus the border at each end.
+ * The real outline is never wider, so a fitted box always covers the plate.
+ * Exact for the rounded rectangle. */
 export function plateWidth(p: NameOrganiserParameters): number {
   const rendered = renderedName(p);
   if (!rendered) return NaN;
-  return rendered.width + 2 * (p.plateBorder + (p.plateOutline === 'cloud' ? p.bumpSize : 0));
+  return rendered.width + 2 * p.plateBorder;
 }
 
 /** The plaque's largest possible height: every letter (including any tail) plus
- * the border above and below, and a cloud bump on top. */
+ * the border above and below. */
 export function plateHeight(p: NameOrganiserParameters): number {
   const rendered = renderedName(p);
   if (!rendered) return NaN;
   const lowest = Math.min(0, ...rendered.polygons.flat().map(([, y]) => y));
-  return rendered.height - lowest + 2 * p.plateBorder + (p.plateOutline === 'cloud' ? p.bumpSize : 0);
+  return rendered.height - lowest + 2 * p.plateBorder;
 }
 
 /** Exterior tray length: the custom value, or the name (block) or plate (plaque) width plus both end margins. */
 export function trayLength(p: NameOrganiserParameters): number {
-  // A cloud box follows the plate exactly: custom length and end margin do not apply.
-  if (isCloudBox(p)) return renderedName(p) ? plateWidth(p) : 10;
   if (p.lengthMode === 'custom') return p.trayLength ?? NaN;
   const rendered = renderedName(p);
   if (!rendered) return 10;
   return (p.frontStyle === 'plaque' ? plateWidth(p) : rendered.width) + 2 * p.endMargin;
 }
 
-/** A plaque on a cloud box: the box takes the plate's shape. */
-export const isCloudBox = (p: NameOrganiserParameters) => p.frontStyle === 'plaque' && p.boxShape === 'cloud';
-
-/** Exterior tray height: a plaque box can match the plate's top (a cloud box always does). */
+/** Exterior tray height: a plaque box can match the plate's top. */
 export function trayHeight(p: NameOrganiserParameters): number {
-  if (p.frontStyle === 'plaque' && (p.trayHeightMode === 'plate' || p.boxShape === 'cloud')) {
+  if (p.frontStyle === 'plaque' && p.trayHeightMode === 'plate') {
     const height = p.letterLift + plateHeight(p);
     return Number.isFinite(height) ? height : p.trayHeight;
   }
@@ -190,15 +185,6 @@ export function validateNameOrganiser(p: NameOrganiserParameters): string[] {
   const rendered = renderedName(p);
   if (!rendered) return ['Type a name with at least one letter.'];
   const length = trayLength(p);
-  const rims = p.rimCloud.back || p.rimCloud.left || p.rimCloud.right;
-  // A cloud box's side bumps shape its footprint; they must stay small next to the depth.
-  if (rims && isCloudBox(p) && p.rimBumpSize > p.trayDepth / 4 + 1e-9) {
-    errors.push(`Cloud side bumps must be at most ${formatMm(p.trayDepth / 4)} mm for a box ${formatMm(p.trayDepth)} mm deep.`);
-  }
-  // Rim bumps rise from the wall top; they must stay smaller than the wall above the floor.
-  if (rims && !isCloudBox(p) && p.rimBumpSize > trayHeight(p) - p.floorThickness + 1e-9) {
-    errors.push(`Rim bumps must be at most ${formatMm(trayHeight(p) - p.floorThickness)} mm for this box height.`);
-  }
   if (!block) return [...errors, ...validatePlaque(p, length), ...validateOrganiser(toTray(p))];
   // Block letters stand flat on the desk: nothing may hang below the others.
   // On a plaque the plate carries every letter, so a J or Q tail may hang lower.
@@ -231,8 +217,8 @@ function validatePlaque(p: NameOrganiserParameters, length: number): string[] {
   if (p.plateBorder < p.plateEdgeRadius + 1 - 1e-9) errors.push(`Plate border must be at least ${formatMm(p.plateEdgeRadius + 1)} mm so the rounded edge leaves 1 mm around the letters.`);
   const solid = p.plateEdgeRadius + BOTTOM_CHAMFER + MIN_WALL_BEHIND_POCKET;
   if (p.plateThickness < solid - 1e-9) errors.push(`Plate thickness must be at least ${formatMm(solid)} mm so the chamfer and rounded edge leave a solid plate.`);
-  const rounded = p.boxShape === 'rounded' || p.boxShape === 'cloud';
-  if (rounded && length < p.trayDepth - 1e-9) errors.push(`A ${p.boxShape} box must be at least as long as it is deep. ${p.boxShape === 'cloud' ? 'Use a longer name or larger letters, or' : 'Lengthen the box or'} reduce its depth.`);
+  const rounded = p.boxShape === 'rounded';
+  if (rounded && length < p.trayDepth - 1e-9) errors.push('A rounded box must be at least as long as it is deep. Lengthen the box or reduce its depth.');
   const width = plateWidth(p), height = plateHeight(p);
   if (width > length + 1e-9) errors.push(`The plate is wider than the box. Use a box length of at least ${formatMm(width)} mm, or Fit the plate.`);
   // The plate is glued to the flat part of the box front.

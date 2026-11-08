@@ -6,6 +6,3 @@
 .print-instructions { color: var(--text); }
 .choice-group { margin-bottom: 12px; }
 .choice-group .length-mode { margin-bottom: 0; margin-top: 8px; }
-.rim-sides { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 18px; margin: 14px 0 12px; padding: 0; border: 0; font-size: 13px; }
-.rim-sides legend { float: left; width: 100%; margin-bottom: 4px; padding: 0; }
-.rim-sides label { display: inline-flex; align-items: center; gap: 8px; cursor: pointer; }

@@ -69,7 +69,7 @@ export function buildNameOrganiserSolids(module: ManifoldModule, p: NameOrganise
   const errors = validateNameOrganiser(p);
   if (errors.length) throw new Error(errors.join(' '));
   const trayParameters = toTray(p);
-  // The organiser's tray, with cloud bumps on any chosen rims.
+  // The compartment box (or the plain organiser tray for block letters).
   let tray = boxSolid(module, p, own);
   const rendered = renderedName(p)!;
   // The font baseline is the desk. Trim round overshoot below it so every

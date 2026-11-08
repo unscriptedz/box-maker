@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { BLOCK_NAME_ORGANISER } from './helpers/name-organiser';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { DEFAULT_NAME_ORGANISER, nameOrganiserDescriptor, PLAQUE_DEFAULTS, type NameOrganiserParameters } from '../src/generators/name-organiser/parameters';
@@ -187,22 +188,39 @@ describe('capitals only', () => {
 describe('plaque parameters', () => {
   it('starts new designs as a plaque with the approved defaults', () => {
     expect(nameOrganiserDescriptor.createDefaultParameters()).toMatchObject({
-      frontStyle: 'plaque', plateOutline: 'follow', plateBorder: 7, bumpSize: 14, plateThickness: 2.4, letterRelief: 1.2,
-      plateEdgeRadius: 1, boxShape: 'rounded', trayHeightMode: 'plate', rimCloud: { back: true, left: true, right: true }, rimBumpSize: 8,
+      frontStyle: 'plaque', plateOutline: 'follow', plateBorder: 7, plateThickness: 2.4, letterRelief: 1.2,
+      plateEdgeRadius: 1, boxShape: 'rounded', trayHeightMode: 'plate',
     });
   });
-  it('reads files saved before plaques existed as block letters with plain rims', () => {
+  it('reads files saved before plaques existed as block letters', () => {
     const old: Record<string, unknown> = JSON.parse(JSON.stringify(BLOCK_NAME_ORGANISER));
-    for (const key of ['frontStyle', 'plateOutline', 'plateBorder', 'bumpSize', 'plateThickness', 'letterRelief', 'plateEdgeRadius', 'boxShape', 'trayHeightMode', 'rimCloud', 'rimBumpSize']) delete old[key];
+    for (const key of ['frontStyle', 'plateOutline', 'plateBorder', 'bumpSize', 'plateThickness', 'letterRelief', 'plateEdgeRadius', 'boxShape', 'trayHeightMode']) delete old[key];
     expect(parseNameOrganiserParameters(old)).toEqual({ ...old, ...PLAQUE_DEFAULTS });
-    expect(PLAQUE_DEFAULTS).toMatchObject({ frontStyle: 'block', trayHeightMode: 'custom', rimCloud: { back: false, left: false, right: false } });
+    expect(PLAQUE_DEFAULTS).toMatchObject({ frontStyle: 'block', trayHeightMode: 'custom' });
   });
   it.each([
     ['an unknown front style', { frontStyle: 'sign' }], ['an unknown outline', { plateOutline: 'star' }], ['an unknown box shape', { boxShape: 'oval' }],
-    ['a rim side that is not a boolean', { rimCloud: { back: 1, left: false, right: false } }], ['an extra rim side', { rimCloud: { back: true, left: true, right: true, front: true } }],
     ['a non-numeric border', { plateBorder: '7' }],
   ])('rejects %s', (_, overrides) => {
     expect(() => parseNameOrganiserParameters({ ...BLOCK_NAME_ORGANISER, ...overrides })).toThrow();
+  });
+});
+
+describe('cloud settings from older designs', () => {
+  const manifest = JSON.parse(readFileSync(new URL('../validation/name-organiser-stl/manifest.json', import.meta.url), 'utf8')) as { file: string; parameters: Record<string, unknown> }[];
+  const legacyBlockFile = manifest.find(({ file }) => file === '01-default-tray.stl')!.parameters;
+  it('opens designs saved with cloud settings as plain ones', () => {
+    const saved = { ...legacyBlockFile, frontStyle: 'plaque', plateOutline: 'cloud', boxShape: 'cloud', bumpSize: 14, rimCloud: { back: true, left: true, right: false }, rimBumpSize: 8 };
+    const p = parseNameOrganiserParameters(saved);
+    expect(p.plateOutline).toBe('follow');
+    expect(p.boxShape).toBe('rounded');
+    expect(p).not.toHaveProperty('rimCloud');
+    expect(p).not.toHaveProperty('bumpSize');
+    expect(p).not.toHaveProperty('rimBumpSize');
+  });
+  it('has no cloud defaults', () => {
+    expect(DEFAULT_NAME_ORGANISER.boxShape).toBe('rounded');
+    expect(Object.keys(DEFAULT_NAME_ORGANISER)).not.toContain('rimCloud');
   });
 });
 

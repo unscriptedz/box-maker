@@ -28,8 +28,7 @@ try {
     ['05-no-pockets', { pocketDepth: 0 }],
     ['06-precision', { name: 'AVA', letterHeight: 55.123456, letterLift: 1.234567, letterDepth: 17.654321, letterSpacing: 1.234567, trayDepth: 83.456789, trayHeight: 61.234567, wallThickness: 2.345678, floorThickness: 2.456789, pocketDepth: 0.876543, pocketClearance: 0.123456 }],
     ['07-plaque-follow', {}, plaque],
-    ['08-plaque-cloud-square', { name: 'MELANIE', font: 'titan-one', letterHeight: 32, plateOutline: 'cloud', boxShape: 'square' }, plaque],
-    ['09-plaque-rounded-rect-no-rims', { name: 'NOAH', font: 'bowlby-one', plateOutline: 'rounded', rimCloud: { back: false, left: false, right: false }, layout: { rows: 2, columns: 2 } }, plaque],
+    ['09-plaque-rounded-rect-no-rims', { name: 'NOAH', font: 'bowlby-one', plateOutline: 'rounded', layout: { rows: 2, columns: 2 } }, plaque],
   ];
   await mkdir(destination, { recursive: true });
   const manifest = [];

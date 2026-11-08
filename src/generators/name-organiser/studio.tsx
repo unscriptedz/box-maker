@@ -10,9 +10,8 @@ import { nameOrganiserDescriptor, type NameOrganiserParameters } from './paramet
 import { nameOrganiserFiles, nameOrganiserStorage } from './persistence';
 import { NameOrganiserEditor } from './NameOrganiserEditor';
 import { nameMetrics, toTray, trayHeight, trayLength, withLayout } from './layout';
-import { RIM_SIDES } from './parameters';
 
-const OUTLINE_LABELS = { follow: 'follows the letters', cloud: 'cloud bumps', rounded: 'rounded rectangle' } as const;
+const OUTLINE_LABELS = { follow: 'follows the letters', rounded: 'rounded rectangle' } as const;
 
 function NameOrganiserHelp() {
   return <ol className="help-steps">
@@ -56,7 +55,6 @@ export const nameOrganiserStudioModule: StudioModule<NameOrganiserParameters> = 
   measurements: size,
   summaryRows: (p) => {
     const plaque = p.frontStyle === 'plaque';
-    const sides = RIM_SIDES.filter((side) => p.rimCloud[side]);
     return [
       { label: 'Name', value: `“${p.name}” in ${FONT_LABELS[p.font]}` },
       { label: 'Front style', value: plaque ? `Plaque · ${OUTLINE_LABELS[p.plateOutline]}` : 'Block letters' },
@@ -65,7 +63,6 @@ export const nameOrganiserStudioModule: StudioModule<NameOrganiserParameters> = 
         : { label: 'Letters', value: `${formatMm(p.letterHeight)} mm tall · ${formatMm(p.letterDepth)} mm deep · ${formatMm(p.letterSpacing)} mm spacing` },
       { label: 'Overall length × depth × height', value: `${size(p).map(formatMm).join(' × ')} mm`, detail: p.lengthMode === 'fit' ? `The ${plaque ? 'box fits the plate' : 'tray fits the name'} with ${formatMm(p.endMargin)} mm at each end.` : 'Custom length.' },
       { label: plaque ? 'Box depth × height' : 'Tray depth × height', value: `${formatMm(p.trayDepth)} × ${formatMm(trayHeight(p))} mm`, ...(plaque ? { detail: p.boxShape === 'rounded' ? 'Rounded ends.' : 'Square corners.' } : {}) },
-      { label: 'Cloud rim', value: sides.length ? `${sides.join(', ')} · ${formatMm(p.rimBumpSize)} mm bumps` : 'None' },
       { label: 'Layout', value: `${p.layout.rows} rows × ${p.layout.columns} columns` },
       { label: 'Wall / floor thickness', value: `${formatMm(p.wallThickness)} / ${formatMm(p.floorThickness)} mm` },
       ...(plaque ? [] : [{ label: 'Letter pockets', value: p.pocketDepth > 0 ? `${formatMm(p.pocketDepth)} mm deep · ${formatMm(p.pocketClearance)} mm clearance` : 'None (flat front)' }]),

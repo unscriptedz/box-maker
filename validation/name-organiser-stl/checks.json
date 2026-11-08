@@ -157,13 +157,13 @@
   },
   {
     "file": "07-plaque-follow-box.stl",
-    "triangles": 5790,
+    "triangles": 812,
     "sizeMm": [
       246.52000427246094,
       80,
-      64.72000122070312
+      58.720001220703125
     ],
-    "signedMaterialVolumeMm3": 173319.59625163703,
+    "signedMaterialVolumeMm3": 167611.36615706375,
     "pairedOrientedEdges": true,
     "components": 1,
     "bambuStudioStatus": "Not tested"
@@ -177,32 +177,6 @@
       3.5999999046325684
     ],
     "signedMaterialVolumeMm3": 38110.80129301628,
-    "pairedOrientedEdges": true,
-    "components": 1,
-    "bambuStudioStatus": "Not tested"
-  },
-  {
-    "file": "08-plaque-cloud-square-box.stl",
-    "triangles": 2128,
-    "sizeMm": [
-      252.2559814453125,
-      80,
-      68
-    ],
-    "signedMaterialVolumeMm3": 199414.2298511485,
-    "pairedOrientedEdges": true,
-    "components": 1,
-    "bambuStudioStatus": "Not tested"
-  },
-  {
-    "file": "08-plaque-cloud-square-plate.stl",
-    "triangles": 42736,
-    "sizeMm": [
-      251.81935119628906,
-      59.94599914550781,
-      3.5999999046325684
-    ],
-    "signedMaterialVolumeMm3": 38276.293166500705,
     "pairedOrientedEdges": true,
     "components": 1,
     "bambuStudioStatus": "Not tested"

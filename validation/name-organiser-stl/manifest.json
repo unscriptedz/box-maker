@@ -524,30 +524,23 @@
       "frontStyle": "plaque",
       "plateOutline": "follow",
       "plateBorder": 7,
-      "bumpSize": 14,
       "plateThickness": 2.4,
       "letterRelief": 1.2,
       "plateEdgeRadius": 1,
       "boxShape": "rounded",
-      "trayHeightMode": "plate",
-      "rimCloud": {
-        "back": true,
-        "left": true,
-        "right": true
-      },
-      "rimBumpSize": 8
+      "trayHeightMode": "plate"
     },
     "sizeMm": [
       246.51999999999998,
       80,
-      64.72
+      58.72
     ],
-    "volumeMm3": 173319.5917205802,
+    "volumeMm3": 167611.3598328793,
     "volumeSource": "cad",
     "components": 1,
-    "triangles": 5790,
-    "bytes": 289584,
-    "sha256": "17f12689ed00d0a897d5fa05b86d9a52fc86d1faad0ce9e46e1d0d5c3b21d34c",
+    "triangles": 812,
+    "bytes": 40684,
+    "sha256": "13442bfe8694c580f4cc231b65b9a99cfa569460dd835b5e18ec0a1b99b9cb72",
     "bambuStudioStatus": "Not tested"
   },
   {
@@ -579,18 +572,11 @@
       "frontStyle": "plaque",
       "plateOutline": "follow",
       "plateBorder": 7,
-      "bumpSize": 14,
       "plateThickness": 2.4,
       "letterRelief": 1.2,
       "plateEdgeRadius": 1,
       "boxShape": "rounded",
-      "trayHeightMode": "plate",
-      "rimCloud": {
-        "back": true,
-        "left": true,
-        "right": true
-      },
-      "rimBumpSize": 8
+      "trayHeightMode": "plate"
     },
     "sizeMm": [
       246.51690417528152,
@@ -603,116 +589,6 @@
     "triangles": 24640,
     "bytes": 1232084,
     "sha256": "52d5570e9aa57c5e4f03cc6c4587b513cc46dd1561f10cf9f1426c3a916a2d72",
-    "bambuStudioStatus": "Not tested"
-  },
-  {
-    "file": "08-plaque-cloud-square-box.stl",
-    "part": "box",
-    "parameters": {
-      "name": "MELANIE",
-      "font": "titan-one",
-      "letterHeight": 32,
-      "letterDepth": 20,
-      "letterSpacing": 2,
-      "letterLift": 2,
-      "trayDepth": 80,
-      "trayHeight": 50,
-      "wallThickness": 3,
-      "floorThickness": 3,
-      "lengthMode": "fit",
-      "endMargin": 0,
-      "pocketDepth": 1,
-      "pocketClearance": 0.15,
-      "layout": {
-        "kind": "grid",
-        "rows": 1,
-        "columns": 3,
-        "dividerThickness": 2,
-        "dividerHeight": 47,
-        "heightMode": "tray"
-      },
-      "frontStyle": "plaque",
-      "plateOutline": "cloud",
-      "plateBorder": 7,
-      "bumpSize": 14,
-      "plateThickness": 2.4,
-      "letterRelief": 1.2,
-      "plateEdgeRadius": 1,
-      "boxShape": "square",
-      "trayHeightMode": "plate",
-      "rimCloud": {
-        "back": true,
-        "left": true,
-        "right": true
-      },
-      "rimBumpSize": 8
-    },
-    "sizeMm": [
-      252.25597749648387,
-      80,
-      68
-    ],
-    "volumeMm3": 199414.23014596163,
-    "volumeSource": "cad",
-    "components": 1,
-    "triangles": 2128,
-    "bytes": 106484,
-    "sha256": "365cd466a61ecc787a048de97daa34a965f7fbbda58b2b29b1f7243cf40f85bf",
-    "bambuStudioStatus": "Not tested"
-  },
-  {
-    "file": "08-plaque-cloud-square-plate.stl",
-    "part": "plate",
-    "parameters": {
-      "name": "MELANIE",
-      "font": "titan-one",
-      "letterHeight": 32,
-      "letterDepth": 20,
-      "letterSpacing": 2,
-      "letterLift": 2,
-      "trayDepth": 80,
-      "trayHeight": 50,
-      "wallThickness": 3,
-      "floorThickness": 3,
-      "lengthMode": "fit",
-      "endMargin": 0,
-      "pocketDepth": 1,
-      "pocketClearance": 0.15,
-      "layout": {
-        "kind": "grid",
-        "rows": 1,
-        "columns": 3,
-        "dividerThickness": 2,
-        "dividerHeight": 47,
-        "heightMode": "tray"
-      },
-      "frontStyle": "plaque",
-      "plateOutline": "cloud",
-      "plateBorder": 7,
-      "bumpSize": 14,
-      "plateThickness": 2.4,
-      "letterRelief": 1.2,
-      "plateEdgeRadius": 1,
-      "boxShape": "square",
-      "trayHeightMode": "plate",
-      "rimCloud": {
-        "back": true,
-        "left": true,
-        "right": true
-      },
-      "rimBumpSize": 8
-    },
-    "sizeMm": [
-      251.81934825330973,
-      59.946000441908836,
-      3.5999999999999996
-    ],
-    "volumeMm3": 38276.292785749945,
-    "volumeSource": "cad",
-    "components": 1,
-    "triangles": 42736,
-    "bytes": 2136884,
-    "sha256": "78fa2eb359ad0573e7fb1b2ff00ca7aa08f4931de747af8c8d35d199b3455dac",
     "bambuStudioStatus": "Not tested"
   },
   {
@@ -744,18 +620,11 @@
       "frontStyle": "plaque",
       "plateOutline": "rounded",
       "plateBorder": 7,
-      "bumpSize": 14,
       "plateThickness": 2.4,
       "letterRelief": 1.2,
       "plateEdgeRadius": 1,
       "boxShape": "rounded",
-      "trayHeightMode": "plate",
-      "rimCloud": {
-        "back": false,
-        "left": false,
-        "right": false
-      },
-      "rimBumpSize": 8
+      "trayHeightMode": "plate"
     },
     "sizeMm": [
       195.52319587628864,
@@ -799,18 +668,11 @@
       "frontStyle": "plaque",
       "plateOutline": "rounded",
       "plateBorder": 7,
-      "bumpSize": 14,
       "plateThickness": 2.4,
       "letterRelief": 1.2,
       "plateEdgeRadius": 1,
       "boxShape": "rounded",
-      "trayHeightMode": "plate",
-      "rimCloud": {
-        "back": false,
-        "left": false,
-        "right": false
-      },
-      "rimBumpSize": 8
+      "trayHeightMode": "plate"
     },
     "sizeMm": [
       195.52317536622286,
