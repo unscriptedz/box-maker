@@ -7,7 +7,7 @@ import { InfoTip } from '../../components/ui/InfoTip';
 import { FONT_IDS, FONT_LABELS, isFontId } from '../../fonts';
 import type { GeneratorEditorProps } from '../../studio/types';
 import { formatMm, gridMeasurements, MAX_GRID_COUNT } from '../storage-organiser/layout';
-import type { NameOrganiserParameters } from './parameters';
+import type { FrontStyle, NameOrganiserParameters } from './parameters';
 import { NAME_HELP } from './help';
 import { editNameOrganiserNumber, NAME_MAX_LENGTH, NAME_RANGES, nameMetrics, nameOrganiserWarnings, toTray, trayHeight, trayLength, withRescaledLayout, type NameNumericKey } from './layout';
 
@@ -42,16 +42,30 @@ export function NameOrganiserEditor(props: GeneratorEditorProps<NameOrganiserPar
     const value = key === 'rows' || key === 'columns' || key === 'dividerThickness' || key === 'dividerHeight' ? p.layout[key] : key === 'trayLength' ? p.trayLength ?? trayLength(p) : p[key];
     return <PrecisionControl label={label} value={value} min={min} max={max} step={integer ? 1 : 0.1} integer={integer} unit={integer ? key : 'mm'} info={info}
       onEditStart={onEditStart} onEditEnd={onEditEnd}
-      onChange={(number) => onChange(editNameOrganiserNumber(p, key, number))}
+      onChange={(number) => {
+        // No pockets hides the clearance; drop its unfinished entry.
+        if (key === 'pocketDepth' && number === 0) onValidity('pocketClearance', false);
+        onChange(editNameOrganiserNumber(p, key, number));
+      }}
       onValidity={(invalid) => onValidity(key, invalid)} />;
   };
   const setLengthMode = (mode: 'fit' | 'custom') => {
     if (mode === p.lengthMode) return;
     onValidity('trayLength', false);
+    onValidity('endMargin', false);
     const next: NameOrganiserParameters = { ...p, lengthMode: mode };
     if (mode === 'custom') next.trayLength = Math.min(500, Math.max(10, Math.round(trayLength(p) * 10) / 10));
     else delete next.trayLength;
     change(next);
+  };
+  const setFrontStyle = (frontStyle: FrontStyle) => {
+    if (frontStyle === p.frontStyle) return;
+    // Clear the errors of every field the other style hides; their unfinished entries are dropped.
+    const hidden = frontStyle === 'plaque'
+      ? ['letterDepth', 'letterOverlap', 'pocketDepth', 'pocketClearance']
+      : ['plateBorder', 'plateThickness', 'letterRelief', 'plateEdgeRadius', 'cornerRadius'];
+    for (const key of hidden) onValidity(key, false);
+    change({ ...p, frontStyle });
   };
   const setHeightMode = (match: boolean) => {
     onValidity('trayHeight', false);
@@ -63,7 +77,7 @@ export function NameOrganiserEditor(props: GeneratorEditorProps<NameOrganiserPar
     <div className="inspector-scroll" key={reset.revision}>
       <ControlSection title="Name" icon={Type} issues={issues('letterHeight', 'letterDepth', 'letterSpacing', 'letterLift')}>
         <label className="text-field"><span className="field-label"><InfoTip id="name-organiser-name-info" text={NAME_HELP.name} placement="below">Name</InfoTip></span><input aria-label="Name" aria-describedby="name-organiser-name-info" maxLength={NAME_MAX_LENGTH} placeholder="e.g. CHLOE" value={p.name} onChange={(event) => change({ ...p, name: event.target.value.toUpperCase() })} /><span className="text-counter">{p.name.length}/{NAME_MAX_LENGTH}</span></label>
-        <Choice label="Front style" info={NAME_HELP.frontStyle} value={p.frontStyle} options={[['plaque', 'Plaque'], ['block', 'Block letters']]} onChange={(frontStyle) => change({ ...p, frontStyle })} />
+        <Choice label="Front style" info={NAME_HELP.frontStyle} value={p.frontStyle} options={[['plaque', 'Plaque'], ['block', 'Block letters']]} onChange={setFrontStyle} />
         <label className="text-field has-info"><span className="field-label"><InfoTip id="name-organiser-font-info" text={NAME_HELP.font}>Font</InfoTip></span><select aria-label="Font" aria-describedby="name-organiser-font-info" className="font-select" value={p.font} onChange={(event) => { if (isFontId(event.target.value)) change({ ...p, font: event.target.value }); }}>{FONT_IDS.map((id) => <option key={id} value={id}>{FONT_LABELS[id]}</option>)}</select></label>
         <div className="precision-stack">{field('letterHeight', 'Letter height')}{!plaque && field('letterDepth', 'Letter depth')}{joined ? field('letterSpacing', 'Word gap', false, NAME_HELP.wordGap) : field('letterSpacing', 'Letter spacing')}{joined && field('letterOverlap', 'Letter overlap')}{field('letterLift', 'Letter lift')}</div>
         {!plaque && <label className="match-tray-height has-info"><input type="checkbox" checked={p.spacingMode === 'join'} aria-describedby="name-organiser-join-info" onChange={(event) => { onValidity('letterSpacing', false); onValidity('letterOverlap', false); change({ ...p, spacingMode: event.target.checked ? 'join' : 'custom' }); }} /><span><strong><InfoTip id="name-organiser-join-info" text={NAME_HELP.spacingMode}>Join letters</InfoTip></strong><small>{joined ? 'Letters in each word overlap into one piece.' : 'Use the letter spacing above.'}</small></span></label>}

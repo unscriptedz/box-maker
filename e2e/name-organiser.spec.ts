@@ -130,6 +130,28 @@ test('save, reload, JSON export and import review from Storage Box', async ({ pa
   await expect(field(page, 'Width')).toHaveValue('150');
 });
 
+test('switching style or removing pockets clears the errors of the fields it hides', async ({ page }) => {
+  const message = page.locator('#export-message');
+  await open(page);
+  await field(page, 'Plate border').fill('1');
+  await expect(message).toContainText('Finish the highlighted measurements');
+  await page.getByRole('radio', { name: 'Block letters', exact: true }).check();
+  await expect(trayButton(page)).toBeEnabled();
+  await field(page, 'Letter overlap').fill('0');
+  await expect(message).toContainText('Finish the highlighted measurements');
+  await page.getByRole('radio', { name: 'Plaque', exact: true }).check();
+  await expect(boxButton(page)).toBeEnabled();
+  await page.getByRole('radio', { name: 'Block letters', exact: true }).check();
+  await edit(page, 'Letter lift', '2');
+  await edit(page, 'Pocket depth', '1');
+  await expect(page.getByText('Glue the letters into their pockets.', { exact: false })).toBeVisible();
+  await field(page, 'Pocket clearance').fill('5');
+  await expect(message).toContainText('Finish the highlighted measurements');
+  await edit(page, 'Pocket depth', '0');
+  await expect(field(page, 'Pocket clearance')).toHaveCount(0);
+  await expect(trayButton(page)).toBeEnabled();
+});
+
 test('dividers can be dragged in the top-down layout', async ({ page }) => {
   await open(page);
   await expect(page.getByRole('heading', { name: 'Top-down layout' })).toBeVisible();
