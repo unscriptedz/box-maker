@@ -6,7 +6,7 @@ There are two **front styles**:
 
 | Style | Parts | Look |
 | --- | --- | --- |
-| **Plaque** (new designs) | A **box**, and a **plate with raised letters** printed flat as one piece | A thick plate, exactly as wide as the box, that covers its whole front and rises above the rim over the letters. The box has square front corners and rounded back corners. |
+| **Plaque** (new designs) | A **box**, and a **plate with raised letters** printed flat as one piece | A thick plate exactly the size of the box front, as wide and as tall as the box, with the name raised on it. The box has square front corners and rounded back corners. |
 | **Block letters** | A **tray**, and a **front** of joined letters printed face down | Thick letters as tall as the box, overlapping into one piece per word, glued flat to the box front |
 
 ## Name and letters
@@ -23,7 +23,7 @@ Hover over any setting name for a short explanation. On a touch screen or with t
 **Plate**
 
 - The plate is the whole front face of the caddy: exactly as wide as the box, with its sides flush with the side walls and its bottom on the desk. The box keeps its own front wall for strength; the plate glues over it.
-- **Plate outline.** Up to the rim the plate is the box's front rectangle. Above the rim:
+- **Plate outline.** With **Match the plate** (default) the plate is exactly the box's front rectangle, so both choices below look the same. On a lower custom box height the plate covers the box front up to the rim with square corners, then rises above the rim over the letters:
   - **Follow the letters** (default): a smooth outline one border away from the merged letters. The step between the rim and the letters is a soft curve.
   - **Rounded rectangle:** a flat top with rounded corners.
 
@@ -38,11 +38,11 @@ Hover over any setting name for a short explanation. On a touch screen or with t
 - **Box shape.** **Rounded back** (default) keeps the front corners square, hidden behind the plate, and rounds the two back corners. **Square** gives straight corners all round.
 - **Corner radius** (1–60 mm, default 15 mm). The outside radius of the two back corners, at most. On a short or shallow box the corners shrink to fit; below 0.5 mm the box is built square.
 - **Tray length.** **Fit the name** makes the box as long as the name plus the plate border and the **End margin** at each end. **Custom** can be longer, never shorter than the name and border.
-- **Rim at the letters' middle** (default). The rim sits a little above halfway up the letters (letter lift + border + 0.55 × letter height), so the top of the name rises above the box. Untick it to set the height yourself. The rim must stay at least one border plus 1 mm above the letter lift, so the plate's sides run straight up to it.
+- **Match the plate** (default). The box is exactly as tall as the plate: letter lift + the name (from its lowest point, such as a J tail, to its top) + one border below and one above, so the plate top lines up with the rim. Untick it to set the height yourself; a lower box lets the plate rise above the rim over the letters. A custom rim must stay at least one border plus 1 mm above the letter lift, so the plate's whole bottom border glues to the box front.
 
 ## Block letters
 
-- **Join letters** (default). The letters of each word are pulled together until neighbours overlap by **Letter overlap** (0.5–10 mm, default 1.5 mm) at their closest point, and print as one piece per word. A space between words keeps its gap, so each word is its own piece. Untick it to space the letters yourself with **Letter spacing** (−20 to 100 mm).
+- **Join letters** (default). The letters of each word are pulled together until neighbours overlap by **Letter overlap** (0.5–10 mm, default 1.5 mm) at their closest point, and print as one piece per word. The overlap never exceeds a quarter of the narrower letter's width (but is at least 0.5 mm), so narrow letters such as I stay visible. Accents, dots and quote marks that would float free are bridged to the nearest part of their word. **Word gap** (−20 to 100 mm) is added to the space between words; words always stay at least 1 mm apart, so each word is its own piece. Untick it to space the letters yourself with **Letter spacing** (−20 to 100 mm).
 - **Letter depth** (2–100 mm, default 15 mm). The thickness of the front, from front to back.
 - **Match the letters** (default). The box is exactly as tall as the letters: letter tops level with the rim, letter bottoms on the desk. Untick it to set the tray height yourself.
 - The tray fits the joined name, or a custom length that is never shorter than the name. Its front wall is flat.

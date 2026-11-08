@@ -54,13 +54,19 @@ Saved designs that contain these keys still open: the parser accepts and drops `
   walls, its bottom on the desk. The box keeps its own front wall for strength; the plate glues over it.
 - **Box**: plain walls, square front corners (hidden behind the plate), rounded back corners
   (default radius 15 mm). No stadium ends.
-- **Plate outline (front view)**: the union of the box's front rectangle (up to the rim) and a smooth
-  offset of the merged letters (border default 5 mm), closed so the step between them is a soft curve.
-  No bumps. Outline options are reduced to this one shape plus **Rounded rectangle**.
+- **Plate outline (front view)**: by default the plate is exactly the box's front rectangle (same width
+  and height as the box, square corners) with the name and border inside it. With a custom box height
+  below the plate top, it is the union of the box's front rectangle (up to the rim, square corners, so no
+  box front shows) and a smooth offset of the merged letters (border default 5 mm), closed so the step
+  between them above the rim is a soft curve. No bumps. Outline options are reduced to this one shape plus
+  **Rounded rectangle**; both give the plain rectangle by default.
 - **Thickness**: plate 6 mm, letters raised 4 mm (defaults). Printed flat with one filament change at the
   plate thickness, as before; the top-edge rounding and bottom chamfer stay.
-- **Height**: the rim sits at about the middle of the letters by default, so the top of the name rises
-  above the box. The box length follows the name (plate width) plus end margin.
+- **Height**: by default the box is as tall as the plate, which is the box-front rectangle with the name
+  and border inside: letter lift + the letters' real top on the plate (descenders included) + one border,
+  so the plate top lines up with the rim (owner decision 2026-11-08, replacing "rim at the middle of the
+  letters"). A custom box height lets the plate rise above the rim over the letters. The box length
+  follows the name (plate width) plus end margin.
 - The glue face is always the full box front, so the ≥25 % glue rule and the "short names rejected" bug
   (reviewer Important 1) go away. Plate size is measured from the real outline (reviewer Important 2).
 
