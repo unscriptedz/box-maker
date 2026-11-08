@@ -1,6 +1,8 @@
-import { describe, expect, it } from 'vitest';
+import { readFile } from 'node:fs/promises';
+import { beforeAll, describe, expect, it } from 'vitest';
+import { initManifold, type ManifoldModule } from '../src/geometry/box';
 import { FONT_IDS, FONT_LABELS, getFont } from '../src/fonts';
-import { renderName, unsupportedNameCharacters } from '../src/geometry/name-text';
+import { renderName, unsupportedNameCharacters, type RenderedName } from '../src/geometry/name-text';
 import type { Point2 } from '../src/geometry/types';
 
 const signedArea = (polygon: Point2[]) => polygon.reduce((sum, [x, y], i) => { const [nx, ny] = polygon[(i + 1) % polygon.length]; return sum + x * ny - nx * y; }, 0) / 2;
@@ -72,5 +74,36 @@ describe('style-named fonts', () => {
     expect(FONT_IDS).toEqual(['archivo-black', 'sniglet', 'lilita-one', 'titan-one', 'bowlby-one']);
     expect(FONT_IDS.map((id) => FONT_LABELS[id])).toEqual(['Chunky block', 'Rounded', 'Playful', 'Bubble', 'Extra block']);
     for (const id of FONT_IDS) expect(getFont(id).data.familyName).toBe(FONT_LABELS[id]);
+  });
+});
+describe('joined letters', () => {
+  let module: ManifoldModule;
+  beforeAll(async () => {
+    const wasmBinary = await readFile(new URL('../node_modules/manifold-3d/manifold.wasm', import.meta.url));
+    module = await initManifold({ wasmBinary });
+  });
+  const unionIslandCount = (r: RenderedName) => new module.CrossSection(r.polygons, 'Positive').decompose().length;
+  const bounds = (points: Point2[]) => ({ minX: Math.min(...points.map(([x]) => x)), maxX: Math.max(...points.map(([x]) => x)) });
+  it.each(['CHLOE', 'AV', 'TY', 'LT', 'OO'])('joins %s into one piece', (name) => {
+    const r = renderName(name, 'archivo-black', 42, 0, { overlap: 1.5 })!;
+    expect(unionIslandCount(r)).toBe(1);
+  });
+  it('keeps the gap between words', () => {
+    const r = renderName('ANN MARIE', 'archivo-black', 42, 0, { overlap: 1.5 })!;
+    expect(unionIslandCount(r)).toBe(2);
+  });
+  it('overlaps neighbours by the requested amount', () => {
+    const r = renderName('OO', 'archivo-black', 42, 0, { overlap: 2 })!;
+    const [a, b] = r.shapes.map((s) => bounds(s.flat()));
+    expect(a.maxX - b.minX).toBeGreaterThanOrEqual(2 - 0.05);
+  });
+  it('ignores letter spacing inside a word but keeps it after a space', () => {
+    const joined = renderName('AV', 'archivo-black', 42, 0, { overlap: 1.5 })!;
+    expect(renderName('AV', 'archivo-black', 42, 9, { overlap: 1.5 })!.width).toBeCloseTo(joined.width, 6);
+    const spaced = renderName('A V', 'archivo-black', 42, 0, { overlap: 1.5 })!, wider = renderName('A V', 'archivo-black', 42, 3, { overlap: 1.5 })!;
+    expect(wider.width - spaced.width).toBeCloseTo(6, 6);
+  });
+  it('keeps the old placement when no overlap is given', () => {
+    expect(renderName('CHLOE', 'archivo-black', 42, 2, {})).toEqual(renderName('CHLOE', 'archivo-black', 42, 2));
   });
 });

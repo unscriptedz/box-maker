@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { DEFAULT_NAME_ORGANISER, nameOrganiserDescriptor, PLAQUE_DEFAULTS, type NameOrganiserParameters } from '../src/generators/name-organiser/parameters';
 import { parseNameOrganiserParameters, parseStoredNameOrganiser } from '../src/generators/name-organiser/schema';
 import { nameOrganiserFiles, nameOrganiserStorage } from '../src/generators/name-organiser/persistence';
-import { editNameOrganiserNumber, nameMetrics, nameOrganiserWarnings, toTray, trayLength, validateNameOrganiser, withLayout } from '../src/generators/name-organiser/layout';
+import { editNameOrganiserNumber, nameMetrics, renderedName, nameOrganiserWarnings, toTray, trayLength, validateNameOrganiser, withLayout } from '../src/generators/name-organiser/layout';
 import { formatMm } from '../src/generators/storage-organiser/layout';
 import { renderName } from '../src/geometry/name-text';
 
@@ -240,5 +240,30 @@ describe('plaque default size', () => {
     expect(DEFAULT_NAME_ORGANISER.frontStyle).toBe('plaque');
     expect(trayLength(DEFAULT_NAME_ORGANISER)).toBeLessThanOrEqual(256);
     expect(nameOrganiserWarnings(DEFAULT_NAME_ORGANISER).join(' ')).not.toContain('256 mm');
+  });
+});
+describe('joined letter spacing', () => {
+  it('joins block letters in new designs and keeps old files on custom spacing', () => {
+    expect(nameOrganiserDescriptor.createDefaultParameters()).toMatchObject({ spacingMode: 'join', letterOverlap: 1.5 });
+    expect(PLAQUE_DEFAULTS).toMatchObject({ spacingMode: 'custom', letterOverlap: 1.5 });
+    const old: Record<string, unknown> = JSON.parse(JSON.stringify(BLOCK_NAME_ORGANISER));
+    delete old.spacingMode; delete old.letterOverlap;
+    expect(parseNameOrganiserParameters(old)).toMatchObject({ spacingMode: 'custom', letterOverlap: 1.5 });
+    const saved = { ...BLOCK_NAME_ORGANISER, spacingMode: 'join' as const, letterOverlap: 3 };
+    expect(parseNameOrganiserParameters(JSON.parse(JSON.stringify(saved)))).toEqual(saved);
+  });
+  it.each([['an unknown spacing mode', { spacingMode: 'tight' }], ['a non-numeric overlap', { letterOverlap: '2' }]])('rejects %s', (_, overrides) => {
+    expect(() => parseNameOrganiserParameters({ ...BLOCK_NAME_ORGANISER, ...overrides })).toThrow();
+  });
+  it('limits the letter overlap', () => {
+    expect(validateNameOrganiser({ ...BLOCK_NAME_ORGANISER, spacingMode: 'join', letterOverlap: 0.2 })).toContain('Letter overlap must be between 0.5 and 10 mm.');
+    expect(validateNameOrganiser({ ...BLOCK_NAME_ORGANISER, spacingMode: 'join', letterOverlap: 11 })).toContain('Letter overlap must be between 0.5 and 10 mm.');
+  });
+  it('joins only block letters in join mode', () => {
+    const block = { ...BLOCK_NAME_ORGANISER, spacingMode: 'join' as const, letterOverlap: 1.5 };
+    expect(renderedName(block)).toEqual(renderName(block.name, block.font, block.letterHeight, block.letterSpacing, { overlap: 1.5 }));
+    expect(renderedName({ ...block, letterOverlap: 3 })!.width).toBeLessThan(renderedName(block)!.width);
+    expect(renderedName({ ...block, spacingMode: 'custom' })).toEqual(renderName(block.name, block.font, block.letterHeight, block.letterSpacing));
+    expect(renderedName({ ...block, frontStyle: 'plaque' })).toEqual(renderName(block.name, block.font, block.letterHeight, block.letterSpacing));
   });
 });

@@ -8,6 +8,8 @@ export const NAME_HELP = {
   letterHeight: 'How tall the tallest letter is. Taller letters also make the whole caddy longer.',
   letterDepth: 'How thick each letter is from front to back. Thicker letters look bolder and are stronger.',
   letterSpacing: 'Extra gap between the letters. Use a negative number to squeeze them closer together.',
+  spacingMode: 'Join pulls the letters of each word together until they overlap, so the word prints as one solid piece. Custom spaces the letters by the letter spacing.',
+  letterOverlap: 'How far neighbouring letters overlap where they come closest. More overlap makes the joins stronger.',
   letterLift: 'Raises the bottom of the letters above the desk, so only the tray touches it and the letters never rub or catch.',
   lengthMode: 'Fit the name makes the tray exactly as long as the name. Custom lets you choose a longer tray, but never one shorter than the name.',
   trayLength: 'The outside length of the tray from end to end. It must be at least as long as the name.',

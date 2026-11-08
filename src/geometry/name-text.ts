@@ -35,6 +35,35 @@ function bounds(points: Point2[]): IslandBounds {
     { minX: Infinity, maxX: -Infinity, minY: Infinity, maxY: -Infinity });
 }
 
+/** X positions where the horizontal line at height y crosses the outline. Half-open
+ * on Y so a vertex on the line counts once and horizontal edges never count. */
+function rowCrossings(polygons: Point2[][], y: number): number[] {
+  const xs: number[] = [];
+  for (const polygon of polygons) {
+    polygon.forEach(([x0, y0], index) => {
+      const [x1, y1] = polygon[(index + 1) % polygon.length];
+      if ((y0 <= y && y < y1) || (y1 <= y && y < y0)) xs.push(x0 + (y - y0) / (y1 - y0) * (x1 - x0));
+    });
+  }
+  return xs;
+}
+
+/** Smallest horizontal gap from the right side of `left` to the left side of
+ * `right` over rows `step` apart where both have material; null when no row has both. */
+function smallestRowGap(left: Point2[][], right: Point2[][], step: number): number | null {
+  const a = bounds(left.flat()), b = bounds(right.flat());
+  const low = Math.max(a.minY, b.minY), high = Math.min(a.maxY, b.maxY);
+  let smallest: number | null = null;
+  for (let row = 0; low + row * step <= high; row++) {
+    const y = low + row * step;
+    const leftXs = rowCrossings(left, y), rightXs = rowCrossings(right, y);
+    if (!leftXs.length || !rightXs.length) continue;
+    const gap = Math.min(...rightXs) - Math.max(...leftXs);
+    if (smallest === null || gap < smallest) smallest = gap;
+  }
+  return smallest;
+}
+
 /** Round letters dip about 2–7% of the capital height below the baseline
  * (overshoot); real descenders (g j p q y, some Q tails) reach 19–40%. */
 export const DESCENDER_LIMIT = 0.1;
@@ -44,8 +73,13 @@ export const DESCENDER_LIMIT = 0.1;
  * between characters, centred on X = 0. Round overshoot stays slightly below
  * Y = 0; the CAD trims it so every letter stands flat. Returns null when no
  * character produces an outline. Unsupported characters are skipped; callers
- * reject them with unsupportedNameCharacters() first. */
-export function renderName(name: string, fontId: FontId, letterHeight: number, letterSpacing: number): RenderedName | null {
+ * reject them with unsupportedNameCharacters() first.
+ *
+ * With `options.overlap`, the letters of each word are joined instead:
+ * `letterSpacing` is ignored between them and each letter is moved so its closest
+ * point to the previous letter, measured along rows every `letterHeight / 200` mm,
+ * overlaps it by `overlap` mm. A space keeps its own advance plus `letterSpacing`. */
+export function renderName(name: string, fontId: FontId, letterHeight: number, letterSpacing: number, options: { overlap?: number } = {}): RenderedName | null {
   const font = getFont(fontId);
   const characters = [...name];
   // Pass one: glyph contours at size 1 with their advances.
@@ -63,14 +97,33 @@ export function renderName(name: string, fontId: FontId, letterHeight: number, l
   const scale = letterHeight / unscaled.maxY;
   const capHeight = Math.max(...font.generateShapes('H', 1).flatMap(shapeContours).flat().map(([, y]) => y));
   const descenders = [...new Set(placed.filter(({ shapes }) => shapes.flat(2).some(([, y]) => y < -DESCENDER_LIMIT * capHeight)).map(({ character }) => character))];
-  // Pass two: advance each character in millimetres, adding spacing between characters.
+  // Pass two: advance each character in millimetres, adding spacing between characters
+  // (or, when joining, overlapping each letter with the one before it).
   const scaledShapes: Point2[][][] = [];
-  let offset = 0;
-  placed.forEach(({ advance, shapes }, index) => {
-    const shift = offset + index * letterSpacing;
-    for (const shape of shapes) scaledShapes.push(shape.map((polygon) => polygon.map(([x, y]): Point2 => [x * scale + shift, y * scale])));
-    offset += advance * scale;
-  });
+  if (options.overlap === undefined) {
+    let offset = 0;
+    placed.forEach(({ advance, shapes }, index) => {
+      const shift = offset + index * letterSpacing;
+      for (const shape of shapes) scaledShapes.push(shape.map((polygon) => polygon.map(([x, y]): Point2 => [x * scale + shift, y * scale])));
+      offset += advance * scale;
+    });
+  } else {
+    const overlap = options.overlap;
+    // The previous character's placed outline, or null after a space (or at the start).
+    let previous: Point2[][] | null = null;
+    let next = 0; // Normal position for the next character: previous shift + advance + spacing.
+    for (const { character, advance, shapes } of placed) {
+      const polygons = shapes.flat().map((polygon) => polygon.map(([x, y]): Point2 => [x * scale, y * scale]));
+      let shift = next;
+      if (character !== ' ' && previous?.length) {
+        const gap = smallestRowGap(previous, polygons, letterHeight / 200);
+        if (gap !== null) shift = -gap - overlap;
+      }
+      for (const shape of shapes) scaledShapes.push(shape.map((polygon) => polygon.map(([x, y]): Point2 => [x * scale + shift, y * scale])));
+      previous = character === ' ' ? null : polygons.map((polygon) => polygon.map(([x, y]): Point2 => [x + shift, y]));
+      next = shift + advance * scale + letterSpacing;
+    }
+  }
   const box = bounds(scaledShapes.flat(2));
   const centreX = (box.minX + box.maxX) / 2;
   const shapes = scaledShapes.map((shape) => shape.map((polygon) => polygon.map(([x, y]): Point2 => [x - centreX, y])));

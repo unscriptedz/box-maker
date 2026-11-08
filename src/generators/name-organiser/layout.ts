@@ -65,7 +65,7 @@ export const NAME_RANGES = {
   trayDepth: ['Tray depth', 10, 500], trayHeight: ['Tray height', 5, 500], wallThickness: ['Wall thickness', 0.6, 100], floorThickness: ['Floor thickness', 0.6, 100],
   trayLength: ['Tray length', 10, 500], endMargin: ['End margin', 0, 100], pocketDepth: ['Pocket depth', 0, 10], pocketClearance: ['Pocket clearance', 0, 1],
   plateBorder: ['Plate border', 2, 40], plateThickness: ['Plate thickness', 1.2, 10], letterRelief: ['Letter relief', 0.4, 10],
-  plateEdgeRadius: ['Plate edge rounding', 0, 3],
+  plateEdgeRadius: ['Plate edge rounding', 0, 3], letterOverlap: ['Letter overlap', 0.5, 10],
 } as const satisfies Record<string, readonly [string, number, number]>;
 
 export type NameNumericKey = keyof typeof NAME_RANGES | 'rows' | 'columns' | 'dividerThickness' | 'dividerHeight';
@@ -78,9 +78,10 @@ const RENDER_CACHE_SIZE = 8;
 /** The rendered name, or null when the parameters cannot produce outlines. */
 export function renderedName(p: NameOrganiserParameters): RenderedName | null {
   if (typeof p.name !== 'string' || !Number.isFinite(p.letterHeight) || p.letterHeight <= 0 || !Number.isFinite(p.letterSpacing)) return null;
-  const key = JSON.stringify([p.name, p.font, p.letterHeight, p.letterSpacing]);
+  const overlap = p.frontStyle === 'block' && p.spacingMode === 'join' ? p.letterOverlap : undefined;
+  const key = JSON.stringify([p.name, p.font, p.letterHeight, p.letterSpacing, p.frontStyle, p.spacingMode, overlap]);
   if (renderCache.has(key)) return renderCache.get(key)!;
-  const rendered = renderName(p.name, p.font, p.letterHeight, p.letterSpacing);
+  const rendered = renderName(p.name, p.font, p.letterHeight, p.letterSpacing, overlap === undefined ? {} : { overlap });
   renderCache.set(key, rendered);
   if (renderCache.size > RENDER_CACHE_SIZE) renderCache.delete(renderCache.keys().next().value!);
   return rendered;

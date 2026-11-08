@@ -15,8 +15,14 @@ export interface NameOrganiserParameters {
   letterHeight: number;
   /** Block letters: thickness from front to back in mm. */
   letterDepth: number;
-  /** Extra spacing added between characters in mm; negative values tighten. */
+  /** Extra spacing added between characters in mm; negative values tighten.
+   * In join mode it applies only around spaces. */
   letterSpacing: number;
+  /** Block letters: `join` pulls the letters of each word together until they overlap
+   * by letterOverlap, forming one piece; `custom` spaces them by letterSpacing. */
+  spacingMode: 'join' | 'custom';
+  /** Join mode: how far neighbouring letters overlap at their closest point, mm. */
+  letterOverlap: number;
   /** Height of the letters' flat bottom above the desk in mm, so only the tray touches it. */
   letterLift: number;
   /** Tray exterior front-to-back size in mm. */
@@ -53,13 +59,13 @@ export interface NameOrganiserParameters {
   trayHeightMode: 'plate' | 'custom';
 }
 
-export const PLAQUE_KEYS = ['frontStyle', 'plateOutline', 'plateBorder', 'plateThickness', 'letterRelief', 'plateEdgeRadius', 'boxShape', 'trayHeightMode'] as const;
+export const PLAQUE_KEYS = ['frontStyle', 'plateOutline', 'plateBorder', 'plateThickness', 'letterRelief', 'plateEdgeRadius', 'boxShape', 'trayHeightMode', 'spacingMode', 'letterOverlap'] as const;
 export type PlaqueKey = (typeof PLAQUE_KEYS)[number];
 
 /** Values for fields missing from designs saved before plaques existed: they stay block letters, unchanged. */
 export const PLAQUE_DEFAULTS: Pick<NameOrganiserParameters, PlaqueKey> = {
   frontStyle: 'block', plateOutline: 'follow', plateBorder: 7, plateThickness: 2.4, letterRelief: 1.2,
-  plateEdgeRadius: 1, boxShape: 'rounded', trayHeightMode: 'custom',
+  plateEdgeRadius: 1, boxShape: 'rounded', trayHeightMode: 'custom', spacingMode: 'custom', letterOverlap: 1.5,
 };
 
 export const DEFAULT_NAME_ORGANISER: NameOrganiserParameters = {
@@ -69,7 +75,7 @@ export const DEFAULT_NAME_ORGANISER: NameOrganiserParameters = {
   lengthMode: 'fit', endMargin: 0, pocketDepth: 1, pocketClearance: 0.15,
   layout: { kind: 'grid', rows: 1, columns: 3, dividerThickness: 2, dividerHeight: 47, heightMode: 'tray' },
   ...PLAQUE_DEFAULTS,
-  frontStyle: 'plaque', trayHeightMode: 'plate',
+  frontStyle: 'plaque', trayHeightMode: 'plate', spacingMode: 'join',
 };
 
 export const nameOrganiserDescriptor = {
