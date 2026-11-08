@@ -83,6 +83,10 @@ describe('Box generator', () => {
     ['polygon with walls', { ...DEFAULT_BOX, shape: { ...DEFAULT_BOX.shape, outline: 'polygon' as const } }, 'Polygon boxes have one space.'],
     ['polygon with a name front', { ...named, shape: { ...named.shape, outline: 'polygon' as const } }, 'Polygon boxes have no name front.'],
     ['block letters on a rounded box', { ...fromNameOrganiser({ ...parseNameOrganiserParameters(nameCases[0]), frontStyle: 'block' }), shape: rounded.shape }, 'Block letters need square corners.'],
+    ['dividers too thin', { ...DEFAULT_BOX, dividers: { ...DEFAULT_BOX.dividers, thickness: 0.5 } }, 'Divider thickness must be between 0.6 and 100 mm.'],
+    ['dividers too thick on a rounded box', { ...rounded, dividers: { ...rounded.dividers, thickness: 101 } }, 'Divider thickness must be between 0.6 and 100 mm.'],
+    ['dividers too low', { ...DEFAULT_BOX, dividers: { ...DEFAULT_BOX.dividers, height: 0.5 } }, 'Divider height must be between 0.6 and 500 mm.'],
+    ['dividers too tall on a rounded box', { ...rounded, dividers: { ...rounded.dividers, height: 501 } }, 'Divider height must be between 0.6 and 500 mm.'],
     ['rounded box dividers above the rim', { ...rounded, dividers: { thickness: 1.8, height: 40, heightMode: 'custom' as const } }, 'Divider height is measured above the inside floor. Use 32.6 mm or less so dividers stay below the tray rim.'],
   ])('explains combinations it cannot build: %s', (_case, box, message) => {
     expect(validateBox(box)).toContainEqual(message);
