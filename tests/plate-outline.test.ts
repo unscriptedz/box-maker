@@ -107,12 +107,10 @@ describe('plate outline', () => {
   it('is just the rectangle up to the rim when the rim is above the letters', () => withOwn((own) => {
     const p = plaque({ trayHeightMode: 'custom', trayHeight: 80 });
     const { outline, height, width } = plateOutline(module, p, own);
-    const b = p.plateBorder;
     expect(height).toBeCloseTo(80, 6);
     expect(width).toBeCloseTo(trayLength(p), 6);
     // Square top corners: exactly the box front.
     expect(outline.area()).toBeCloseTo(width * 80, 3);
-    expect(b).toBeGreaterThan(0);
   }));
 
   it('fills the gap between widely spaced letters', () => withOwn((own) => {

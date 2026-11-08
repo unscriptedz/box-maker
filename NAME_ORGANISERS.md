@@ -128,7 +128,7 @@ The original names, copyrights and licence texts are in `public/licenses/`. Font
 **Joined letters.** `renderName()` in `src/geometry/name-text.ts` moves each letter of a word so that, measured along rows every letter height / 200, its closest point overlaps the previous letter by the letter overlap.
 
 **Plate outline.**
-1. Close the letters (0.55 × letter height), keep only outer contours and join separate islands with hulls. The rounded rectangle uses the letters' bounding box instead.
+1. Close the letters (0.55 × letter height), keep only outer contours and bridge each separate island to the largest piece where they come closest. The rounded rectangle uses the letters' bounding box instead.
 2. Add the border.
 3. Unite it with the box's front rectangle up to the rim, whose top corners are rounded by the border.
 4. Close the union by the border, so the step between the rim and the letters is a soft curve, and trim it to the box width and the desk.
