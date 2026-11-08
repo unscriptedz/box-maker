@@ -21,3 +21,31 @@
 .box-floor-label:disabled > :not(legend):not(.field-hint) { opacity: .55; }
 .box-floor-label > .field-hint { margin: 0; }
 .download-panel .print-instructions { margin-top: 0; }
+.compartments-count { margin: 0 0 14px; font-size: 13px; }
+.compartments-panel > .field-hint { margin: 0 0 14px; }
+.compartments-error { margin: 14px 0 0; }
+.space-plan { display: flex; flex-direction: column; min-width: 0; min-height: var(--view-height); background: var(--surface); border: 1px solid var(--border); border-top: 0; }
+.space-plan-canvas { position: relative; flex: 1; display: flex; align-items: center; justify-content: center; padding: 0 12px 16px; min-height: 0; }
+.space-plan-svg { display: block; width: 100%; max-height: min(68vh, 720px); touch-action: none; user-select: none; }
+.space-plan-shell { fill: var(--text-muted); }
+.space-plan-cell { fill: var(--input); }
+.space-plan-wall { stroke: var(--text-muted); }
+.space-plan-size { text-anchor: middle; dominant-baseline: central; fill: var(--text); font-variant-numeric: tabular-nums; pointer-events: none; }
+.space-plan-dimension { text-anchor: middle; fill: var(--text-secondary); }
+.space-plan-split, .space-plan-remove { cursor: pointer; outline: 0; }
+.space-plan-split rect, .space-plan-remove circle { fill: var(--surface-raised); stroke: var(--text-secondary); stroke-width: 1px; vector-effect: non-scaling-stroke; }
+.space-plan-split line, .space-plan-remove line { stroke: var(--text); stroke-width: 1.5px; vector-effect: non-scaling-stroke; stroke-linecap: round; pointer-events: none; }
+.space-plan-split:hover rect, .space-plan-remove:hover circle { stroke: var(--accent-light); }
+.space-plan-split:focus-visible rect, .space-plan-remove:focus-visible circle { stroke: var(--accent-light); stroke-width: 3px; }
+.space-plan-split[aria-disabled=true], .space-plan-remove[aria-disabled=true] { cursor: not-allowed; opacity: .4; }
+.space-plan-wall-control { touch-action: none; outline: 0; }
+.space-plan-wall-control.x { cursor: ew-resize; }
+.space-plan-wall-control.y { cursor: ns-resize; }
+.space-plan-wall-hit { stroke: transparent; stroke-width: 14px; vector-effect: non-scaling-stroke; pointer-events: stroke; }
+.space-plan-wall-highlight { stroke: transparent; pointer-events: none; }
+.space-plan-wall-control:hover .space-plan-wall-highlight, .space-plan-wall-control:focus-visible .space-plan-wall-highlight { stroke: var(--accent); }
+.space-plan-handle { fill: var(--surface-raised); stroke: var(--accent-light); stroke-width: 1px; vector-effect: non-scaling-stroke; }
+.space-plan-wall-control:focus-visible .space-plan-handle { stroke-width: 3px; }
+.space-plan-arrow { fill: var(--accent-light); text-anchor: middle; dominant-baseline: central; pointer-events: none; }
+.space-plan-wall-control[aria-disabled=true] { cursor: default; opacity: .65; }
+.space-plan-drag-sizes { position: absolute; transform: translate(14px, -130%); padding: 6px 9px; border: 1px solid var(--border); border-radius: 6px; background: var(--surface-raised); color: var(--text); font-size: 12px; font-variant-numeric: tabular-nums; white-space: nowrap; pointer-events: none; box-shadow: var(--shadow-panel); }

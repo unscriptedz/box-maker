@@ -5,6 +5,8 @@ import { calculateCameraFrame } from '../src/components/camera-framing';
 export const BOX_URL = '/?box';
 export const field = (page: Page, name: string) => page.getByRole('textbox', { name, exact: true });
 export const step = (page: Page, name: string) => page.getByRole('navigation', { name: 'Steps' }).getByRole('button', { name, exact: true });
+/** More settings on the current step (every step's panel stays mounted). */
+export const moreSettings = (page: Page) => page.locator('#model-settings .box-step:not([hidden]) details.more-settings');
 export const canvas = (page: Page) => page.getByRole('img', { name: /Interactive 3D view of the box/ });
 export async function ready(page: Page) { await expect(page.getByTestId('geometry-status')).toHaveText('Geometry ready'); }
 /** Seed storage before the app's first autosave can write a new draft; the

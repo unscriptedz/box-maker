@@ -16,5 +16,8 @@ export const BOX_HELP = {
   label: 'Optional text on the inside floor of the box, such as what it holds.',
   labelMode: 'Raised text stands up from the floor; engraved text is cut into it.',
   labelSize: 'How tall the letters of the floor text are, in millimetres.',
+  dividerThickness: 'How thick the walls between the spaces are. Clear sizes on the plan are measured between wall faces.',
+  matchRim: 'Make the walls between the spaces as tall as the lowest outside wall.',
+  dividerHeight: 'How tall the walls between the spaces are, measured up from the inside floor.',
   labelDepth: 'How far raised text stands up from the floor, or how deep engraved text is cut into it.',
 } as const;

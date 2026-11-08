@@ -3,6 +3,7 @@ import type { StudioModule } from '../../studio/types';
 import { FONT_LABELS } from '../../fonts';
 import { formatMm } from '../storage-organiser/layout';
 import { BoxEditor } from './BoxEditor';
+import { SpacePlan } from './SpacePlan';
 import { boxFiles } from './file';
 import { boxLibrary } from './library';
 import { boxBuilder, boxMeasurements, hasFront, hasLabel, type Box } from './model';
@@ -12,6 +13,8 @@ import { BOX_STEPS } from './steps';
 import { BOX_VIEWPORT_HINT, boxLabels, boxSurfaces, moveBoxSurface } from './viewport-editing';
 import { BOX_PRINT_NOTE } from './DownloadPanel';
 import './box.css';
+
+const COMPARTMENT_FIELDS = ['dividerThickness', 'dividerHeight'];
 
 const spaces = (box: Box) => {
   const count = countSpaces(box.spaces);
@@ -38,7 +41,8 @@ export function formatBoxError(message: string, box: Box): string {
 function BoxHelp() {
   return <ol className="help-steps">
     <li><span>01</span><div><strong>Size</strong><p>Set the outside width, depth and height in millimetres and choose a shape. Wall thickness, different wall heights and a floor label are under More settings.</p></div></li>
-    <li><span>02</span><div><strong>Download</strong><p>Export the STL and open it in your slicer. The preview and the export use the same CAD geometry. {BOX_PRINT_NOTE}</p></div></li>
+    <li><span>02</span><div><strong>Compartments</strong><p>Split the spaces on the top-down plan, drag a wall to resize the spaces beside it, remove walls or make the spaces equal. Divider thickness is here too; the divider height is under More settings.</p></div></li>
+    <li><span>03</span><div><strong>Download</strong><p>Export the STL and open it in your slicer. The preview and the export use the same CAD geometry. {BOX_PRINT_NOTE}</p></div></li>
   </ol>;
 }
 
@@ -46,7 +50,7 @@ export const boxStudioModule: StudioModule<Box> = {
   generator: boxDescriptor, storage: boxLibrary, files: boxFiles,
   label: 'Box', description: 'A box made step by step: size, shape and an STL ready for your slicer.',
   defaultName: 'My box', untitledName: 'Untitled box', filename: 'box',
-  backToEditorLabel: 'Back to your box', Editor: BoxEditor, history: true,
+  backToEditorLabel: 'Back to your box', Editor: BoxEditor, Layout: SpacePlan, history: true,
   steps: BOX_STEPS,
   describe: describeBox,
   formatError: formatBoxError,
@@ -54,8 +58,11 @@ export const boxStudioModule: StudioModule<Box> = {
   viewportLabels: boxLabels,
   formatFieldError: (fields) => {
     if (!fields.size) return null;
-    const more = [...fields].some((field) => !['width', 'depth', 'height', 'cornerRadius', 'polygonSides'].includes(field));
-    return `Finish the highlighted settings on the Size step${more ? ', including under More settings' : ''}. All sizes are in millimetres.`;
+    const compartments = [...fields].filter((field) => COMPARTMENT_FIELDS.includes(field));
+    const size = [...fields].filter((field) => !COMPARTMENT_FIELDS.includes(field));
+    const more = size.some((field) => !['width', 'depth', 'height', 'cornerRadius', 'polygonSides'].includes(field)) || compartments.includes('dividerHeight');
+    const where = size.length && compartments.length ? 'the Size and Compartments steps' : compartments.length ? 'the Compartments step' : 'the Size step';
+    return `Finish the highlighted settings on ${where}${more ? ', including under More settings' : ''}. All sizes are in millimetres.`;
   },
   Thumbnail: ({ parameters }) => hasFront(parameters) ? <Type size={26} /> : countSpaces(parameters.spaces) > 1 ? <Grid2X2 size={26} /> : <BoxIcon size={26} />,
   measurements: boxMeasurements,

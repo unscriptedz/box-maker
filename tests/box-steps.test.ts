@@ -3,7 +3,7 @@ import { BOX_STEPS } from '../src/generators/box/steps';
 import { nextStep, previousStep } from '../src/studio/steps';
 import { DEFAULT_BOX } from '../src/generators/box/parameters';
 import type { StudioStep } from '../src/studio/types';
-import { describeBox, formatBoxError } from '../src/generators/box/studio';
+import { boxStudioModule, describeBox, formatBoxError } from '../src/generators/box/studio';
 import { validateBox } from '../src/generators/box/generate';
 import { setShape } from '../src/generators/box/model';
 import { LEAF } from '../src/generators/box/spaces';
@@ -14,6 +14,18 @@ describe('box steps', () => {
     expect(BOX_STEPS[0].label).toBe('Size');
     expect(BOX_STEPS.at(-1)!.label).toBe('Download');
     expect(BOX_STEPS.filter(({ exports }) => exports).map(({ id }) => id)).toEqual(['download']);
+  });
+  it('puts Compartments, a plan step, straight after Size', () => {
+    // Relative to BOX_STEPS so later steps can be inserted.
+    const ids = BOX_STEPS.map(({ id }) => id);
+    expect(ids[ids.indexOf('size') + 1]).toBe('compartments');
+    expect(BOX_STEPS.find(({ id }) => id === 'compartments')).toMatchObject({ label: 'Compartments', view: 'plan' });
+  });
+  it('skips Compartments for polygon boxes', () => {
+    const polygon = setShape(DEFAULT_BOX, 'polygon');
+    expect(BOX_STEPS.find(({ id }) => id === 'compartments')!.unavailable!(polygon)).toBe('Polygon boxes have one space.');
+    expect(BOX_STEPS.find(({ id }) => id === 'compartments')!.unavailable!(DEFAULT_BOX)).toBeNull();
+    expect(nextStep(BOX_STEPS, polygon, 'size')).toBe('download');
   });
   it('moves forward and back through available steps in BOX_STEPS order', () => {
     const ids = BOX_STEPS.map(({ id }) => id);
@@ -45,6 +57,13 @@ describe('box studio wording', () => {
     const message = validateBox(box).join(' ');
     expect(message).toContain('Length must be between 10 and 500 mm.');
     expect(formatBoxError(message, box)).toBe('Width must be between 10 and 500 mm. Depth must be between 10 and 500 mm.');
+  });
+  it('points unfinished entries to the step that holds them', () => {
+    const message = (fields: string[]) => boxStudioModule.formatFieldError(new Set(fields));
+    expect(message(['width'])).toBe('Finish the highlighted settings on the Size step. All sizes are in millimetres.');
+    expect(message(['dividerThickness'])).toBe('Finish the highlighted settings on the Compartments step. All sizes are in millimetres.');
+    expect(message(['dividerHeight'])).toBe('Finish the highlighted settings on the Compartments step, including under More settings. All sizes are in millimetres.');
+    expect(message(['width', 'dividerThickness'])).toBe('Finish the highlighted settings on the Size and Compartments steps. All sizes are in millimetres.');
   });
   it('keeps Storage Box wording, which already uses Width and Depth', () => {
     const box = { ...setShape(DEFAULT_BOX, 'polygon'), depth: 700 };

@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { inspectStl } from '../tests/helpers/inspect-stl';
 import { BOX_STEPS } from '../src/generators/box/steps';
-import { download, edit, field, goTo, openBox, ready, step } from './box-helpers';
+import { download, edit, field, goTo, moreSettings, openBox, ready, step } from './box-helpers';
 
 const labels = BOX_STEPS.map(({ label }) => label);
 // As in src/generators/box/library.ts, which e2e cannot import (it pulls in the font files).
@@ -27,13 +27,13 @@ test('Size shows width, depth, height and shape, with More settings closed', asy
   await openBox(page);
   for (const name of ['Width', 'Depth', 'Height']) await expect(field(page, name)).toBeVisible();
   await expect(page.getByRole('radiogroup', { name: 'Shape' })).toBeVisible();
-  await expect(page.locator('#model-settings details.more-settings')).not.toHaveAttribute('open', '');
+  await expect(moreSettings(page)).not.toHaveAttribute('open', '');
   const visible = await page.locator('#model-settings [data-setting]:visible').count();
   expect(visible).toBeGreaterThanOrEqual(3);
   expect(visible).toBeLessThanOrEqual(5);
   await expect(field(page, 'Wall thickness')).toBeHidden();
   // Every setting explains itself, including those under More settings.
-  await page.locator('#model-settings details.more-settings summary').click();
+  await moreSettings(page).locator('summary').click();
   await expect(field(page, 'Wall thickness')).toBeVisible();
   expect(await page.locator('#model-settings .precision-control:visible').count()).toBeGreaterThan(4);
   await expect(page.locator('#model-settings .precision-control:visible:not(:has(.info-tip))')).toHaveCount(0);
@@ -92,7 +92,7 @@ test('invalid entries are flagged and block export until fixed, and hidden field
   await expect(field(page, 'Width')).toHaveValue('5000');
   await edit(page, 'Width', '160');
 
-  const more = page.locator('#model-settings details.more-settings');
+  const more = moreSettings(page);
   await more.locator('summary').click();
   await field(page, 'Wall thickness').fill('0');
   await more.locator('summary').click();
@@ -111,7 +111,7 @@ test('invalid entries are flagged and block export until fixed, and hidden field
 });
 test('the floor label is disabled, with the reason, while the box has walls', async ({ page }) => {
   await openBox(page);
-  await page.locator('#model-settings details.more-settings summary').click();
+  await moreSettings(page).locator('summary').click();
   await expect(field(page, 'Floor label')).toBeDisabled();
   await expect(page.locator('#model-settings')).toContainText('A floor label needs a box with one space.');
 });
@@ -125,7 +125,7 @@ test('different wall heights disable the floor label and set each wall', async (
   }, BOX_DRAFT);
   await page.reload();
   await ready(page);
-  await page.locator('#model-settings details.more-settings summary').click();
+  await moreSettings(page).locator('summary').click();
   await expect(field(page, 'Floor label')).toBeEnabled();
   await page.getByRole('checkbox', { name: /Different wall heights/ }).check();
   await expect(field(page, 'Floor label')).toBeDisabled();

@@ -144,6 +144,11 @@ export function editBox(before: Box, after: Box): Box {
   return next;
 }
 
+/** Replace the walls; the outside size stays the same. */
+export function editSpaces(box: Box, spaces: Space): Box {
+  return { ...box, spaces };
+}
+
 export const MAX_BOX_SIZE = 500;
 const MIN_BOX_FOOTPRINT = 10;
 
