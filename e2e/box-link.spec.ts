@@ -26,7 +26,7 @@ test('a damaged link reports the problem and keeps the current design', async ({
   await openBox(page);
   // A fresh page: changing only the hash of an open page does not reload the app.
   const other = await context.newPage();
-  await other.goto('/?box#design=not-a-design');
+  await other.goto('/#design=not-a-design');
   await expect(other.getByRole('status').filter({ hasText: 'Link not opened.' })).toBeVisible();
   await expect(field(other, 'Width')).toHaveValue('180');
   expect(new URL(other.url()).hash).toBe('');

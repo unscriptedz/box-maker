@@ -1,21 +1,29 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import { readFile } from 'node:fs/promises';
 import { DEFAULT_PARAMETERS } from '../src/generators/storage-box/parameters';
+import { field, goTo, openBox, openMoreSettings, ready } from './box-helpers';
+
+/** The export panel is on the Download step. */
+async function openDownload(page: Page) {
+  await openBox(page);
+  await goTo(page, 'Download');
+  return page.getByRole('region', { name: 'Export', exact: true });
+}
 
 test('the compact export panel shows real mesh data and working exports below the viewport', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 1000 });
-  await page.goto('/');
-  const panel = page.getByRole('region', { name: 'Export', exact: true });
+  const panel = await openDownload(page);
   await expect(panel.getByRole('button', { name: 'Export STL', exact: true })).toBeEnabled();
   await expect(panel).toHaveAttribute('data-phase', 'ready');
   await expect(panel.getByText('Geometry ready', { exact: true })).toBeVisible();
-  await expect(panel.locator('.export-dimensions dd')).toHaveText('120 × 90 × 50mm');
+  await expect(panel.locator('.export-dimensions dd')).toHaveText('180 × 120 × 35mm');
   await expect(panel.locator('.export-metrics > div').nth(2).locator('dd')).toHaveText('1');
-  await expect(panel.locator('.export-properties')).toContainText('OutlineRectangle');
-  await expect(panel.locator('.export-properties')).toContainText('TextOff');
+  await expect(panel.locator('.export-properties')).toContainText('ShapeSquare corners');
+  await expect(panel.locator('.export-properties')).toContainText('Spaces6 spaces');
   await expect(panel.locator('details')).not.toHaveAttribute('open');
   await expect(panel.getByText('Review the STL in your slicer before printing.')).toBeVisible();
-  await expect(panel.getByRole('button')).toHaveCount(2);
+  // Export STL, Export design JSON and Copy link.
+  await expect(panel.getByRole('button')).toHaveCount(3);
   const panelBox = await panel.boundingBox();
   const viewportBox = await page.locator('.viewport').boundingBox();
   expect(panelBox!.y).toBeGreaterThanOrEqual(viewportBox!.y + viewportBox!.height - 1);
@@ -46,39 +54,48 @@ test('the compact export panel shows real mesh data and working exports below th
   const jsonDownload = page.waitForEvent('download');
   await panel.getByRole('button', { name: 'Export design JSON', exact: true }).click();
   const json = JSON.parse(await readFile(await (await jsonDownload).path() as string, 'utf8'));
-  expect(json).toMatchObject({ format: 'formbox-design', version: 1, units: 'mm', design: { parameters: { width: 120, depth: 90, height: 50 } } });
+  expect(json).toMatchObject({ format: 'formbox-box', version: 2, units: 'mm', design: { parameters: { width: 180, depth: 120, height: 35 } } });
   // Details uses a native keyboard-operable disclosure; export never needs it.
   await panel.locator('summary').focus();
   await page.keyboard.press('Enter');
   await expect(panel.locator('details')).not.toHaveAttribute('open');
-  await page.getByRole('textbox', { name: 'Width', exact: true }).fill('123.45');
+  await goTo(page, 'Size');
+  await field(page, 'Width').fill('123.45');
+  await ready(page);
+  await goTo(page, 'Download');
   await expect(panel.getByRole('button', { name: 'Export STL', exact: true })).toBeEnabled();
-  await expect(panel.locator('.export-dimensions dd')).toHaveText('123.45 × 90 × 50mm');
+  await expect(panel.locator('.export-dimensions dd')).toHaveText('123.45 × 120 × 35mm');
 });
 
 test('input and geometry problems stay visible with Details closed and recover after correction', async ({ page }) => {
-  await page.goto('/');
-  const panel = page.getByRole('region', { name: 'Export', exact: true });
+  const panel = await openDownload(page);
   const stl = panel.getByRole('button', { name: 'Export STL', exact: true });
   await expect(stl).toBeEnabled();
-  await page.getByRole('textbox', { name: 'Width', exact: true }).fill('');
+  await goTo(page, 'Size');
+  await field(page, 'Width').fill('');
+  await goTo(page, 'Download');
   await expect(panel).toHaveAttribute('data-phase', 'invalid');
   await expect(panel.getByText('Invalid configuration', { exact: true })).toBeVisible();
-  await expect(panel.locator('#export-message')).toContainText('Width');
+  await expect(panel.locator('#export-message')).toContainText('Size step');
   await expect(panel.locator('#export-message')).toBeVisible();
   await expect(stl).toBeDisabled();
   await expect(panel.getByRole('button', { name: 'Export design JSON', exact: true })).toBeDisabled();
   await expect(panel.locator('.export-metrics dd')).toHaveText(['—', '—', '—']);
   await expect(panel.locator('details')).not.toHaveAttribute('open');
 
-  await page.getByRole('textbox', { name: 'Width', exact: true }).fill('120');
-  await page.getByRole('textbox', { name: 'Wall thickness', exact: true }).fill('60');
+  await goTo(page, 'Size');
+  await field(page, 'Width').fill('180');
+  await openMoreSettings(page);
+  await field(page, 'Wall thickness').fill('60');
+  await goTo(page, 'Download');
   await expect(panel).toHaveAttribute('data-phase', 'error');
   await expect(panel.locator('#export-message')).toContainText(/wall thickness|interior/i);
   await expect(panel.locator('#export-message')).toBeVisible();
   await expect(panel.locator('details')).not.toHaveAttribute('open');
   await expect(stl).toBeDisabled();
-  await page.getByRole('textbox', { name: 'Wall thickness', exact: true }).fill('2.4');
+  await goTo(page, 'Size');
+  await field(page, 'Wall thickness').fill('2.4');
+  await goTo(page, 'Download');
   await expect(stl).toBeEnabled();
   await expect(panel).toHaveAttribute('data-phase', 'ready');
 });
@@ -93,11 +110,12 @@ test('generating hides previous measurements until the current mesh arrives', as
       if (probe.hold) probe.pending.push(send); else send();
     };
   });
-  await page.goto('/');
-  const panel = page.getByRole('region', { name: 'Export', exact: true });
+  const panel = await openDownload(page);
   await expect(panel.getByRole('button', { name: 'Export STL', exact: true })).toBeEnabled();
   await page.evaluate(() => { (window as unknown as { exportWorkerProbe: { hold: boolean } }).exportWorkerProbe.hold = true; });
-  await page.getByRole('textbox', { name: 'Width', exact: true }).fill('150');
+  await goTo(page, 'Size');
+  await field(page, 'Width').fill('150');
+  await goTo(page, 'Download');
   await expect(panel).toHaveAttribute('data-phase', 'generating');
   await expect(panel.locator('.export-metrics dd')).toHaveText(['—', '—', '—']);
   await expect(panel.getByRole('button', { name: 'Export STL', exact: true })).toBeDisabled();
@@ -108,12 +126,11 @@ test('generating hides previous measurements until the current mesh arrives', as
     probe.pending.splice(0).forEach((send) => send());
   });
   await expect(panel.getByRole('button', { name: 'Export STL', exact: true })).toBeEnabled();
-  await expect(panel.locator('.export-dimensions dd')).toHaveText('150 × 90 × 50mm');
+  await expect(panel.locator('.export-dimensions dd')).toHaveText('150 × 120 × 35mm');
 });
 
 test('import operations and review block exports without losing the current design', async ({ page }) => {
-  await page.goto('/');
-  const panel = page.getByRole('region', { name: 'Export', exact: true });
+  const panel = await openDownload(page);
   const stl = panel.getByRole('button', { name: 'Export STL', exact: true });
   await expect(stl).toBeEnabled();
   const chooser = page.waitForEvent('filechooser');
@@ -130,13 +147,14 @@ test('import operations and review block exports without losing the current desi
   await page.getByRole('button', { name: 'Cancel import', exact: true }).click();
   await expect(stl).toBeEnabled();
   await expect(panel).toHaveAttribute('data-phase', 'ready');
-  await expect(panel.locator('.export-dimensions dd')).toHaveText('120 × 90 × 50mm');
-  await expect(page.getByRole('textbox', { name: 'Design name' })).toHaveValue('Everyday box');
+  await expect(panel.locator('.export-dimensions dd')).toHaveText('180 × 120 × 35mm');
+  await expect(page.getByRole('textbox', { name: 'Design name' })).toHaveValue('My box');
 });
 
 test('CAD startup errors remain visible below the viewport with Details closed', async ({ page, context }) => {
   await context.route('**/*.wasm', (route) => route.abort('failed'));
   await page.goto('/');
+  await goTo(page, 'Download');
   const panel = page.getByRole('region', { name: 'Export', exact: true });
   await expect(panel).toHaveAttribute('data-phase', 'error');
   await expect(panel.locator('#export-message')).toBeVisible();
@@ -148,8 +166,7 @@ test('CAD startup errors remain visible below the viewport with Details closed',
 
 test('mobile exports and expanded Details remain readable without horizontal scrolling', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto('/');
-  const panel = page.getByRole('region', { name: 'Export', exact: true });
+  const panel = await openDownload(page);
   await expect(panel.getByRole('button', { name: 'Export STL', exact: true })).toBeEnabled();
   await panel.scrollIntoViewIfNeeded();
   await panel.locator('summary').click();
@@ -165,8 +182,7 @@ test('mobile exports and expanded Details remain readable without horizontal scr
 
 for (const kind of ['STL', 'design JSON'] as const) {
   test(`${kind} download errors remain visible and allow a successful retry`, async ({ page }) => {
-    await page.goto('/');
-    const panel = page.getByRole('region', { name: 'Export', exact: true });
+    const panel = await openDownload(page);
     const button = panel.getByRole('button', { name: `Export ${kind}`, exact: true });
     await expect(button).toBeEnabled();
     await page.evaluate(() => {

@@ -1,11 +1,9 @@
 import { expect, test, type Page } from '@playwright/test';
 import { inspectStl } from '../tests/helpers/inspect-stl';
-import { download, edit, field, goTo, openBox, ready } from './box-helpers';
+import { BOX_KEYS, download, edit, field, goTo, openBox, ready } from './box-helpers';
 
-// As in src/generators/box/library.ts, which e2e cannot import (it pulls in the font files).
-const BOX_DRAFT = 'formbox.box-draft.v1';
 const more = (page: Page) => page.locator('#model-settings section:not([hidden]) details.more-settings');
-const draft = (page: Page) => page.evaluate((key) => JSON.parse(localStorage.getItem(key) ?? 'null')?.parameters, BOX_DRAFT);
+const draft = (page: Page) => page.evaluate((key) => JSON.parse(localStorage.getItem(key) ?? 'null')?.parameters, BOX_KEYS.draft);
 
 test('a plaque front exports a box and a one-piece plate', async ({ page }) => {
   await openBox(page);
@@ -138,4 +136,22 @@ test('switching the front drops unfinished entries in fields it hides', async ({
   await page.getByRole('radio', { name: 'Block letters', exact: true }).check();
   await ready(page);
   await expect(page.locator('#model-settings [aria-invalid="true"]')).toHaveCount(0);
+});
+test('a box with block letters keeps square corners: Rounded corners is unavailable and says why', async ({ page }) => {
+  await openBox(page);
+  await goTo(page, 'Front');
+  await page.getByRole('radio', { name: 'Block letters', exact: true }).check();
+  await ready(page);
+  await goTo(page, 'Size');
+  await expect(page.getByRole('radio', { name: 'Rounded corners' })).toBeDisabled();
+  await expect(page.getByText('Block letters need square corners. Choose a plaque or no front in Front.')).toBeVisible();
+  await expect(page.getByRole('radio', { name: 'Square corners' })).toBeChecked();
+  await ready(page);
+  // A plaque works on a rounded box, so the choice comes back.
+  await goTo(page, 'Front');
+  await page.getByRole('radio', { name: 'Plaque', exact: true }).check();
+  await ready(page);
+  await goTo(page, 'Size');
+  await page.getByRole('radio', { name: 'Rounded corners' }).check();
+  await ready(page);
 });

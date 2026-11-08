@@ -1,66 +1,58 @@
 import { expect, test, type Page } from '@playwright/test';
-import { readFile } from 'node:fs/promises';
 import { DEFAULT_PARAMETERS } from '../src/generators/storage-box/parameters';
+import { BOX_KEYS, boxDraft, download as downloadFile, field, goTo, moreSettings, openBox, openMoreSettings, ready } from './box-helpers';
 
 const stlButton = (page: Page) => page.getByRole('button', { name: 'Export STL', exact: true });
 const resetButton = (page: Page) => page.getByRole('button', { name: 'Reset to Defaults', exact: true });
-const numberInput = (page: Page, name: string) => page.getByRole('textbox', { name, exact: true });
+const status = (page: Page) => page.getByTestId('geometry-status');
+const libraryBytes = (page: Page) => page.evaluate((key) => localStorage.getItem(key), BOX_KEYS.library);
 
-async function open(page: Page) {
-  await page.goto('/');
-  await expect(stlButton(page)).toBeEnabled();
-}
-
+/** Exports happen on the Download step; come back to Size afterwards. */
 async function download(page: Page, name: string) {
-  const button = page.getByRole('button', { name, exact: true });
-  await expect(button).toBeEnabled();
-  const pending = page.waitForEvent('download');
-  await button.click();
-  return readFile((await (await pending).path())!);
+  await goTo(page, 'Download');
+  await expect(page.getByRole('button', { name, exact: true })).toBeEnabled();
+  const { bytes } = await downloadFile(page, name);
+  await goTo(page, 'Size');
+  return bytes;
 }
 
 test('status is reported once: no decorative labels, no duplicate footnote, export panel stays authoritative', async ({ page }) => {
-  await open(page);
-  for (const text of ['PERSPECTIVE', 'Live preview', 'MODEL VIEW', 'On-device CAD', 'LESS CLUTTER. MORE POSSIBILITY.', 'DESIGN STUDIO', 'PARAMETRIC DESIGN', 'Geometry generated locally.']) {
+  await openBox(page, boxDraft());
+  for (const text of ['PERSPECTIVE', 'Live preview', 'MODEL VIEW', 'On-device CAD', 'LESS CLUTTER. MORE POSSIBILITY.', 'DESIGN STUDIO', 'PARAMETRIC DESIGN', 'Geometry generated locally.', 'STORAGE ORGANISER', 'LIVE', 'One connected tray, generated locally.']) {
     await expect(page.getByText(text, { exact: true })).toHaveCount(0);
   }
-  // Box left-drag already orbits and right-drag pans, so no Rotate/Move toggle.
-  await expect(page.getByRole('group', { name: '3D view navigation' })).toHaveCount(0);
-  const panel = page.getByRole('region', { name: 'Export' });
-  await expect(panel.getByText('Geometry ready')).toBeVisible();
-  await expect(panel.getByText('Review the STL in your slicer before printing.')).toBeVisible();
+  // Box left-drag resizes the box edges, so the camera toggle is offered.
+  await expect(page.getByRole('group', { name: '3D view navigation' })).toBeVisible();
   await expect(page.getByText('Your ideas stay on your device.')).toBeVisible();
 
-  await numberInput(page, 'Width').fill('5');
+  await field(page, 'Width').fill('5');
   await expect(page.getByText('Enter 10–500 mm. Your unfinished value has been kept.')).toBeVisible();
-  await expect(panel.locator('#export-message')).toContainText('Width');
-  await expect(page.getByRole('alert')).toContainText('Width');
+  await expect(status(page)).toHaveText('Invalid configuration');
   await expect(page.getByText('Unsaved changes', { exact: true })).toBeVisible();
   await expect(page.getByRole('complementary', { name: 'Box settings' }).getByText(/Enter valid values for/)).toHaveCount(0);
+  await goTo(page, 'Download');
+  const panel = page.getByRole('region', { name: 'Export' });
+  await expect(panel.locator('#export-message')).toContainText('Size step');
   await expect(stlButton(page)).toBeDisabled();
-  await numberInput(page, 'Width').fill('120');
-  await expect(stlButton(page)).toBeEnabled();
+  await goTo(page, 'Size');
+  await field(page, 'Width').fill('120');
+  await ready(page);
   await expect(page.getByText('Saved on this device', { exact: true })).toBeVisible();
-
-  await page.getByRole('combobox', { name: 'Design type' }).selectOption('storage-organiser');
+  await goTo(page, 'Download');
+  await expect(panel.getByText('Geometry ready')).toBeVisible();
+  await expect(panel.getByText('Review the STL in your slicer before printing.')).toBeVisible();
   await expect(stlButton(page)).toBeEnabled();
-  // Organiser left-drag edits walls, so the camera toggle is still offered there.
-  await expect(page.getByRole('group', { name: '3D view navigation' })).toBeVisible();
-  for (const text of ['STORAGE ORGANISER', 'LIVE', 'One connected tray, generated locally.']) {
-    await expect(page.getByText(text, { exact: true })).toHaveCount(0);
-  }
-  await expect(page.getByRole('button', { name: 'Make walls the same height', exact: true })).toHaveCount(0);
-  await expect(page.getByText('Select a side in the 3D view', { exact: false })).toBeVisible();
 });
 
 test('reset cancellation keeps unfinished inputs, validation, focus and the saved library', async ({ page }) => {
-  await open(page);
-  await numberInput(page, 'Width').fill('123.456789');
-  await expect(stlButton(page)).toBeEnabled();
+  await openBox(page);
+  await field(page, 'Width').fill('123.456789');
+  await ready(page);
   await page.getByRole('button', { name: 'Save design', exact: true }).click();
-  const library = await page.evaluate(() => localStorage.getItem('formbox.designs.v1'));
-  await numberInput(page, 'Width').fill('1e');
-  await page.getByRole('button', { name: /^Dimensions/ }).click();
+  const library = await libraryBytes(page);
+  await openMoreSettings(page);
+  await field(page, 'Wall thickness').fill('1e');
+  await moreSettings(page).locator('summary').click();
   for (const method of ['Cancel', 'Escape', 'backdrop']) {
     await resetButton(page).click();
     const dialog = page.getByRole('dialog', { name: 'Reset to Defaults', exact: true });
@@ -75,54 +67,55 @@ test('reset cancellation keeps unfinished inputs, validation, focus and the save
     else await page.locator('.modal-backdrop').click({ position: { x: 2, y: 2 } });
     await expect(dialog).toHaveCount(0);
     await expect(resetButton(page)).toBeFocused();
-    await expect(stlButton(page)).toBeDisabled();
-    await expect(page.getByRole('button', { name: /^Dimensions/ })).toContainText('1 issue');
-    expect(await page.evaluate(() => localStorage.getItem('formbox.designs.v1'))).toBe(library);
+    await expect(status(page)).toHaveText('Invalid configuration');
+    await expect(moreSettings(page).locator('summary')).toHaveText('More settings · 1 to fix');
+    expect(await libraryBytes(page)).toBe(library);
   }
-  await page.getByRole('button', { name: /^Dimensions/ }).click();
-  await expect(numberInput(page, 'Width')).toHaveValue('1e');
+  await openMoreSettings(page);
+  await expect(field(page, 'Wall thickness')).toHaveValue('1e');
+  await expect(field(page, 'Width')).toHaveValue('123.456789');
 });
 
 test('confirmed defaults restore every parameter and identical STL without changing saved designs', async ({ page }) => {
-  await open(page);
+  await openBox(page);
   const defaultStl = await download(page, 'Export STL');
-  await numberInput(page, 'Design name').fill('Keep my original');
-  await page.getByRole('button', { name: 'Rounded', exact: true }).click();
-  await numberInput(page, 'Corner radius').fill('15.123');
-  await page.getByRole('button', { name: 'Polygon', exact: true }).click();
-  await numberInput(page, 'Number of sides').fill('8');
-  for (const [label, value] of [['Width', '140.123456'], ['Depth', '100.5'], ['Height', '60.25'], ['Wall thickness', '3.125'], ['Floor thickness', '4.5']]) await numberInput(page, label).fill(value);
-  await page.getByRole('tab', { name: 'Personalize' }).click();
-  await numberInput(page, 'Floor label').fill('BOX');
-  await page.getByRole('button', { name: /Engraved/ }).click();
-  await numberInput(page, 'Text size').fill('12.125');
-  await numberInput(page, 'Engrave depth').fill('1.125');
-  await expect(stlButton(page)).toBeEnabled();
+  const defaultJson = JSON.parse((await download(page, 'Export design JSON')).toString());
+  await field(page, 'Design name').fill('Keep my original');
+  await page.getByRole('radio', { name: 'Rounded corners' }).check();
+  await field(page, 'Corner radius').fill('15.123');
+  await page.getByRole('radio', { name: 'Polygon' }).check();
+  await field(page, 'Number of sides').fill('8');
+  await openMoreSettings(page);
+  for (const [label, value] of [['Width', '140.123456'], ['Depth', '100.5'], ['Height', '60.25'], ['Wall thickness', '3.125'], ['Floor thickness', '4.5']]) await field(page, label).fill(value);
+  await field(page, 'Floor label').fill('BOX');
+  await page.getByRole('radio', { name: 'Engraved' }).check();
+  await field(page, 'Text size').fill('12.125');
+  await field(page, 'Engrave depth').fill('1.125');
+  await ready(page);
   await page.getByRole('button', { name: 'Save design', exact: true }).click();
-  const originalLibrary = await page.evaluate(() => localStorage.getItem('formbox.designs.v1'));
-  await numberInput(page, 'Text size').fill('');
-  await page.getByRole('button', { name: /^Floor label/ }).click();
+  const originalLibrary = await libraryBytes(page);
+  await field(page, 'Text size').fill('');
+  await moreSettings(page).locator('summary').click();
   await resetButton(page).click();
   const dialog = page.getByRole('dialog');
   await page.screenshot({ path: 'test-results/studio-reset.png', fullPage: true });
   await dialog.getByRole('button', { name: 'Reset to Defaults', exact: true }).click();
   await expect(dialog).toHaveCount(0);
-  await expect(stlButton(page)).toBeEnabled();
-  await expect(page.getByRole('tab', { name: 'Box settings' })).toHaveAttribute('aria-selected', 'true');
-  await expect(numberInput(page, 'Width')).toHaveValue('120');
-  await expect(page.getByRole('button', { name: 'Rectangle', exact: true })).toHaveAttribute('aria-pressed', 'true');
-  await expect(numberInput(page, 'Design name')).toHaveValue('Keep my original');
+  await ready(page);
+  await expect(field(page, 'Width')).toHaveValue('180');
+  await expect(page.getByRole('radio', { name: 'Square corners' })).toBeChecked();
+  await expect(field(page, 'Design name')).toHaveValue('Keep my original');
   const json = JSON.parse((await download(page, 'Export design JSON')).toString());
-  expect(json).toMatchObject({ version: 1, units: 'mm', design: { name: 'Keep my original', parameters: DEFAULT_PARAMETERS } });
-  expect(json.design.parameters).toEqual(DEFAULT_PARAMETERS);
+  expect(json).toMatchObject({ format: 'formbox-box', version: 2, units: 'mm', design: { name: 'Keep my original' } });
+  expect(json.design.parameters).toEqual(defaultJson.design.parameters);
   expect(await download(page, 'Export STL')).toEqual(defaultStl);
-  expect(await page.evaluate(() => localStorage.getItem('formbox.designs.v1'))).toBe(originalLibrary);
+  expect(await libraryBytes(page)).toBe(originalLibrary);
   await expect(page.getByText('Saved on this device')).toBeVisible();
   await page.reload();
-  await expect(stlButton(page)).toBeEnabled();
-  expect(JSON.parse((await download(page, 'Export design JSON')).toString()).design.parameters).toEqual(DEFAULT_PARAMETERS);
+  await ready(page);
+  expect(JSON.parse((await download(page, 'Export design JSON')).toString()).design.parameters).toEqual(defaultJson.design.parameters);
   await page.getByRole('button', { name: 'Save design', exact: true }).click();
-  const library = await page.evaluate(() => JSON.parse(localStorage.getItem('formbox.designs.v1')!).designs);
+  const library = JSON.parse((await libraryBytes(page))!).designs;
   expect(library).toHaveLength(2);
   expect(library.find((design: { id: string }) => design.id === JSON.parse(originalLibrary!).designs[0].id)).toEqual(JSON.parse(originalLibrary!).designs[0]);
 });
@@ -137,7 +130,8 @@ test('reset regenerates even unchanged defaults and blocks stale exports until t
       if (probe.hold) probe.pending.push(send); else send();
     };
   });
-  await open(page);
+  await openBox(page);
+  await goTo(page, 'Download');
   await page.evaluate(() => { (window as unknown as { resetWorkerProbe: { hold: boolean } }).resetWorkerProbe.hold = true; });
   await resetButton(page).click();
   await expect(stlButton(page)).toBeDisabled();
@@ -156,26 +150,27 @@ test('reset regenerates even unchanged defaults and blocks stale exports until t
 });
 
 test('resetting an imported design keeps the original editable file intact', async ({ page }) => {
-  await open(page);
+  await openBox(page);
+  const defaults = JSON.parse((await download(page, 'Export design JSON')).toString()).design.parameters;
   const contents = JSON.stringify({ format: 'formbox-design', version: 1, units: 'mm', design: { name: 'Imported original', parameters: { ...DEFAULT_PARAMETERS, width: 155.125, label: 'ORIGINAL' } } });
-  const chooser = page.waitForEvent('filechooser');
-  await page.getByRole('button', { name: 'Import design', exact: true }).click();
-  await (await chooser).setFiles({ name: 'original.formbox.json', mimeType: 'application/json', buffer: Buffer.from(contents) });
-  await page.getByRole('dialog').getByRole('button', { name: 'Import design', exact: true }).click();
-  await expect(stlButton(page)).toBeEnabled();
-  expect(JSON.parse((await download(page, 'Export design JSON')).toString())).toEqual(JSON.parse(contents));
+  const importOriginal = async () => {
+    const chooser = page.waitForEvent('filechooser');
+    await page.getByRole('button', { name: 'Import design', exact: true }).click();
+    await (await chooser).setFiles({ name: 'original.formbox.json', mimeType: 'application/json', buffer: Buffer.from(contents) });
+    await page.getByRole('dialog').getByRole('button', { name: 'Import design', exact: true }).click();
+    await ready(page);
+  };
+  await importOriginal();
+  const imported = await download(page, 'Export design JSON');
+  expect(JSON.parse(imported.toString()).design).toMatchObject({ name: 'Imported original', parameters: { width: 155.125, label: { text: 'ORIGINAL' } } });
   await resetButton(page).click();
   await page.getByRole('dialog').getByRole('button', { name: 'Reset to Defaults', exact: true }).click();
-  await expect(stlButton(page)).toBeEnabled();
-  expect(JSON.parse((await download(page, 'Export design JSON')).toString()).design.parameters).toEqual(DEFAULT_PARAMETERS);
+  await ready(page);
+  expect(JSON.parse((await download(page, 'Export design JSON')).toString()).design.parameters).toEqual(defaults);
   // Re-importing the same bytes must still restore the original parameters.
-  const again = page.waitForEvent('filechooser');
-  await page.getByRole('button', { name: 'Import design', exact: true }).click();
-  await (await again).setFiles({ name: 'original.formbox.json', mimeType: 'application/json', buffer: Buffer.from(contents) });
-  await page.getByRole('dialog').getByRole('button', { name: 'Import design', exact: true }).click();
-  await expect(stlButton(page)).toBeEnabled();
-  expect(JSON.parse((await download(page, 'Export design JSON')).toString())).toEqual(JSON.parse(contents));
-  expect(await page.evaluate(() => localStorage.getItem('formbox.designs.v1'))).toBeNull();
+  await importOriginal();
+  expect(await download(page, 'Export design JSON')).toEqual(imported);
+  expect(await libraryBytes(page)).toBeNull();
 });
 
 const decimalControls = [
@@ -185,25 +180,30 @@ const decimalControls = [
   { label: 'Height', field: 'height', value: '55.123456', increased: '55.223456' },
   { label: 'Wall thickness', field: 'wallThickness', value: '2.456789', increased: '2.466789' },
   { label: 'Floor thickness', field: 'floorThickness', value: '3.456789', increased: '3.466789' },
-  { label: 'Text size', field: 'labelSize', value: '10.123456', increased: '10.223456' },
-  { label: 'Engrave depth', field: 'labelDepth', value: '0.876543', increased: '0.886543' },
+  { label: 'Text size', field: 'label.size', value: '10.123456', increased: '10.223456' },
+  { label: 'Engrave depth', field: 'label.depth', value: '0.876543', increased: '0.886543' },
 ] as const;
+const parameter = (parameters: Record<string, unknown>, path: string) => path === 'cornerRadius'
+  ? (parameters.shape as Record<string, unknown>).cornerRadius
+  : path.split('.').reduce<unknown>((value, key) => (value as Record<string, unknown>)[key], parameters);
 
 // Each control gets the normal test budget. A single 48-edit workflow spent
 // nearly all 30 seconds in real browser actions on CI, despite correct values.
-for (const setting of [...decimalControls, { label: 'Raise height', field: 'labelDepth', value: '0.876543', increased: '0.886543' }] as const) {
+for (const setting of [...decimalControls, { label: 'Raise height', field: 'label.depth', value: '0.876543', increased: '0.886543' }] as const) {
   test(`${setting.label} retains sub-step precision across slider keys, nudges and JSON export`, async ({ page }) => {
-    await open(page);
-    if (setting.field === 'cornerRadius') await page.getByRole('button', { name: 'Rounded', exact: true }).click();
-    if (['labelSize', 'labelDepth'].includes(setting.field)) {
-      await page.getByRole('tab', { name: 'Personalize' }).click();
-      await numberInput(page, 'Floor label').fill('BOX');
-      if (setting.label !== 'Raise height') await page.getByRole('button', { name: /Engraved/ }).click();
+    // One open space, so the floor label can be added.
+    await openBox(page, boxDraft());
+    if (setting.field === 'cornerRadius') await page.getByRole('radio', { name: 'Rounded corners' }).check();
+    if (!['cornerRadius', 'width', 'depth', 'height'].includes(setting.field)) await openMoreSettings(page);
+    if (setting.field.startsWith('label.')) {
+      await field(page, 'Floor label').fill('BOX');
+      if (setting.label !== 'Raise height') await page.getByRole('radio', { name: 'Engraved' }).check();
     }
-    const input = numberInput(page, setting.label);
+    const input = field(page, setting.label);
     const slider = page.getByRole('slider', { name: `${setting.label} slider`, exact: true });
     await input.fill(setting.value);
     await expect(slider).toHaveValue(setting.value);
+    await ready(page);
     const before = await download(page, 'Export STL');
     await slider.press('ArrowRight');
     await expect(input).toHaveValue(setting.increased);
@@ -219,26 +219,28 @@ for (const setting of [...decimalControls, { label: 'Raise height', field: 'labe
     await input.press('ArrowDown');
     await expect(input).toHaveValue(setting.value);
     await expect(slider).toHaveValue(setting.value);
+    await ready(page);
     const json = JSON.parse((await download(page, 'Export design JSON')).toString());
-    expect(json.design.parameters[setting.field]).toBe(Number(setting.value));
+    expect(parameter(json.design.parameters, setting.field)).toBe(Number(setting.value));
     expect(await download(page, 'Export STL')).toEqual(before);
   });
 }
 
-test('the complete decimal parameter set retains exact JSON and STL output after section collapse', async ({ page }) => {
-  await open(page);
-  await page.getByRole('button', { name: 'Rounded', exact: true }).click();
-  for (const setting of decimalControls.slice(0, 6)) await numberInput(page, setting.label).fill(setting.value);
-  await page.getByRole('tab', { name: 'Personalize' }).click();
-  await numberInput(page, 'Floor label').fill('BOX');
-  await page.getByRole('button', { name: /Engraved/ }).click();
-  for (const setting of decimalControls.slice(6)) await numberInput(page, setting.label).fill(setting.value);
+test('the complete decimal parameter set retains exact JSON and STL output after More settings closes', async ({ page }) => {
+  await openBox(page, boxDraft());
+  await page.getByRole('radio', { name: 'Rounded corners' }).check();
+  await openMoreSettings(page);
+  for (const setting of decimalControls.slice(0, 6)) await field(page, setting.label).fill(setting.value);
+  await field(page, 'Floor label').fill('BOX');
+  await page.getByRole('radio', { name: 'Engraved' }).check();
+  for (const setting of decimalControls.slice(6)) await field(page, setting.label).fill(setting.value);
+  await ready(page);
   const before = await download(page, 'Export STL');
   const json = JSON.parse((await download(page, 'Export design JSON')).toString());
-  for (const { field, value } of decimalControls) expect(json.design.parameters[field]).toBe(Number(value));
-  await page.getByRole('button', { name: /^Floor label/ }).click();
-  await page.getByRole('button', { name: /^Floor label/ }).click();
-  await expect(numberInput(page, 'Text size')).toHaveValue('10.123456');
+  for (const { field: path, value } of decimalControls) expect(parameter(json.design.parameters, path)).toBe(Number(value));
+  await moreSettings(page).locator('summary').click();
+  await openMoreSettings(page);
+  await expect(field(page, 'Text size')).toHaveValue('10.123456');
   expect(await download(page, 'Export STL')).toEqual(before);
 });
 
@@ -279,10 +281,11 @@ async function renderedModel(page: Page) {
 for (const [width, height] of [[390, 844], [1440, 900], [3440, 1440]]) {
   test(`Fit Model frames different proportions without clipping at ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height });
-    await open(page);
+    // One open space, so a 10 mm footprint is allowed.
+    await openBox(page, boxDraft());
     for (const dimensions of [[120, 90, 50], [500, 10, 5], [10, 10, 500]]) {
-      for (const [index, label] of ['Width', 'Depth', 'Height'].entries()) await numberInput(page, label).fill(String(dimensions[index]));
-      await expect(stlButton(page)).toBeEnabled();
+      for (const [index, label] of ['Width', 'Depth', 'Height'].entries()) await field(page, label).fill(String(dimensions[index]));
+      await ready(page);
       await page.getByRole('button', { name: 'Fit Model', exact: true }).click();
       const model = await renderedModel(page);
       expect(model.count).toBeGreaterThan(150);
@@ -294,8 +297,9 @@ for (const [width, height] of [[390, 844], [1440, 900], [3440, 1440]]) {
 }
 
 test('small edits preserve a panned view and camera actions never change precise STL geometry', async ({ page }) => {
-  await open(page);
-  await numberInput(page, 'Width').fill('123.456789');
+  await openBox(page);
+  await field(page, 'Width').fill('123.456789');
+  await ready(page);
   const originalStl = await download(page, 'Export STL');
   const canvas = page.getByRole('img', { name: /Interactive 3D/ });
   await canvas.focus();
@@ -306,13 +310,13 @@ test('small edits preserve a panned view and camera actions never change precise
     return Math.abs(a.centerX - b.centerX);
   }).toBeLessThan(1);
   const panned = await renderedModel(page);
-  await numberInput(page, 'Width').fill('123.556789');
-  await expect(stlButton(page)).toBeEnabled();
+  await field(page, 'Width').fill('123.556789');
+  await ready(page);
   const edited = await renderedModel(page);
   expect(Math.abs(edited.centerX - panned.centerX)).toBeLessThan(3);
   expect(Math.abs(edited.centerY - panned.centerY)).toBeLessThan(3);
-  await numberInput(page, 'Width').fill('123.456789');
-  await expect(stlButton(page)).toBeEnabled();
+  await field(page, 'Width').fill('123.456789');
+  await ready(page);
   for (let i = 0; i < 10; i++) await canvas.press('-');
   const zoomed = await renderedModel(page);
   await page.getByRole('button', { name: 'Fit Model', exact: true }).click();
@@ -352,7 +356,7 @@ test('camera settling and view preservation remain reliable at low frame rates',
       pending.delete(id);
     };
   });
-  await open(page);
+  await openBox(page);
   const initial = await renderedModel(page);
   const canvas = page.getByRole('img', { name: /Interactive 3D/ });
   for (let i = 0; i < 8; i++) await canvas.press('ArrowRight');
@@ -361,8 +365,8 @@ test('camera settling and view preservation remain reliable at low frame rates',
   const settled = await renderedModel(page);
   expect(Math.abs(settled.centerX - panned.centerX)).toBeLessThan(1);
   expect(Math.abs(settled.centerY - panned.centerY)).toBeLessThan(1);
-  await numberInput(page, 'Width').fill('120.1');
-  await expect(stlButton(page)).toBeEnabled();
+  await field(page, 'Width').fill('180.1');
+  await ready(page);
   const edited = await renderedModel(page);
   expect(Math.abs(edited.centerX - panned.centerX)).toBeLessThan(3);
   expect(Math.abs(edited.centerY - panned.centerY)).toBeLessThan(3);
@@ -379,17 +383,17 @@ test('rapid decimal edits use the existing CAD debounce and block stale exports'
       return Reflect.apply(original, this, args);
     };
   });
-  await open(page);
+  await openBox(page);
   await page.clock.pauseAt(new Date(Date.now() + 1000));
   const requests = () => page.evaluate(() => (window as unknown as { precisionRequests: number }).precisionRequests);
   const before = await requests();
   for (let i = 0; i < 5; i++) await page.getByRole('slider', { name: 'Width slider', exact: true }).press('ArrowRight');
-  await expect(numberInput(page, 'Width')).toHaveValue('120.5');
-  await expect(stlButton(page)).toBeDisabled();
+  await expect(field(page, 'Width')).toHaveValue('180.5');
+  await expect(status(page)).not.toHaveText('Geometry ready');
   expect(await requests()).toBe(before);
   await page.clock.runFor(179);
   expect(await requests()).toBe(before);
   await page.clock.runFor(1);
   expect(await requests()).toBe(before + 1);
-  await expect(stlButton(page)).toBeEnabled();
+  await ready(page);
 });

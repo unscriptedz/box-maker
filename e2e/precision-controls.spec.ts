@@ -1,46 +1,49 @@
 import { expect, test, type Page } from '@playwright/test';
-import { readFile } from 'node:fs/promises';
+import { boxDraft, download, field, goTo, moreSettings, openBox, openMoreSettings, ready } from './box-helpers';
 
-async function openDesigner(page: Page) {
-  await page.goto('/');
-  await expect(page.getByRole('button', { name: 'Export STL', exact: true })).toBeEnabled();
-}
-
+/** Export from the Download step and come back to Size. */
 async function exportBytes(page: Page, name: string) {
+  await goTo(page, 'Download');
   await expect(page.getByRole('button', { name, exact: true })).toBeEnabled();
-  const pending = page.waitForEvent('download');
-  await page.getByRole('button', { name, exact: true }).click();
-  return readFile(await (await pending).path() as string);
+  const { bytes } = await download(page, name);
+  await goTo(page, 'Size');
+  return bytes;
 }
 
-test('exact typed decimals and intermediate drafts survive rendering, tab changes and collapsed sections', async ({ page }) => {
-  await openDesigner(page);
-  const width = page.getByRole('textbox', { name: 'Width', exact: true });
+test('exact typed decimals and intermediate drafts survive rendering, step changes and closed More settings', async ({ page }) => {
+  await openBox(page);
+  const width = field(page, 'Width');
   const slider = page.getByRole('slider', { name: 'Width slider', exact: true });
-  const stl = page.getByRole('button', { name: 'Export STL', exact: true });
   await width.fill('123.4500');
-  await expect(stl).toBeEnabled();
+  await ready(page);
   await expect(width).toHaveValue('123.4500');
   await expect(slider).toHaveValue('123.45');
   await width.fill('123.');
   await expect(width).toHaveValue('123.');
   await width.fill('1e');
   await expect(width).toHaveAttribute('aria-invalid', 'true');
-  await expect(stl).toBeDisabled();
-  const dimensions = page.getByRole('button', { name: /^Dimensions/ });
-  await dimensions.click();
-  await expect(dimensions).toHaveAttribute('aria-expanded', 'false');
-  await expect(dimensions).toContainText('1 issue');
-  await expect(page.locator('#export-message')).toContainText('Width');
-  await page.getByRole('tab', { name: 'Personalize' }).click();
-  await expect(stl).toBeDisabled();
-  await page.getByRole('tab', { name: 'Box settings' }).click();
-  await dimensions.click();
+  await expect(page.getByTestId('geometry-status')).toHaveText('Invalid configuration');
+  // An unfinished entry under a closed More settings is counted on its summary.
+  await openMoreSettings(page);
+  await field(page, 'Wall thickness').fill('2.');
+  await moreSettings(page).locator('summary').click();
+  await expect(moreSettings(page).locator('summary')).toHaveText('More settings');
+  await openMoreSettings(page);
+  await field(page, 'Wall thickness').fill('');
+  await moreSettings(page).locator('summary').click();
+  await expect(moreSettings(page).locator('summary')).toHaveText('More settings · 1 to fix');
+  await goTo(page, 'Download');
+  await expect(page.getByRole('button', { name: 'Export STL', exact: true })).toBeDisabled();
+  await expect(page.locator('#export-message')).toContainText('Size step');
+  await goTo(page, 'Size');
   await expect(width).toHaveValue('1e');
   await width.blur();
   await expect(width).toHaveValue('1e');
+  await openMoreSettings(page);
+  await expect(field(page, 'Wall thickness')).toHaveValue('');
+  await field(page, 'Wall thickness').fill('2.4');
   await width.fill('123.456789');
-  await expect(stl).toBeEnabled();
+  await ready(page);
   const json = JSON.parse((await exportBytes(page, 'Export design JSON')).toString());
   expect(json.design.parameters.width).toBe(123.456789);
   await slider.focus();
@@ -51,27 +54,31 @@ test('exact typed decimals and intermediate drafts survive rendering, tab change
 });
 
 test('a pointer-adjusted slider and the same typed value export byte-identical CAD geometry', async ({ page }) => {
-  await openDesigner(page);
+  // One open space: the slider runs from 10 mm, so it snaps to whole 0.1 mm.
+  await openBox(page, boxDraft());
   const slider = page.getByRole('slider', { name: 'Width slider', exact: true });
-  const width = page.getByRole('textbox', { name: 'Width', exact: true });
+  const width = field(page, 'Width');
   const bounds = await slider.boundingBox();
   if (!bounds) throw new Error('Missing slider bounds');
-  await slider.click({ position: { x: bounds.width * .37, y: bounds.height / 2 } });
+  await slider.click({ position: { x: bounds.width * .6, y: bounds.height / 2 } });
   const selected = await width.inputValue();
-  expect(Number(selected)).not.toBe(120);
+  expect(Number(selected)).not.toBe(180);
   expect(Number(selected) * 10).toBeCloseTo(Math.round(Number(selected) * 10), 8);
   await expect(slider).toHaveValue(selected);
+  await ready(page);
   const fromSlider = await exportBytes(page, 'Export STL');
   await width.fill('100');
-  await expect(page.getByRole('button', { name: 'Export STL', exact: true })).toBeEnabled();
+  await ready(page);
   await width.fill(selected);
+  await ready(page);
   expect(await exportBytes(page, 'Export STL')).toEqual(fromSlider);
 });
 
 test('precision keyboards, nudge buttons and supported bounds do not impose new measurement limits', async ({ page }) => {
-  await openDesigner(page);
+  // One open space: the smallest width is the 10 mm footprint limit.
+  await openBox(page, boxDraft());
   const slider = page.getByRole('slider', { name: 'Width slider', exact: true });
-  const width = page.getByRole('textbox', { name: 'Width', exact: true });
+  const width = field(page, 'Width');
   await slider.focus();
   await slider.press('Home');
   await expect(width).toHaveValue('10');
@@ -84,30 +91,32 @@ test('precision keyboards, nudge buttons and supported bounds do not impose new 
   await page.getByRole('button', { name: 'Increase Width', exact: true }).focus();
   await page.keyboard.press('Enter');
   await expect(width).toHaveValue('499.1');
-  const wall = page.getByRole('textbox', { name: 'Wall thickness', exact: true });
+  await openMoreSettings(page);
+  const wall = field(page, 'Wall thickness');
   await page.getByRole('button', { name: 'Increase Wall thickness', exact: true }).click();
   await expect(wall).toHaveValue('2.41');
   await wall.fill('100');
   await expect(wall).toHaveValue('100');
-  await expect(page.getByRole('button', { name: 'Export STL', exact: true })).toBeDisabled();
-  await expect(page.locator('#export-message')).toContainText(/wall thickness|interior/i);
+  await expect(page.getByTestId('geometry-status')).toHaveText('Error');
+  await expect(page.getByRole('alert')).toContainText(/wall thickness|interior|inside/i);
   await wall.fill('0.6');
-  await expect(page.getByRole('button', { name: 'Export STL', exact: true })).toBeEnabled();
-  await page.getByRole('button', { name: 'Polygon', exact: true }).click();
-  const sides = page.getByRole('textbox', { name: 'Number of sides', exact: true });
+  await ready(page);
+  await page.getByRole('radio', { name: 'Polygon' }).check();
+  const sides = field(page, 'Number of sides');
   await sides.fill('7.5');
   await expect(sides).toHaveAttribute('aria-invalid', 'true');
   await page.getByRole('slider', { name: 'Number of sides slider', exact: true }).press('End');
   await expect(sides).toHaveValue('12');
-  await expect(page.getByRole('button', { name: 'Export STL', exact: true })).toBeEnabled();
+  await ready(page);
 });
 
 test('holding a nudge repeats and releasing it stops further changes', async ({ page }) => {
   await page.clock.install();
-  await openDesigner(page);
+  await openBox(page, boxDraft());
   await page.clock.pauseAt(new Date(Date.now() + 1000));
+  await openMoreSettings(page);
   const increase = page.getByRole('button', { name: 'Increase Wall thickness', exact: true });
-  const wall = page.getByRole('textbox', { name: 'Wall thickness', exact: true });
+  const wall = field(page, 'Wall thickness');
   await increase.hover();
   await page.mouse.down();
   await page.clock.runFor(650);
@@ -117,7 +126,7 @@ test('holding a nudge repeats and releasing it stops further changes', async ({ 
   await page.clock.runFor(1000);
   await expect(wall).toHaveValue(String(released));
   // Becoming disabled at an endpoint must stop a captured repeat as well.
-  const width = page.getByRole('textbox', { name: 'Width', exact: true });
+  const width = field(page, 'Width');
   await width.fill('499.9');
   await page.getByRole('button', { name: 'Increase Width', exact: true }).hover();
   await page.mouse.down();
@@ -129,30 +138,31 @@ test('holding a nudge repeats and releasing it stops further changes', async ({ 
   await expect(width).toHaveValue('200');
 });
 
-test('loading a saved design resets incomplete numeric drafts without losing the chosen tab', async ({ page }) => {
-  await openDesigner(page);
-  await page.getByRole('textbox', { name: 'Design name' }).fill('Precise saved design');
-  await page.getByRole('textbox', { name: 'Width', exact: true }).fill('123.456');
-  await expect(page.getByRole('button', { name: 'Save design', exact: true })).toBeEnabled();
+test('loading a saved design resets incomplete numeric drafts without losing the chosen step', async ({ page }) => {
+  await openBox(page);
+  await field(page, 'Design name').fill('Precise saved design');
+  await field(page, 'Width').fill('123.456');
+  await ready(page);
   await page.getByRole('button', { name: 'Save design', exact: true }).click();
-  await page.getByRole('textbox', { name: 'Width', exact: true }).fill('');
-  await page.getByRole('tab', { name: 'Personalize' }).click();
+  await field(page, 'Width').fill('');
+  await goTo(page, 'Download');
   await page.getByRole('button', { name: /My designs/ }).click();
   await page.getByRole('button', { name: /^Precise saved design/ }).click();
   const discard = page.getByRole('alertdialog', { name: 'Discard unsaved changes?' });
   await expect(discard).toContainText('Your unsaved changes to “Precise saved design” will be discarded.');
   await discard.getByRole('button', { name: 'Discard and open', exact: true }).click();
-  await expect(page.getByRole('tab', { name: 'Personalize' })).toHaveAttribute('aria-selected', 'true');
-  await page.getByRole('tab', { name: 'Box settings' }).click();
-  await expect(page.getByRole('textbox', { name: 'Width', exact: true })).toHaveValue('123.456');
-  await expect(page.getByRole('slider', { name: 'Width slider', exact: true })).toHaveValue('123.456');
+  await ready(page);
+  await expect(page.getByRole('navigation', { name: 'Steps' }).getByRole('button', { name: 'Download', exact: true })).toHaveAttribute('aria-current', 'step');
   await expect(page.getByRole('button', { name: 'Export STL', exact: true })).toBeEnabled();
+  await goTo(page, 'Size');
+  await expect(field(page, 'Width')).toHaveValue('123.456');
+  await expect(page.getByRole('slider', { name: 'Width slider', exact: true })).toHaveValue('123.456');
 });
 
 for (const [width, height] of [[360, 800], [390, 844], [768, 1024], [1024, 768], [1280, 900], [1920, 1080], [3440, 1440]]) {
   test(`studio stays usable at ${width} × ${height}`, async ({ page }) => {
     await page.setViewportSize({ width, height });
-    await openDesigner(page);
+    await openBox(page);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     const sidebar = await page.getByRole('complementary', { name: 'Box settings' }).boundingBox();
     const viewport = await page.locator('.viewport').boundingBox();
@@ -164,8 +174,11 @@ for (const [width, height] of [[360, 800], [390, 844], [768, 1024], [1024, 768],
       const gap = width <= 1100 ? 14 : 18;
       expect(viewport!.width).toBeCloseTo(width - margin * 2 - gap - sidebar!.width, 0);
     } else expect(viewport!.width).toBeGreaterThan(width - 70);
-    await page.getByRole('textbox', { name: 'Width', exact: true }).fill('125.25');
+    await field(page, 'Width').fill('125.25');
+    await ready(page);
+    await goTo(page, 'Download');
     await expect(page.getByRole('button', { name: 'Export STL', exact: true })).toBeEnabled();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     await page.screenshot({ path: `test-results/studio-${width}.png`, fullPage: true });
   });
 }
@@ -173,9 +186,9 @@ for (const [width, height] of [[360, 800], [390, 844], [768, 1024], [1024, 768],
 test('reduced motion and compact viewport layouts keep focus and controls accessible', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.setViewportSize({ width: 640, height: 480 });
-  await openDesigner(page);
+  await openBox(page);
   await page.getByRole('link', { name: 'Model settings', exact: true }).click();
-  const input = page.getByRole('textbox', { name: 'Width', exact: true });
+  const input = field(page, 'Width');
   await input.focus();
   await expect(input).toBeFocused();
   await page.keyboard.press('Tab');
@@ -198,10 +211,11 @@ test('a slider edit blocks exports until geometry for that exact value arrives',
       if (probe.hold) probe.pending.push(send); else send();
     };
   });
-  await openDesigner(page);
+  await openBox(page);
   await page.evaluate(() => { (window as unknown as { precisionWorkerProbe: { hold: boolean } }).precisionWorkerProbe.hold = true; });
   await page.getByRole('slider', { name: 'Width slider', exact: true }).press('ArrowRight');
-  await expect(page.getByRole('textbox', { name: 'Width', exact: true })).toHaveValue('120.1');
+  await expect(field(page, 'Width')).toHaveValue('180.1');
+  await goTo(page, 'Download');
   const panel = page.getByRole('region', { name: 'Export', exact: true });
   await expect(panel).toHaveAttribute('data-phase', 'generating');
   await expect(panel.getByRole('button', { name: 'Export STL', exact: true })).toBeDisabled();
@@ -214,11 +228,11 @@ test('a slider edit blocks exports until geometry for that exact value arrives',
     probe.pending.splice(0).forEach((send) => send());
   });
   await expect(panel.getByRole('button', { name: 'Export STL', exact: true })).toBeEnabled();
-  await expect(panel.locator('.export-dimensions dd')).toHaveText('120.1 × 90 × 50mm');
+  await expect(panel.locator('.export-dimensions dd')).toHaveText('180.1 × 120 × 35mm');
 });
 
 test('library and help dialogs retain keyboard focus management in the studio theme', async ({ page }) => {
-  await openDesigner(page);
+  await openBox(page);
   const libraryButton = page.getByRole('button', { name: /My designs/ });
   await libraryButton.click();
   const library = page.getByRole('dialog');
@@ -227,7 +241,7 @@ test('library and help dialogs retain keyboard focus management in the studio th
   await page.screenshot({ path: 'test-results/studio-library.png', fullPage: true });
   await page.keyboard.press('Escape');
   await expect(libraryButton).toBeFocused();
-  const help = page.getByRole('button', { name: 'How to use Formbox', exact: true });
+  const help = page.getByRole('button', { name: /^How to use/ });
   await help.click();
   const dialog = page.getByRole('dialog');
   const close = dialog.getByRole('button', { name: 'Close help', exact: true });

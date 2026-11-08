@@ -1,14 +1,15 @@
 import { expect, test } from '@playwright/test';
 import { DEFAULT_PARAMETERS } from '../src/generators/storage-box/parameters';
+import { PLAIN_BOX, ready } from './box-helpers';
 
 test('the shared CAD worker routes generator IDs and survives unsupported modules', async ({ page }) => {
   const workerStarted = page.waitForEvent('worker');
   await page.goto('/');
   const url = (await workerStarted).url();
-  await expect(page.getByRole('button', { name: /Export STL/ })).toBeEnabled();
-  const results = await page.evaluate(async ({ url, parameters }) => {
+  await ready(page);
+  const results = await page.evaluate(async ({ url, requests }) => {
     const worker = new Worker(url, { type: 'module' });
-    const request = (id: number, generator: string) => new Promise<{ id: number; error?: string; bounds?: { min: number[]; max: number[] }; triangleCount?: number; transferableMesh?: boolean }>((resolve, reject) => {
+    const request = (id: number, generator: string, parameters: unknown) => new Promise<{ id: number; error?: string; bounds?: { min: number[]; max: number[] }; triangleCount?: number; transferableMesh?: boolean }>((resolve, reject) => {
       const timer = setTimeout(() => reject(new Error('Worker did not respond')), 15_000);
       worker.onmessage = ({ data }) => {
         clearTimeout(timer);
@@ -18,19 +19,22 @@ test('the shared CAD worker routes generator IDs and survives unsupported module
       worker.postMessage({ id, generator, parameters });
     });
     try {
-      return [await request(71, '__proto__'), await request(72, 'storage-box'), await request(73, 'unregistered-generator'), await request(74, 'storage-box')];
+      const results = [];
+      for (const [id, generator, parameters] of requests) results.push(await request(id, generator, parameters));
+      return results;
     } finally { worker.terminate(); }
-  }, { url, parameters: DEFAULT_PARAMETERS });
-  expect(results.map(({ id }) => id)).toEqual([71, 72, 73, 74]);
+  }, { url, requests: [[71, '__proto__', DEFAULT_PARAMETERS], [72, 'storage-box', DEFAULT_PARAMETERS], [73, 'unregistered-generator', DEFAULT_PARAMETERS], [74, 'storage-box', DEFAULT_PARAMETERS], [75, 'box', PLAIN_BOX]] as [number, string, unknown][] });
+  expect(results.map(({ id }) => id)).toEqual([71, 72, 73, 74, 75]);
   for (const index of [0, 2]) {
     expect(results[index].error).toMatch(/unsupported design generator/i);
     expect(results[index].bounds).toBeUndefined();
   }
-  for (const index of [1, 3]) {
+  for (const [index, size] of [[1, [120, 90, 50]], [3, [120, 90, 50]], [4, [180, 120, 35]]] as const) {
     expect(results[index].error).toBeUndefined();
     expect(results[index].transferableMesh).toBe(true);
     expect(results[index].triangleCount).toBeGreaterThan(0);
-    expect(results[index].bounds!.max.map((value, axis) => value - results[index].bounds!.min[axis])).toEqual([120, 90, 50]);
+    const measured = results[index].bounds!.max.map((value, axis) => value - results[index].bounds!.min[axis]);
+    size.forEach((value, axis) => expect(measured[axis]).toBeCloseTo(value, 4));
   }
-  await expect(page.getByRole('button', { name: /Export STL/ })).toBeEnabled();
+  await ready(page);
 });

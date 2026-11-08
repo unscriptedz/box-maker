@@ -2,11 +2,21 @@ import { expect, type Page } from '@playwright/test';
 import { readFile } from 'node:fs/promises';
 import { Box3, PerspectiveCamera, Vector3 } from 'three';
 import { calculateCameraFrame } from '../src/components/camera-framing';
-export const BOX_URL = '/?box';
+import { BOX_KEYS, PLAIN_BOX } from './box-data';
+export { BOX_KEYS, OLD_KEYS, PLAIN_BOX } from './box-data';
+export const BOX_URL = '/';
+/** Storage for openBox that starts the box maker on this box as its draft. */
+export const boxDraft = (parameters: object = PLAIN_BOX, name = 'Untitled box') => ({ [BOX_KEYS.draft]: JSON.stringify({ version: 1, name, parameters, id: null }) });
 export const field = (page: Page, name: string) => page.getByRole('textbox', { name, exact: true });
 export const step = (page: Page, name: string) => page.getByRole('navigation', { name: 'Steps' }).getByRole('button', { name, exact: true });
 /** More settings on the current step (every step's panel stays mounted). */
 export const moreSettings = (page: Page) => page.locator('#model-settings .box-step:not([hidden]) details.more-settings');
+/** Open More settings on the current step, if it is closed. */
+export async function openMoreSettings(page: Page) {
+  const more = moreSettings(page);
+  if (await more.getAttribute('open') === null) await more.locator('summary').click();
+  await expect(more).toHaveAttribute('open', '');
+}
 export const canvas = (page: Page) => page.getByRole('img', { name: /Interactive 3D view of the box/ });
 export async function ready(page: Page) { await expect(page.getByTestId('geometry-status')).toHaveText('Geometry ready'); }
 /** Seed storage before the app's first autosave can write a new draft; the

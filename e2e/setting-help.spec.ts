@@ -1,30 +1,34 @@
 import { expect, test, type Page } from '@playwright/test';
+import { goTo, openBox, openMoreSettings, ready } from './box-helpers';
 
-async function open(page: Page, type: string) {
-  await page.goto('/');
-  await page.getByRole('combobox', { name: 'Design type' }).selectOption(type);
-  await expect(page.locator('#model-settings')).toBeVisible();
+/** Every visible number setting on the current step, with More settings open, has an explanation. */
+async function expectExplained(page: Page, where: string) {
+  await openMoreSettings(page);
+  const controls = page.locator('#model-settings .precision-control:visible');
+  expect(await controls.count(), where).toBeGreaterThan(0);
+  await expect(page.locator('#model-settings .precision-control:visible:not(:has(.info-tip))'), where).toHaveCount(0);
+  for (const tip of await page.locator('#model-settings .box-step:not([hidden]) .info-tip-bubble').allTextContents()) expect(tip.trim().length, where).toBeGreaterThan(20);
 }
 
-test('every model setting in every design type explains itself', async ({ page }) => {
-  for (const type of ['storage-box', 'storage-organiser', 'name-organiser']) {
-    await open(page, type);
-    if (type === 'storage-box') {
-      // The box keeps its text settings on a second tab.
-      const settings = page.locator('#model-settings .precision-control:visible');
-      expect(await settings.count()).toBeGreaterThan(0);
-      await expect(page.locator('#model-settings .precision-control:visible:not(:has(.info-tip))')).toHaveCount(0);
-      await page.getByRole('tab', { name: 'Personalize' }).click();
-    }
-    const controls = page.locator('#model-settings .precision-control:visible');
-    expect(await controls.count(), type).toBeGreaterThan(0);
-    await expect(page.locator('#model-settings .precision-control:visible:not(:has(.info-tip))'), type).toHaveCount(0);
-    for (const tip of await page.locator('#model-settings .info-tip-bubble').allTextContents()) expect(tip.trim().length, type).toBeGreaterThan(20);
+test('every model setting on every step explains itself', async ({ page }) => {
+  await openBox(page);
+  await expectExplained(page, 'Size');
+  await goTo(page, 'Compartments');
+  await expectExplained(page, 'Compartments');
+  await goTo(page, 'Front');
+  for (const style of ['Block letters', 'Plaque']) {
+    await page.getByRole('radio', { name: style, exact: true }).check();
+    await ready(page);
+    await expectExplained(page, `Front: ${style}`);
   }
 });
 
 test('hovering a setting name shows its explanation, and the field describes it to screen readers', async ({ page }) => {
-  await open(page, 'name-organiser');
+  await openBox(page);
+  await goTo(page, 'Front');
+  await page.getByRole('radio', { name: 'Block letters', exact: true }).check();
+  await ready(page);
+  await openMoreSettings(page);
   const tip = page.locator('#model-settings .info-tip').filter({ has: page.locator('.info-tip-term', { hasText: /^Letter lift$/ }) });
   const term = tip.locator('.info-tip-term');
   const bubble = tip.locator('.info-tip-bubble');
@@ -41,5 +45,5 @@ test('hovering a setting name shows its explanation, and the field describes it 
   await expect(bubble).toBeVisible();
   await expect(page.getByRole('textbox', { name: 'Name', exact: true })).toHaveAccessibleDescription(/capital/i);
   await expect(page.getByRole('combobox', { name: 'Font', exact: true })).toHaveAccessibleDescription(/.{20}/);
-  await expect(page.getByRole('radiogroup', { name: 'Tray length' })).toHaveAccessibleDescription(/.{20}/);
+  await expect(page.getByRole('radiogroup', { name: 'Front' })).toHaveAccessibleDescription(/.{20}/);
 });

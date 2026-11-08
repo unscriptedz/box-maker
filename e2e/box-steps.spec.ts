@@ -1,12 +1,9 @@
 import { expect, test } from '@playwright/test';
 import { inspectStl } from '../tests/helpers/inspect-stl';
 import { BOX_STEPS } from '../src/generators/box/steps';
-import { download, edit, field, goTo, moreSettings, openBox, ready, step } from './box-helpers';
+import { BOX_KEYS, download, edit, field, goTo, moreSettings, OLD_KEYS, openBox, ready, step } from './box-helpers';
 
 const labels = BOX_STEPS.map(({ label }) => label);
-// As in src/generators/box/library.ts, which e2e cannot import (it pulls in the font files).
-const BOX_DRAFT = 'formbox.box-draft.v1';
-const OLD_KEYS = ['formbox.designs.v1', 'formbox.draft.v1', 'formbox.organisers.v1', 'formbox.organiser-draft.v1', 'formbox.name-organisers.v1', 'formbox.name-organiser-draft.v1', 'formbox.active-generator.v1'];
 
 test('the box maker moves through its steps with Back and Next', async ({ page }) => {
   await openBox(page);
@@ -76,9 +73,10 @@ test('rounded corners show a corner radius and polygons show a side count', asyn
   const octagon = inspectStl((await download(page, 'Export STL')).bytes);
   expect(octagon.triangles).not.toBe(polygon.triangles);
 });
-test('the old studio stays the default without ?box', async ({ page }) => {
+test('there is no Design type selector', async ({ page }) => {
   await page.goto('/');
-  await expect(page.getByRole('combobox', { name: 'Design type' })).toBeVisible();
+  await ready(page);
+  await expect(page.getByRole('combobox')).toHaveCount(0);
 });
 test('invalid entries are flagged and block export until fixed, and hidden fields drop theirs', async ({ page }) => {
   await openBox(page);
@@ -122,7 +120,7 @@ test('different wall heights disable the floor label and set each wall', async (
   await page.evaluate((key) => {
     const draft = JSON.parse(localStorage.getItem(key)!);
     localStorage.setItem(key, JSON.stringify({ ...draft, parameters: { ...draft.parameters, spaces: { kind: 'space' } } }));
-  }, BOX_DRAFT);
+  }, BOX_KEYS.draft);
   await page.reload();
   await ready(page);
   await moreSettings(page).locator('summary').click();
@@ -146,7 +144,7 @@ test('the box studio never writes the old keys, including the design type choice
   await expect(page.getByText('Saved on this device')).toBeVisible();
   const stored = await page.evaluate((keys) => keys.map((key) => localStorage.getItem(key)), [...OLD_KEYS]);
   expect(Object.fromEntries(OLD_KEYS.map((key, i) => [key, stored[i]]))).toEqual(Object.fromEntries(OLD_KEYS.map((key) => [key, key === 'formbox.active-generator.v1' ? 'storage-organiser' : null])));
-  expect(await page.evaluate((key) => localStorage.getItem(key), BOX_DRAFT)).toContain('"height":40');
+  expect(await page.evaluate((key) => localStorage.getItem(key), BOX_KEYS.draft)).toContain('"height":40');
 });
 test('New design starts a new box straight away, back on the first step', async ({ page }) => {
   await openBox(page);

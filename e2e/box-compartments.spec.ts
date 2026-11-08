@@ -96,3 +96,37 @@ test('Compartments shows Divider thickness, with the divider height under More s
   await expect(field(page, 'Divider height')).toBeVisible();
   await ready(page);
 });
+test('the plan stays readable on desktop and mobile', async ({ page }) => {
+  await openBox(page);
+  await goTo(page, 'Compartments');
+  for (const width of [1600, 1024, 768, 390, 360]) {
+    await page.setViewportSize({ width, height: 844 });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), String(width)).toBe(true);
+    await expect(sizes(page)).toHaveCount(6);
+    await expect(wall(page, 1)).toBeVisible();
+  }
+  await page.screenshot({ path: 'test-results/box-plan-mobile.png', fullPage: true });
+});
+test('Escape cancels a wall drag and keeps Redo; Undo waits until the drag ends', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  await openBox(page);
+  await goTo(page, 'Compartments');
+  const start = await value(page, 1);
+  await wall(page, 1).focus();
+  await page.keyboard.press('ArrowRight');
+  await page.getByRole('button', { name: 'Undo', exact: true }).click();
+  await expect(wall(page, 1)).toHaveAttribute('aria-valuenow', decimal(start));
+  const handle = wall(page, 1).locator('circle');
+  const b = (await handle.boundingBox())!;
+  await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(b.x + b.width / 2 + 40, b.y + b.height / 2, { steps: 8 });
+  await expect(page.getByTestId('drag-sizes')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Undo', exact: true })).toBeDisabled();
+  await page.keyboard.press('Escape');
+  await page.mouse.up();
+  await expect(wall(page, 1)).toHaveAttribute('aria-valuenow', decimal(start));
+  await page.getByRole('button', { name: 'Redo', exact: true }).click();
+  await expect(wall(page, 1)).toHaveAttribute('aria-valuenow', decimal(start + 1));
+  await ready(page);
+});
