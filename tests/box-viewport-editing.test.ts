@@ -60,6 +60,19 @@ describe('Height with different wall heights', () => {
     expect(lower.height).toBe(30);
     expect(lower.sideHeights).toEqual({ front: 15, back: 30, left: 5, right: 30 });
   });
+  it('dragging a height handle keeps different wall heights and shifts them', () => {
+    const taller = moveBoxSurface(sides, 'height-front', 40);
+    expect(taller.height).toBe(40);
+    expect(taller.sideHeights).toEqual({ front: 25, back: 40, left: 11, right: 40 });
+    expect(moveBoxSurface(sides, 'side-left', 30).sideHeights).toEqual({ front: 15, back: 30, left: 5, right: 30 });
+  });
+  it('the height drag starts at the tallest wall and stops where the lowest wall would hide the dividers', () => {
+    const walled = { ...sides, sideHeights: { front: 20, back: 35, left: 12, right: 35 }, dividers: { ...sides.dividers, heightMode: 'custom' as const, height: 8 } };
+    const surface = boxSurfaces(walled, 'size').find(({ id }) => id === 'height-front')!;
+    expect(surface.position).toBe(35);
+    // The lowest wall (12 mm, 23 under the top) must stay at floor + divider height.
+    expect(surface.min).toBeCloseTo(walled.floorThickness + 8 + 23, 9);
+  });
   it('a whole-box height drops different wall heights', () => {
     expect(setBoxHeight(sides, 30)).not.toHaveProperty('sideHeights');
   });

@@ -2,7 +2,7 @@
 import type { EditableSurface, ModelLabel, ViewportHint } from '../../components/viewport-editing';
 import { sumDecimal } from '../../components/ui/precision';
 import { formatMm } from '../storage-organiser/layout';
-import { boxResizeBounds, boxSize, MAX_BOX_SIZE, MIN_SIDE_HEIGHT, resizeBox, setBoxHeight, type Box, type BoxSide } from './model';
+import { boxResizeBounds, boxSize, editBox, MAX_BOX_SIZE, MIN_SIDE_HEIGHT, resizeBox, setBoxHeight, shiftBoxHeight, type Box, type BoxSide } from './model';
 import { countSpaces } from './spaces';
 
 const SIDES: readonly BoxSide[] = ['front', 'back', 'left', 'right'];
@@ -19,10 +19,15 @@ function finiteSize(box: Box) {
   return Object.values(size).every((value) => Number.isFinite(value) && value > 0) ? size : null;
 }
 
-/** Lowest whole-box height: above the floor, and above the walls unless they follow the box. */
+/** Lowest whole-box height: the lowest outside wall stays above the floor, and above the walls unless they follow the box.
+ * With different wall heights every wall moves with the tallest, so the gap to the lowest wall is added. */
 function minimumHeight(box: Box): number {
   const walls = countSpaces(box.spaces) > 1 && box.dividers.heightMode !== 'tray';
-  return Math.max(MIN_SIDE_HEIGHT, sumDecimal(box.floorThickness, walls ? box.dividers.height : 0.6));
+  const lowest = sumDecimal(box.floorThickness, walls ? box.dividers.height : 0.6);
+  // Walls never go below MIN_SIDE_HEIGHT, so a lowest need under it is always met.
+  if (lowest <= MIN_SIDE_HEIGHT) return MIN_SIDE_HEIGHT;
+  const gap = box.sideHeights ? sumDecimal(box.height, -Math.min(...Object.values(box.sideHeights))) : 0;
+  return sumDecimal(lowest, gap);
 }
 
 export function boxSurfaces(box: Box, step?: string): EditableSurface[] {
@@ -65,7 +70,9 @@ export function moveBoxSurface(box: Box, id: string, position: number): Box {
   const [kind, side] = id.split('-') as [string, BoxSide];
   if (!SIDES.includes(side)) return box;
   if (kind === 'resize') return resizeBox(box, side === 'left' || side === 'right' ? 'width' : 'depth', position);
-  return kind === 'height' || kind === 'side' ? setBoxHeight(box, position) : box;
+  if (kind !== 'height' && kind !== 'side') return box;
+  // Same as the typed Height field: different wall heights move together.
+  return box.sideHeights ? editBox(box, shiftBoxHeight(box, position)) : setBoxHeight(box, position);
 }
 
 export function boxLabels(box: Box, step?: string): ModelLabel[] {
