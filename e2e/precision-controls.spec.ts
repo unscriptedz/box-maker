@@ -241,7 +241,7 @@ test('library and help dialogs retain keyboard focus management in the studio th
   await page.screenshot({ path: 'test-results/studio-library.png', fullPage: true });
   await page.keyboard.press('Escape');
   await expect(libraryButton).toBeFocused();
-  const help = page.getByRole('button', { name: /^How to use/ });
+  const help = page.getByRole('button', { name: "How to use Script's Boxes", exact: true });
   await help.click();
   const dialog = page.getByRole('dialog');
   const close = dialog.getByRole('button', { name: 'Close help', exact: true });

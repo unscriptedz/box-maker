@@ -1,6 +1,6 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "Formbox",
+  "productName": "Script's Boxes",
   "version": "0.1.0",
   "identifier": "studio.formbox.designer",
   "build": {
@@ -13,7 +13,7 @@
     "windows": [
       {
         "label": "main",
-        "title": "Formbox — Storage Box Designer",
+        "title": "Script's Boxes",
         "width": 1440,
         "height": 960,
         "minWidth": 800,
@@ -30,7 +30,7 @@
     "active": true,
     "targets": ["nsis"],
     "category": "GraphicsAndDesign",
-    "shortDescription": "Design and export printable storage boxes offline.",
+    "shortDescription": "Script's Boxes: design and export printable storage boxes offline.",
     "icon": ["icons/icon.png", "icons/icon.ico"],
     "windows": {
       "webviewInstallMode": {

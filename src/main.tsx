@@ -8,9 +8,9 @@ class AppBoundary extends React.Component<React.PropsWithChildren, { failed: boo
   render() {
     if (this.state.failed) return (
       <main className="app-failure">
-        <h1>Formbox could not open</h1>
+        <h1>Script’s Boxes could not open</h1>
         <p>Reload the application to try again. Saved designs remain in this browser.</p>
-        <button className="button button-primary" onClick={() => window.location.reload()}>Reload Formbox</button>
+        <button className="button button-primary" onClick={() => window.location.reload()}>Reload Script’s Boxes</button>
       </main>
     );
     return this.props.children;

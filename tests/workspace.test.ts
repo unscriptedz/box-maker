@@ -126,8 +126,8 @@ describe('design file type detection', () => {
     expect(() => decodeDesignFile(modules, '{bad')).toThrow('The design file contains invalid JSON.');
     expect(() => decodeDesignFile(modules, ' '.repeat(65 * 1024))).toThrow('64 KiB');
     for (const contents of ['[]', 'null', '"formbox-design"', '{}', JSON.stringify({ format: 'something-else', version: 1 })]) {
-      expect(() => decodeDesignFile(modules, contents)).toThrow('This file is not a Formbox design.');
+      expect(() => decodeDesignFile(modules, contents)).toThrow('This file is not a Script’s Boxes design.');
     }
-    expect(() => decodeDesignFile(modules, JSON.stringify({ format: 'formbox-container', version: 1, units: 'mm', design: {} }))).toThrow('different version of Formbox');
+    expect(() => decodeDesignFile(modules, JSON.stringify({ format: 'formbox-container', version: 1, units: 'mm', design: {} }))).toThrow('different version of Script’s Boxes');
   });
 });

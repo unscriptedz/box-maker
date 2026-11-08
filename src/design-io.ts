@@ -10,7 +10,7 @@ export function chooseDesignFile(): Promise<string | null> {
     input.type = 'file';
     input.accept = '.json,application/json';
     input.hidden = true;
-    input.setAttribute('aria-label', 'Choose a Formbox design JSON file');
+    input.setAttribute('aria-label', 'Choose a Script’s Boxes design JSON file');
     const cleanup = () => input.remove();
     input.addEventListener('cancel', () => { cleanup(); resolve(null); }, { once: true });
     input.addEventListener('change', async () => {
@@ -58,7 +58,7 @@ export async function downloadDesignJson<Parameters>(design: EditableDesign<Para
   const filename = stlFilename(design.name).replace(/\.stl$/i, '.formbox.json');
   if ('__TAURI_INTERNALS__' in window) {
     const { save } = await import('@tauri-apps/plugin-dialog');
-    const file = await save({ defaultPath: filename, filters: [{ name: 'Editable Formbox design', extensions: ['json'] }] });
+    const file = await save({ defaultPath: filename, filters: [{ name: 'Editable Script’s Boxes design', extensions: ['json'] }] });
     if (!file) return false;
     const { writeFile } = await import('@tauri-apps/plugin-fs');
     await writeFile(file, new TextEncoder().encode(contents));

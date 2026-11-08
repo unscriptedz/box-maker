@@ -1,11 +1,11 @@
 {
-  "name": "Formbox — Parametric storage box designer",
-  "short_name": "Formbox",
-  "description": "Design printable storage boxes offline.",
+  "name": "Script's Boxes",
+  "short_name": "Script's Boxes",
+  "description": "Design printable storage boxes step by step, offline.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#f5f3ee",
-  "theme_color": "#18242e",
+  "background_color": "#ffffff",
+  "theme_color": "#111111",
   "icons": [{"src":"./favicon.svg","sizes":"any","type":"image/svg+xml","purpose":"any"}]
 }

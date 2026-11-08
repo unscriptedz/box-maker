@@ -481,7 +481,7 @@ function StudioSession<P extends object>({ module, workspace, initialDraft, init
   return (
     <div className="app-shell">
       <header className="app-header">
-        <a className="brand" href="#" aria-label="Formbox home" onClick={(event) => event.preventDefault()}><span className="brand-mark"><Box size={24} strokeWidth={1.7} /></span><span>formbox<span className="brand-period">.</span></span></a>
+        <a className="brand" href="#" aria-label="Script's Boxes home" onClick={(event) => event.preventDefault()}><span className="brand-mark"><Box size={24} strokeWidth={1.7} /></span><span>Script’s Boxes</span></a>
         <div className="document-heading">
           <label className="design-name"><input aria-label="Design name" value={name} maxLength={80} onChange={(event) => setName(event.target.value)} onBlur={() => { if (!name.trim()) setName(module.untitledName); }} /><Pencil size={13} aria-hidden="true" /></label>
           <span className="draft-state">{draftSaved ? <CheckCheck size={14} /> : <span className="draft-dot" />}{draftSaved ? 'Saved on this device' : draftFailed ? 'Draft not saved' : 'Unsaved changes'}</span>
@@ -494,7 +494,7 @@ function StudioSession<P extends object>({ module, workspace, initialDraft, init
         </div>
         <nav className="header-nav" aria-label="Main navigation">
           <button className="nav-button" onClick={() => { refreshLibrary(); setLibraryOpen(true); }}><FolderOpen size={16} />My designs{library.length > 0 && <span className="count-badge">{library.length}</span>}</button>
-          <button className="icon-button help-button" aria-label="How to use Formbox" onClick={() => setHelpOpen(true)}><CircleHelp size={19} /></button>
+          <button className="icon-button help-button" aria-label="How to use Script's Boxes" onClick={() => setHelpOpen(true)}><CircleHelp size={19} /></button>
         </nav>
       </header>
 
@@ -529,7 +529,7 @@ function StudioSession<P extends object>({ module, workspace, initialDraft, init
             {(!steps || currentStep?.exports) && <ExportPanel readiness={readiness} currentMesh={currentMesh} summary={module.exportSummary(parameters)} operation={operation} onExportStl={() => exportStl()} onExportPart={exportStl} onExportJson={exportDesignJson} onCopyLink={module.shareLinks && !('__TAURI_INTERNALS__' in window) ? copyLink : undefined} manualLink={manualLink} />}
           </section>
         </div>
-        <footer className="app-footer"><span><WifiOff size={12} /> Your ideas stay on your device.</span><span>formbox <small>v{version}</small></span></footer>
+        <footer className="app-footer"><span><WifiOff size={12} /> Your ideas stay on your device.</span><span>Script’s Boxes <small>v{version}</small></span></footer>
       </main>
 
       {toast && <div role="status" className={`toast ${toast.error ? 'toast-error' : ''}`}><span>{toast.error ? <CircleHelp size={17} /> : <Check size={17} />}{toast.text}</span><button aria-label="Dismiss notification" onClick={() => setToast(null)}><X size={15} /></button></div>}

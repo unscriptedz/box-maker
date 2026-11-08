@@ -61,6 +61,6 @@ export function decodeDesignFile(modules: readonly AnyStudioModule[], contents: 
   const format = parsed && typeof parsed === 'object' && !Array.isArray(parsed) && Object.hasOwn(parsed, 'format') ? (parsed as { format: unknown }).format : undefined;
   const module = modules.find((candidate) => candidate.files.format === format || (typeof format === 'string' && candidate.files.accepts?.includes(format)));
   if (module) return { module, design: module.files.decode(contents), source: typeof format === 'string' ? module.files.sourceLabel?.(format) : undefined };
-  if (typeof format === 'string' && format.startsWith('formbox-')) throw new Error('This file comes from a different version of Formbox and cannot be opened here.');
-  throw new Error('This file is not a Formbox design. Choose a .formbox.json file exported from Formbox.');
+  if (typeof format === 'string' && format.startsWith('formbox-')) throw new Error('This file comes from a different version of Script’s Boxes and cannot be opened here.');
+  throw new Error('This file is not a Script’s Boxes design. Choose a .formbox.json file exported from Script’s Boxes.');
 }

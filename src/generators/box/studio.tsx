@@ -86,7 +86,7 @@ export const boxStudioModule: StudioModule<Box> = {
     ...(hasFront(box) ? { partLabels: box.front.style === 'plaque' ? ['box', 'plate'] : ['tray', 'letters'] } : {}),
     properties: [{ label: 'Shape', value: shapeText(box) }, { label: 'Spaces', value: spaces(box) }],
   }),
-  help: { eyebrow: 'FROM AN IDEA TO SOMETHING USEFUL', title: 'A box, step by step', Content: BoxHelp },
+  help: { eyebrow: 'HOW TO USE SCRIPT’S BOXES', title: 'A box, step by step', Content: BoxHelp },
   viewport: {
     ariaLabel: 'Interactive 3D view of the box. Drag or Alt-drag to orbit, scroll to zoom and right-drag to pan. Home resets the view.',
     loadingTitle: 'Building your box',
