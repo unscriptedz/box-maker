@@ -50,7 +50,7 @@ export const boxStudioModule: StudioModule<Box> = {
   generator: boxDescriptor, storage: boxLibrary, files: boxFiles,
   label: 'Box', description: 'A box made step by step: size, shape and an STL ready for your slicer.',
   defaultName: 'My box', untitledName: 'Untitled box', filename: 'box',
-  backToEditorLabel: 'Back to your box', Editor: BoxEditor, Layout: SpacePlan, history: true,
+  backToEditorLabel: 'Back to your box', Editor: BoxEditor, Layout: SpacePlan, history: true, shareLinks: true,
   steps: BOX_STEPS,
   describe: describeBox,
   formatError: formatBoxError,

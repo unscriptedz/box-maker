@@ -20,8 +20,10 @@
 .export-actions .button { font-size: 12px; min-height: 40px; padding: 9px 12px; }
 .export-actions .export-stl { background: #b94f2b; border-color: #e5936d; color: #fff; box-shadow: 0 2px 6px #0002; }
 .export-actions .export-stl:not(:disabled):hover { background: #a84122; border-color: #efa17d; }
-.export-json { background: #ffffff05; border: 1px solid #657286; color: #e0e6ee; box-shadow: 0 1px 2px #0001; }
-.export-json:not(:disabled):hover { background: #3b4758; border-color: #9ca7b7; }
+.export-link-field { display: grid; gap: 4px; flex-basis: 100%; font-size: 12px; color: #aab4c2; }
+.export-link-field input { width: 100%; min-height: 36px; padding: 6px 10px; background: #1f2937; border: 1px solid #657286; border-radius: 6px; color: #e0e6ee; font: inherit; }
+.export-json, .export-link { background: #ffffff05; border: 1px solid #657286; color: #e0e6ee; box-shadow: 0 1px 2px #0001; }
+.export-json:not(:disabled):hover, .export-link:not(:disabled):hover { background: #3b4758; border-color: #9ca7b7; }
 .export-actions .button:disabled { opacity: 1; color: #aab4c2; background: #2d3949; border-color: #526074; box-shadow: none; }
 .export-actions .button:disabled .button-unit { color: #aab4c2; border-color: #657286; }
 .export-metrics { display: grid; grid-template-columns: 1.65fr 1fr .8fr; gap: 16px; max-width: 1050px; margin: 12px 0 9px; }

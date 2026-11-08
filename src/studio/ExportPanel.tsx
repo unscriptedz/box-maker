@@ -1,4 +1,4 @@
-import { AlertCircle, ArrowDownToLine, Check, ChevronDown, FileJson, Info, LoaderCircle, LockKeyhole } from 'lucide-react';
+import { AlertCircle, ArrowDownToLine, Check, ChevronDown, FileJson, Info, Link, LoaderCircle, LockKeyhole } from 'lucide-react';
 import type { GeometryMesh, GeometryPart } from '../geometry/types';
 import type { ExportSummary } from './types';
 import type { ExportReadiness, FileOperation } from './export-state';
@@ -14,12 +14,16 @@ interface ExportPanelProps {
   onExportStl: () => void;
   onExportPart: (part: GeometryPart) => void;
   onExportJson: () => void;
+  /** Copies a link that opens this design; absent where links are not offered. */
+  onCopyLink?: () => void;
+  /** The link, shown for manual copying when the clipboard was unavailable. */
+  manualLink?: string | null;
 }
 
 const number = (value: number, digits = 1) => new Intl.NumberFormat(undefined, { maximumFractionDigits: digits }).format(value);
 
 /** Metadata comes from the active generator; this panel knows no box parameters. */
-export function ExportPanel({ readiness, currentMesh, summary, operation, onExportStl, onExportPart, onExportJson }: ExportPanelProps) {
+export function ExportPanel({ readiness, currentMesh, summary, operation, onExportStl, onExportPart, onExportJson, onCopyLink, manualLink }: ExportPanelProps) {
   const StateIcon = readiness.phase === 'generating' ? LoaderCircle : readiness.phase === 'ready' ? Check : readiness.phase === 'blocked' ? LockKeyhole : AlertCircle;
   const dimensions = currentMesh?.bounds.max.map((value, axis) => value - currentMesh.bounds.min[axis]);
 
@@ -48,7 +52,11 @@ export function ExportPanel({ readiness, currentMesh, summary, operation, onExpo
             {operation === 'json' ? <LoaderCircle size={15} className="spin" aria-hidden="true" /> : <FileJson size={15} aria-hidden="true" />}
             {operation === 'json' ? 'Exporting…' : 'Export design JSON'}
           </Button>
+          {onCopyLink && <Button className="export-link" aria-describedby="export-message" disabled={!readiness.canExport} onClick={onCopyLink}>
+            <Link size={15} aria-hidden="true" />Copy link
+          </Button>}
         </div>
+        {onCopyLink && manualLink && <label className="export-link-field"><span>Design link</span><input readOnly value={manualLink} onFocus={(event) => event.currentTarget.select()} /></label>}
       </div>
 
       <dl className="export-metrics" aria-label="Print summary">

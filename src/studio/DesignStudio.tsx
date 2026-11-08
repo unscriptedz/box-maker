@@ -13,6 +13,7 @@ import { getExportReadiness, type FileOperation } from './export-state';
 import { Button } from '../components/ui/Button';
 import { StatusBadge } from '../components/ui/StatusBadge';
 import { nextStep, previousStep } from './steps';
+import { readShareHash, shareUrl } from './share-link';
 import { canUndo, createHistory, historyReducer } from './history';
 import type { ViewportInteraction } from '../components/viewport-editing';
 import { decodeDesignFile, hasUnsavedWork, loadLibrary, type AnyStudioModule, type LibraryEntry, type StudioArrival, type StudioWorkspace } from './workspace';
@@ -75,6 +76,8 @@ function StudioSession<P extends object>({ module, workspace, initialDraft, init
   const [exportError, setExportError] = useState<{ key: string; message: string } | null>(null);
   const [pendingImport, setPendingImport] = useState<{ module: AnyStudioModule; design: EditableDesign<unknown>; source?: string } | null>(null);
   const [toast, setToast] = useState<{ text: string; error?: boolean; source?: 'draft' | 'library' } | null>(() => initialToast ? { text: initialToast } : null);
+  const [manualLink, setManualLink] = useState<string | null>(null);
+  const linkImport = useRef<'unread' | 'reading' | 'review'>('unread');
   const [saved, setSaved] = useState(false);
   const [draftSaved, setDraftSaved] = useState(false);
   const [draftFailed, setDraftFailed] = useState(false);
@@ -327,10 +330,55 @@ function StudioSession<P extends object>({ module, workspace, initialDraft, init
     } finally { setImporting(false); }
   };
 
+  const clearShareHash = () => window.history.replaceState(null, '', `${location.pathname}${location.search}`);
+
+  // A design link in the address opens through the same review as Import design.
+  useEffect(() => {
+    if (!module.shareLinks || linkImport.current !== 'unread') return;
+    const contents = readShareHash(location.hash);
+    if (contents === null) return;
+    linkImport.current = 'reading';
+    (async () => {
+      try {
+        const incoming = decodeDesignFile(workspace.modules, contents);
+        await validateDesignGeometry(incoming.module.generator.id, incoming.design.parameters);
+        linkImport.current = 'review';
+        setPendingImport(incoming);
+      } catch (cause) {
+        setToast({ text: `Link not opened. ${cause instanceof Error ? cause.message : 'The link could not be read.'}`, error: true });
+        clearShareHash();
+      }
+    })();
+  }, []);
+
+  // Closing the review, by confirming or cancelling, finishes opening the link.
+  useEffect(() => {
+    if (pendingImport || linkImport.current !== 'review') return;
+    linkImport.current = 'unread';
+    clearShareHash();
+  }, [pendingImport]);
+
+  const copyLink = async () => {
+    if (!canExport) return;
+    let link: string;
+    try { link = shareUrl(location, module.files.encode({ name: name.trim() ? name : module.untitledName, parameters: { ...parameters } })); }
+    catch (cause) { setToast({ text: `Link not copied. ${cause instanceof Error ? cause.message : 'Please try again.'}`, error: true }); return; }
+    try {
+      await navigator.clipboard.writeText(link);
+      setManualLink(null);
+      setToast({ text: 'Link copied. Anyone with it can open this design.' });
+    } catch {
+      setManualLink(link);
+      setToast({ text: 'The link could not be copied automatically. Copy it from the Design link field.', error: true });
+    }
+  };
+
   const confirmImport = () => {
     if (!pendingImport) return;
     const toast = 'Design imported into the editor. Use Save design to add it to your library.';
     if (pendingImport.module.generator.id !== module.generator.id) {
+      // This studio unmounts, so its effect will not clear a design link's hash.
+      if (linkImport.current === 'review') clearShareHash();
       leaveFor(pendingImport.module.generator.id, { draft: { name: pendingImport.design.name, parameters: pendingImport.design.parameters, id: null }, toast });
       return;
     }
@@ -477,7 +525,7 @@ function StudioSession<P extends object>({ module, workspace, initialDraft, init
                 onEditCancel={() => { editSource.current = null; dispatchHistory({ type: 'cancel' }); setEditingLayout(false); }} />}
               <div className="viewport" ref={viewportRef} style={planView ? { display: 'none' } : undefined}><button className="fullscreen-exit" onClick={toggleFullscreen}><Minimize2 size={15} />Exit fullscreen</button><Viewport mesh={effectiveError ? null : mesh} busy={busy} error={effectiveError} gridVisible={gridVisible} resetToken={resetToken} fitToken={fitToken} ariaLabel={module.viewport.ariaLabel} loadingTitle={module.viewport.loadingTitle} interaction={viewportInteraction} labels={module.viewportLabels?.(parameters, currentStep?.id)} /><div className="viewport-measurement">{formatNumber(dimensions[0])}<span>×</span>{formatNumber(dimensions[1])}<span>×</span>{formatNumber(dimensions[2])}<small>mm</small></div></div>
             </div>
-            {(!steps || currentStep?.exports) && <ExportPanel readiness={readiness} currentMesh={currentMesh} summary={module.exportSummary(parameters)} operation={operation} onExportStl={() => exportStl()} onExportPart={exportStl} onExportJson={exportDesignJson} />}
+            {(!steps || currentStep?.exports) && <ExportPanel readiness={readiness} currentMesh={currentMesh} summary={module.exportSummary(parameters)} operation={operation} onExportStl={() => exportStl()} onExportPart={exportStl} onExportJson={exportDesignJson} onCopyLink={module.shareLinks && !('__TAURI_INTERNALS__' in window) ? copyLink : undefined} manualLink={manualLink} />}
           </section>
         </div>
         <footer className="app-footer"><span><WifiOff size={12} /> Your ideas stay on your device.</span><span>formbox <small>v{version}</small></span></footer>

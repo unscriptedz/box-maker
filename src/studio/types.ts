@@ -83,6 +83,8 @@ export interface StudioModule<P extends object> {
   Editor: ComponentType<GeneratorEditorProps<P>>;
   Layout?: ComponentType<GeneratorLayoutProps<P>>;
   history?: boolean;
+  /** Offer Copy link and open design links (a design in the URL hash). */
+  shareLinks?: boolean;
   /** Step-by-step studios show a step bar with Back and Next. */
   steps?: readonly StudioStep<P>[];
   /** A short name for this design in My designs; the label is used when absent. */
