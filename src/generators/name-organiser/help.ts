@@ -24,6 +24,7 @@ export const NAME_HELP = {
   plateThickness: 'How thick the plate is. Print it flat and change filament at this height, so the letters come out in their own colour.',
   letterRelief: 'How far the letters stand up from the plate.',
   plateEdgeRadius: 'How rounded the top edge of the plate is. 0 gives a crisp edge.',
-  boxShape: 'Rounded ends let the box flow smoothly into the plate. Square gives straight corners.',
+  boxShape: 'Rounded keeps the front corners square behind the plate and rounds the two back corners. Square gives straight corners all round.',
+  cornerRadius: 'How rounded the two back corners of the box are, measured on the outside. The front corners stay square behind the plate.',
   trayHeightMode: 'Matching makes the box exactly as tall as the plate (or the block letters), so the rim lines up with their top. Custom lets you choose the height.',
 } as const;

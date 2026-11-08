@@ -24,7 +24,7 @@ function NameOrganiserHelp() {
 /** The organiser's top-down layout, editing only this design's grid. */
 function NameOrganiserLayout(props: GeneratorLayoutProps<NameOrganiserParameters>) {
   const p = props.parameters;
-  const shellRadius = p.frontStyle === 'plaque' && p.boxShape === 'rounded' ? p.trayDepth / 2 : 0;
+  const shellRadius = p.frontStyle === 'plaque' && p.boxShape === 'rounded' ? p.cornerRadius : 0;
   return <OrganiserLayout {...props} parameters={toTray(p)} shellRadius={shellRadius} onChange={(tray) => props.onChange(withLayout(p, tray))} />;
 }
 
@@ -62,7 +62,7 @@ export const nameOrganiserStudioModule: StudioModule<NameOrganiserParameters> = 
         ? { label: 'Plate', value: `${formatMm(p.plateThickness)} mm plate · ${formatMm(p.letterRelief)} mm raised letters · ${formatMm(p.plateBorder)} mm border`, detail: `Change filament at ${formatMm(p.plateThickness)} mm when printing the plate flat.` }
         : { label: 'Letters', value: `${formatMm(p.letterHeight)} mm tall · ${formatMm(p.letterDepth)} mm deep · ${formatMm(p.letterSpacing)} mm spacing` },
       { label: 'Overall length × depth × height', value: `${size(p).map(formatMm).join(' × ')} mm`, detail: p.lengthMode === 'fit' ? `The ${plaque ? 'box fits the plate' : 'tray fits the name'} with ${formatMm(p.endMargin)} mm at each end.` : 'Custom length.' },
-      { label: plaque ? 'Box depth × height' : 'Tray depth × height', value: `${formatMm(p.trayDepth)} × ${formatMm(trayHeight(p))} mm`, ...(plaque ? { detail: p.boxShape === 'rounded' ? 'Rounded ends.' : 'Square corners.' } : {}) },
+      { label: plaque ? 'Box depth × height' : 'Tray depth × height', value: `${formatMm(p.trayDepth)} × ${formatMm(trayHeight(p))} mm`, ...(plaque ? { detail: p.boxShape === 'rounded' ? `Rounded back corners, ${formatMm(p.cornerRadius)} mm.` : 'Square corners.' } : {}) },
       { label: 'Layout', value: `${p.layout.rows} rows × ${p.layout.columns} columns` },
       { label: 'Wall / floor thickness', value: `${formatMm(p.wallThickness)} / ${formatMm(p.floorThickness)} mm` },
       ...(plaque ? [] : [{ label: 'Letter pockets', value: p.pocketDepth > 0 ? `${formatMm(p.pocketDepth)} mm deep · ${formatMm(p.pocketClearance)} mm clearance` : 'None (flat front)' }]),

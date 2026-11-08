@@ -66,6 +66,7 @@ export const NAME_RANGES = {
   trayLength: ['Tray length', 10, 500], endMargin: ['End margin', 0, 100], pocketDepth: ['Pocket depth', 0, 10], pocketClearance: ['Pocket clearance', 0, 1],
   plateBorder: ['Plate border', 2, 40], plateThickness: ['Plate thickness', 1.2, 10], letterRelief: ['Letter relief', 0.4, 10],
   plateEdgeRadius: ['Plate edge rounding', 0, 3], letterOverlap: ['Letter overlap', 0.5, 10],
+  cornerRadius: ['Corner radius', 1, 60],
 } as const satisfies Record<string, readonly [string, number, number]>;
 
 export type NameNumericKey = keyof typeof NAME_RANGES | 'rows' | 'columns' | 'dividerThickness' | 'dividerHeight';
@@ -225,7 +226,9 @@ function validatePlaque(p: NameOrganiserParameters, length: number): string[] {
   const solid = p.plateEdgeRadius + BOTTOM_CHAMFER + MIN_WALL_BEHIND_POCKET;
   if (p.plateThickness < solid - 1e-9) errors.push(`Plate thickness must be at least ${formatMm(solid)} mm so the chamfer and rounded edge leave a solid plate.`);
   const rounded = p.boxShape === 'rounded';
-  if (rounded && length < p.trayDepth - 1e-9) errors.push('A rounded box must be at least as long as it is deep. Lengthen the box or reduce its depth.');
+  // The back corners must fit inside the box with room for the inner wall.
+  const radiusLimit = Math.min(p.trayDepth, length) / 2 - p.wallThickness;
+  if (rounded && p.cornerRadius > radiusLimit + 1e-9) errors.push(`Corner radius must be at most ${formatMm(radiusLimit)} mm for this box.`);
   const width = plateWidth(p), height = plateHeight(p);
   if (width > length + 1e-9) errors.push(`The plate is wider than the box. Use a box length of at least ${formatMm(width)} mm, or Fit the plate.`);
   // The plate is glued to the flat part of the box front.

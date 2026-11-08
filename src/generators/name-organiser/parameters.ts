@@ -53,19 +53,22 @@ export interface NameOrganiserParameters {
   letterRelief: number;
   /** Rounded top edge of the plate, mm. */
   plateEdgeRadius: number;
-  /** Plaque box shape; block style is always square. */
+  /** Plaque box shape; block style is always square. `rounded` keeps the front
+   * corners square (the plate covers that face) and rounds the back corners. */
   boxShape: BoxShape;
+  /** Rounded plaque box: exterior radius of the two back corners, mm. */
+  cornerRadius: number;
   /** `plate`: the box rim matches the plate top; `custom`: trayHeight. */
   trayHeightMode: 'plate' | 'custom';
 }
 
-export const PLAQUE_KEYS = ['frontStyle', 'plateOutline', 'plateBorder', 'plateThickness', 'letterRelief', 'plateEdgeRadius', 'boxShape', 'trayHeightMode', 'spacingMode', 'letterOverlap'] as const;
+export const PLAQUE_KEYS = ['frontStyle', 'plateOutline', 'plateBorder', 'plateThickness', 'letterRelief', 'plateEdgeRadius', 'boxShape', 'trayHeightMode', 'spacingMode', 'letterOverlap', 'cornerRadius'] as const;
 export type PlaqueKey = (typeof PLAQUE_KEYS)[number];
 
 /** Values for fields missing from designs saved before plaques existed: they stay block letters, unchanged. */
 export const PLAQUE_DEFAULTS: Pick<NameOrganiserParameters, PlaqueKey> = {
   frontStyle: 'block', plateOutline: 'follow', plateBorder: 7, plateThickness: 2.4, letterRelief: 1.2,
-  plateEdgeRadius: 1, boxShape: 'rounded', trayHeightMode: 'custom', spacingMode: 'custom', letterOverlap: 1.5,
+  plateEdgeRadius: 1, boxShape: 'rounded', trayHeightMode: 'custom', spacingMode: 'custom', letterOverlap: 1.5, cornerRadius: 15,
 };
 
 export const DEFAULT_NAME_ORGANISER: NameOrganiserParameters = {

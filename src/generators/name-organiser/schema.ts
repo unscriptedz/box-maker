@@ -19,7 +19,7 @@ export function parseNameOrganiserParameters(value: unknown): NameOrganiserParam
   const has = (key: PlaqueKey) => present.includes(key);
   const lengthMode = enumChoice(p.lengthMode, 'Length mode', ['fit', 'custom']);
   if ((lengthMode === 'custom') !== custom) throw new Error('A custom tray length is required exactly when the length mode is custom.');
-  const number = (key: PlaqueKey & ('plateBorder' | 'plateThickness' | 'letterRelief' | 'plateEdgeRadius' | 'letterOverlap'), label: string) =>
+  const number = (key: PlaqueKey & ('plateBorder' | 'plateThickness' | 'letterRelief' | 'plateEdgeRadius' | 'letterOverlap' | 'cornerRadius'), label: string) =>
     has(key) ? finiteNumber(p[key], label) : PLAQUE_DEFAULTS[key];
   return {
     name: singleLineText(p.name, 'Name', 24, false),
@@ -48,6 +48,7 @@ export function parseNameOrganiserParameters(value: unknown): NameOrganiserParam
     trayHeightMode: has('trayHeightMode') ? enumChoice(p.trayHeightMode, 'Box height mode', ['plate', 'custom']) : PLAQUE_DEFAULTS.trayHeightMode,
     spacingMode: has('spacingMode') ? enumChoice(p.spacingMode, 'Letter spacing mode', ['join', 'custom']) : PLAQUE_DEFAULTS.spacingMode,
     letterOverlap: number('letterOverlap', 'Letter overlap'),
+    cornerRadius: number('cornerRadius', 'Corner radius'),
   };
 }
 

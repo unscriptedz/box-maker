@@ -8,11 +8,17 @@ import { compartmentSpans, dividerBounds, editablePositions, equaliseCompartment
 interface WallSelection { axis: DividerAxis; index: number }
 interface Drag extends WallSelection { pointer: number; parameters: OrganiserParameters; pointerStart: number; positionStart: number }
 
-/** `shellRadius` draws a box with rounded ends (exterior radius, mm); compartments are clipped to match. */
+/** A rectangle path with square front corners (y = y0) and back corners rounded by `radius`. */
+function roundedBackPath(x: number, y: number, length: number, width: number, radius: number): string {
+  const r = Math.min(radius, length / 2, width / 2), right = x + length, back = y + width;
+  return `M${x} ${y}H${right}V${back - r}A${r} ${r} 0 0 1 ${right - r} ${back}H${x + r}A${r} ${r} 0 0 1 ${x} ${back - r}Z`;
+}
+
+/** `shellRadius` draws a box with rounded back corners (exterior radius, mm); compartments are clipped to match. */
 export function OrganiserLayout({ parameters: p, error, disabled, onChange, onEditStart, onEditEnd, onEditCancel, selectedId, onSelect, shellRadius = 0 }: GeneratorLayoutProps<OrganiserParameters> & { shellRadius?: number }) {
   const titleId = useId(), descriptionId = useId();
   const insideId = `${useId().replace(/:/g, '')}-inside`;
-  const insideRadius = Math.max(0, shellRadius - p.wallThickness);
+  const insideRadius = Math.max(0.5, shellRadius - p.wallThickness);
   const svgRef = useRef<SVGSVGElement>(null);
   const drag = useRef<Drag | null>(null);
   const callbacks = useRef({ onChange, onEditStart, onEditEnd, onEditCancel });
@@ -97,8 +103,8 @@ export function OrganiserLayout({ parameters: p, error, disabled, onChange, onEd
         <title id={titleId}>{p.layout.rows} rows × {p.layout.columns} columns: {m.compartmentCount} compartments</title>
         <desc id={descriptionId}>Drag divider walls or use their arrow keys to resize spaces. Click a compartment to read its clear measurements. Front is at the bottom.</desc>
         <g transform={`translate(0 ${p.width}) scale(1 -1)`}>
-          <rect className="plan-shell" width={p.length} height={p.width} rx={shellRadius} ry={shellRadius} />
-          {shellRadius > 0 && <clipPath id={insideId}><rect x={p.wallThickness} y={p.wallThickness} width={p.length - 2 * p.wallThickness} height={p.width - 2 * p.wallThickness} rx={insideRadius} ry={insideRadius} /></clipPath>}
+          {shellRadius > 0 ? <path className="plan-shell" d={roundedBackPath(0, 0, p.length, p.width, shellRadius)} /> : <rect className="plan-shell" width={p.length} height={p.width} rx={0} ry={0} />}
+          {shellRadius > 0 && <clipPath id={insideId}><path d={roundedBackPath(p.wallThickness, p.wallThickness, p.length - 2 * p.wallThickness, p.width - 2 * p.wallThickness, insideRadius)} /></clipPath>}
           <g clipPath={shellRadius > 0 ? `url(#${insideId})` : undefined}>
           {cells.map(({ id, x, y, length, width }) => <rect key={id} className={`plan-cell ${cell?.id === id ? 'selected' : ''}`} data-compartment={id} role="button" aria-label={`Select compartment ${id}`} aria-pressed={cell?.id === id} tabIndex={disabled ? -1 : 0} x={x} y={y} width={length} height={width} onClick={() => { if (!disabled) { setCellId(id); setSelected(null); } }} onKeyDown={(event) => { if (!disabled && (event.key === 'Enter' || event.key === ' ')) { event.preventDefault(); setCellId(id); setSelected(null); } }} />)}
           {walls.map((wall) => <line className="plan-divider" key={wall.id} x1={p.wallThickness + wall.start.x} y1={p.wallThickness + wall.start.y} x2={p.wallThickness + wall.end.x} y2={p.wallThickness + wall.end.y} strokeWidth={wall.thickness} />)}

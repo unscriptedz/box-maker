@@ -502,16 +502,16 @@
       "name": "CHLOE",
       "font": "archivo-black",
       "letterHeight": 42,
-      "letterDepth": 20,
+      "letterDepth": 15,
       "letterSpacing": 2,
-      "letterLift": 2,
+      "letterLift": 0,
       "trayDepth": 80,
       "trayHeight": 50,
       "wallThickness": 3,
       "floorThickness": 3,
       "lengthMode": "fit",
       "endMargin": 0,
-      "pocketDepth": 1,
+      "pocketDepth": 0,
       "pocketClearance": 0.15,
       "layout": {
         "kind": "grid",
@@ -528,19 +528,22 @@
       "letterRelief": 1.2,
       "plateEdgeRadius": 1,
       "boxShape": "rounded",
-      "trayHeightMode": "plate"
+      "trayHeightMode": "plate",
+      "spacingMode": "join",
+      "letterOverlap": 1.5,
+      "cornerRadius": 15
     },
     "sizeMm": [
-      246.51999999999998,
+      246.51999999582767,
       80,
-      58.72
+      56.72
     ],
-    "volumeMm3": 167611.3598328793,
+    "volumeMm3": 176198.17575480827,
     "volumeSource": "cad",
     "components": 1,
-    "triangles": 812,
-    "bytes": 40684,
-    "sha256": "13442bfe8694c580f4cc231b65b9a99cfa569460dd835b5e18ec0a1b99b9cb72",
+    "triangles": 444,
+    "bytes": 22284,
+    "sha256": "464b8326e0dad5749fc213dd4c25215238fa955d649512bc19051fc4db2f41cb",
     "bambuStudioStatus": "Not tested"
   },
   {
@@ -550,16 +553,16 @@
       "name": "CHLOE",
       "font": "archivo-black",
       "letterHeight": 42,
-      "letterDepth": 20,
+      "letterDepth": 15,
       "letterSpacing": 2,
-      "letterLift": 2,
+      "letterLift": 0,
       "trayDepth": 80,
       "trayHeight": 50,
       "wallThickness": 3,
       "floorThickness": 3,
       "lengthMode": "fit",
       "endMargin": 0,
-      "pocketDepth": 1,
+      "pocketDepth": 0,
       "pocketClearance": 0.15,
       "layout": {
         "kind": "grid",
@@ -576,7 +579,10 @@
       "letterRelief": 1.2,
       "plateEdgeRadius": 1,
       "boxShape": "rounded",
-      "trayHeightMode": "plate"
+      "trayHeightMode": "plate",
+      "spacingMode": "join",
+      "letterOverlap": 1.5,
+      "cornerRadius": 15
     },
     "sizeMm": [
       246.51690417528152,
@@ -598,16 +604,16 @@
       "name": "NOAH",
       "font": "bowlby-one",
       "letterHeight": 42,
-      "letterDepth": 20,
+      "letterDepth": 15,
       "letterSpacing": 2,
-      "letterLift": 2,
+      "letterLift": 0,
       "trayDepth": 80,
       "trayHeight": 50,
       "wallThickness": 3,
       "floorThickness": 3,
       "lengthMode": "fit",
       "endMargin": 0,
-      "pocketDepth": 1,
+      "pocketDepth": 0,
       "pocketClearance": 0.15,
       "layout": {
         "kind": "grid",
@@ -624,19 +630,22 @@
       "letterRelief": 1.2,
       "plateEdgeRadius": 1,
       "boxShape": "rounded",
-      "trayHeightMode": "plate"
+      "trayHeightMode": "plate",
+      "spacingMode": "join",
+      "letterOverlap": 1.5,
+      "cornerRadius": 15
     },
     "sizeMm": [
-      195.52319587628864,
+      195.52319587767124,
       80,
-      59.56958762886598
+      57.56958762886598
     ],
-    "volumeMm3": 152608.16995394797,
+    "volumeMm3": 161495.89439252505,
     "volumeSource": "cad",
     "components": 1,
-    "triangles": 828,
-    "bytes": 41484,
-    "sha256": "7a69b5a79b609731f0ab03cf9714082c508ad7336f27fb97f2047c1d4859be4a",
+    "triangles": 460,
+    "bytes": 23084,
+    "sha256": "031c55c11aa51ac1f425834ca263216f11c50ed64576a9ecc1e071c09f340909",
     "bambuStudioStatus": "Not tested"
   },
   {
@@ -646,16 +655,16 @@
       "name": "NOAH",
       "font": "bowlby-one",
       "letterHeight": 42,
-      "letterDepth": 20,
+      "letterDepth": 15,
       "letterSpacing": 2,
-      "letterLift": 2,
+      "letterLift": 0,
       "trayDepth": 80,
       "trayHeight": 50,
       "wallThickness": 3,
       "floorThickness": 3,
       "lengthMode": "fit",
       "endMargin": 0,
-      "pocketDepth": 1,
+      "pocketDepth": 0,
       "pocketClearance": 0.15,
       "layout": {
         "kind": "grid",
@@ -672,7 +681,10 @@
       "letterRelief": 1.2,
       "plateEdgeRadius": 1,
       "boxShape": "rounded",
-      "trayHeightMode": "plate"
+      "trayHeightMode": "plate",
+      "spacingMode": "join",
+      "letterOverlap": 1.5,
+      "cornerRadius": 15
     },
     "sizeMm": [
       195.52317536622286,

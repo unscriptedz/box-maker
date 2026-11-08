@@ -4,7 +4,7 @@ import { initManifold, type ManifoldModule } from '../src/geometry/manifold';
 import { encodeBinaryStl } from '../src/geometry/stl';
 import { extractMesh } from '../src/geometry/mesh';
 import { DEFAULT_NAME_ORGANISER, type NameOrganiserParameters } from '../src/generators/name-organiser/parameters';
-import { boxSolid } from '../src/generators/name-organiser/box';
+import { boxSolid, roundedBackFootprint } from '../src/generators/name-organiser/box';
 import { plateHeight, plateWidth, toTray, trayHeight, trayLength, validateNameOrganiser } from '../src/generators/name-organiser/layout';
 import { plateOutline } from '../src/generators/name-organiser/plate-outline';
 import { buildTrayWithWalls } from '../src/generators/storage-organiser/generate';
@@ -22,6 +22,7 @@ function withOwn<T>(run: (own: Own) => T): T {
   const own: Own = (value) => { allocated.push(value); return value; };
   try { return run(own); } finally { for (const value of allocated.reverse()) value.delete(); }
 }
+const near = (a: number, b: number) => Math.abs(a - b) < 1e-6;
 const plaque = (overrides: Partial<NameOrganiserParameters> = {}): NameOrganiserParameters => ({ ...DEFAULT_NAME_ORGANISER, boxShape: 'rounded', ...overrides });
 
 describe('plaque box size', () => {
@@ -45,7 +46,6 @@ describe('plaque box size', () => {
 
   it('validates plaque boxes and plates', () => {
     expect(validateNameOrganiser(plaque())).toEqual([]);
-    expect(validateNameOrganiser(plaque({ lengthMode: 'custom', trayLength: 70 }))).toContain('A rounded box must be at least as long as it is deep. Lengthen the box or reduce its depth.');
     expect(validateNameOrganiser(plaque({ lengthMode: 'custom', trayLength: 100 }))[0]).toContain('The plate is wider than the box.');
     expect(validateNameOrganiser(plaque({ plateBorder: 2, plateEdgeRadius: 1.5 }))).toContain('Plate border must be at least 2.5 mm so the rounded edge leaves 1 mm around the letters.');
     expect(validateNameOrganiser(plaque({ plateThickness: 1.6, plateEdgeRadius: 1 }))).toContain('Plate thickness must be at least 2 mm so the chamfer and rounded edge leave a solid plate.');
@@ -70,8 +70,10 @@ describe('box solid', () => {
     expect(stl.size[0]).toBeCloseTo(L, 3);
     expect(stl.size[1]).toBeCloseTo(D, 3);
     expect(stl.size[2]).toBeCloseTo(H, 3);
-    const stadium = (length: number, radius: number) => (length - 2 * radius) * 2 * radius + Math.PI * radius * radius;
-    const expected = stadium(L, D / 2) * H - stadium(L - 2 * w, D / 2 - w) * (H - f);
+    // Square front corners, two rounded back corners.
+    const area = (length: number, depth: number, radius: number) => length * depth - 2 * (1 - Math.PI / 4) * radius * radius;
+    const r = p.cornerRadius;
+    const expected = area(L, D, r) * H - area(L - 2 * w, D - 2 * w, Math.max(0.5, r - w)) * (H - f);
     expect(Math.abs(box.volume() / expected - 1)).toBeLessThan(0.005);
   }));
 
@@ -87,10 +89,41 @@ describe('box solid', () => {
     }
   }));
 
-  it('builds a round box when length equals depth, but a plate cannot glue to it', () => withOwn((own) => {
-    const p = plaque({ lengthMode: 'custom', trayLength: 80, name: 'AB', letterHeight: 20, layout: { ...DEFAULT_NAME_ORGANISER.layout, columns: 1 } });
-    // A circle has no flat front for the plate.
-    expect(validateNameOrganiser(p)).toEqual(['The plate has nothing to glue to. Make the box taller or longer.']);
-    expect(inspectStl(encodeBinaryStl(extractMesh(boxSolid(module, p, own)))).size[0]).toBeCloseTo(80, 3);
+  it('has square front corners and rounded back corners', () => {
+    const fp = withOwn((own) => roundedBackFootprint(module, 200, 80, 15, own).toPolygons()[0]);
+    expect(fp.some(([x, y]) => near(x, -100) && near(y, -40))).toBe(true); // front-left corner present
+    expect(fp.some(([x, y]) => near(x, 100) && near(y, -40))).toBe(true); // front-right corner present
+    expect(fp.some(([x, y]) => near(x, -100) && near(y, 40))).toBe(false); // back-left corner cut
+    expect(fp.some(([x, y]) => near(x, 100) && near(y, 40))).toBe(false); // back-right corner cut
+    expect(fp.some(([x, y]) => near(x, -85) && near(y, 40))).toBe(true); // back arc meets the back edge at the radius
+  });
+
+  it.each([[1, 3], [2, 4], [1, 6]])('builds a single-piece box with %i×%i spaces', (rows, columns) => {
+    const p = { ...DEFAULT_NAME_ORGANISER, layout: { ...DEFAULT_NAME_ORGANISER.layout, rows, columns } };
+    inspectStl(encodeBinaryStl(withOwn((own) => extractMesh(boxSolid(module, p, own)))));
+  });
+
+  it('fuses many dividers into the back corner arcs as one piece', () => withOwn((own) => {
+    // Review focus 5: walls that meet the rounded back corners.
+    for (const cornerRadius of [1, 3.5, 15, 37]) {
+      const p = plaque({ cornerRadius, layout: { ...DEFAULT_NAME_ORGANISER.layout, rows: 4, columns: 10, dividerThickness: 1.2 } });
+      const stl = inspectStl(encodeBinaryStl(extractMesh(boxSolid(module, p, own))));
+      expect(stl.size[0], String(cornerRadius)).toBeCloseTo(trayLength(p), 3);
+      expect(stl.size[1], String(cornerRadius)).toBeCloseTo(p.trayDepth, 3);
+    }
   }));
+
+  it('rejects a corner radius larger than the box allows', () => {
+    expect(validateNameOrganiser({ ...DEFAULT_NAME_ORGANISER, cornerRadius: 60 })).toContainEqual(expect.stringMatching(/Corner radius must be at most/));
+    // min(80, length) / 2 - 3 = 37 mm for the default box.
+    expect(validateNameOrganiser(plaque({ cornerRadius: 38 }))).toContain('Corner radius must be at most 37 mm for this box.');
+    expect(validateNameOrganiser(plaque({ cornerRadius: 37 }))).toEqual([]);
+    // Square plaque boxes and block letters ignore the corner radius limit.
+    expect(validateNameOrganiser(plaque({ boxShape: 'square', cornerRadius: 60 }))).toEqual([]);
+    expect(validateNameOrganiser(plaque({ cornerRadius: 61 }))).toContain('Corner radius must be between 1 and 60 mm.');
+  });
+
+  it('lets a rounded box be shorter than it is deep', () => {
+    expect(validateNameOrganiser(plaque({ lengthMode: 'custom', trayLength: 70 })).join(' ')).not.toMatch(/at least as long as it is deep/);
+  });
 });

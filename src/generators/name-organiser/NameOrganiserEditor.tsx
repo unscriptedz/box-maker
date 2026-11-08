@@ -74,8 +74,9 @@ export function NameOrganiserEditor(props: GeneratorEditorProps<NameOrganiserPar
         <div className="precision-stack">{field('plateBorder', 'Plate border')}{field('plateThickness', 'Plate thickness')}{field('letterRelief', 'Letter relief')}{field('plateEdgeRadius', 'Plate edge rounding')}</div>
         <p className="field-hint print-instructions">{plaquePrintInstructions(p)}</p>
       </ControlSection>}
-      <ControlSection title={plaque ? 'Box' : 'Tray'} icon={Ruler} issues={issues('trayLength', 'endMargin', 'trayDepth', 'trayHeight')}>
-        {plaque && <Choice label="Box shape" info={NAME_HELP.boxShape} value={p.boxShape} options={[['rounded', 'Rounded ends'], ['square', 'Square']]} onChange={(boxShape) => change({ ...p, boxShape })} />}
+      <ControlSection title={plaque ? 'Box' : 'Tray'} icon={Ruler} issues={issues('cornerRadius', 'trayLength', 'endMargin', 'trayDepth', 'trayHeight')}>
+        {plaque && <Choice label="Box shape" info={NAME_HELP.boxShape} value={p.boxShape} options={[['rounded', 'Rounded back'], ['square', 'Square']]} onChange={(boxShape) => { onValidity('cornerRadius', false); change({ ...p, boxShape }); }} />}
+        {plaque && p.boxShape === 'rounded' && <div className="precision-stack">{field('cornerRadius', 'Corner radius')}</div>}
         <Choice label="Tray length" info={NAME_HELP.lengthMode} value={p.lengthMode} options={[['fit', plaque ? 'Fit the plate' : 'Fit the name'], ['custom', 'Custom']]} onChange={setLengthMode} />
         <div className="precision-stack">{p.lengthMode === 'custom' ? field('trayLength', 'Tray length') : field('endMargin', 'End margin')}{field('trayDepth', 'Tray depth')}{p.trayHeightMode === 'custom' && field('trayHeight', 'Tray height')}</div>
         <label className="match-tray-height has-info"><input type="checkbox" checked={p.trayHeightMode === 'plate'} aria-describedby="name-organiser-height-info" onChange={(event) => setHeightMode(event.target.checked)} /><span><strong><InfoTip id="name-organiser-height-info" text={NAME_HELP.trayHeightMode}>{plaque ? 'Match the plate' : 'Match the letters'}</InfoTip></strong><small>{p.trayHeightMode === 'plate' ? `The rim lines up with the ${plaque ? 'plate' : 'letter'} top, ${formatMm(trayHeight(p))} mm high.` : 'Use the tray height above.'}</small></span></label>
@@ -84,7 +85,7 @@ export function NameOrganiserEditor(props: GeneratorEditorProps<NameOrganiserPar
       </ControlSection>
       <ControlSection title="Compartments" icon={Grid2X2} issues={issues('rows', 'columns', 'dividerThickness', 'dividerHeight')}>
         <div className="precision-stack">{field('rows', 'Rows', true)}{field('columns', 'Columns', true)}</div>
-        <p className="field-hint">{grid.wallCount ? `${grid.compartmentCount} spaces. Drag a wall in the layout or 3D view to resize them.${plaque && p.boxShape === 'rounded' ? ' End spaces follow the rounded ends.' : ''}` : '1 × 1 makes an open tray with no dividers.'}</p>
+        <p className="field-hint">{grid.wallCount ? `${grid.compartmentCount} spaces. Drag a wall in the layout or 3D view to resize them.${plaque && p.boxShape === 'rounded' ? ' Back corner spaces follow the rounded corners.' : ''}` : '1 × 1 makes an open tray with no dividers.'}</p>
         <label className="match-tray-height"><input type="checkbox" checked={p.layout.heightMode === 'tray'} onChange={(event) => {
           onValidity('dividerHeight', false);
           onChange({ ...p, layout: { ...p.layout, heightMode: event.target.checked ? 'tray' : 'custom', dividerHeight: event.target.checked ? p.layout.dividerHeight : grid.dividerHeight } });
