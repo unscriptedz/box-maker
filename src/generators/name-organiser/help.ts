@@ -11,8 +11,8 @@ export const NAME_HELP = {
   spacingMode: 'Join pulls the letters of each word together until they overlap, so the word prints as one solid piece. Custom spaces the letters by the letter spacing.',
   letterOverlap: 'How far neighbouring letters overlap where they come closest. More overlap makes the joins stronger.',
   letterLift: 'Raises the bottom of the letters above the desk, so only the tray touches it and the letters never rub or catch.',
-  lengthMode: 'Fit the name makes the tray exactly as long as the name. Custom lets you choose a longer tray, but never one shorter than the name.',
-  trayLength: 'The outside length of the tray from end to end. It must be at least as long as the name.',
+  lengthMode: 'Fit the name makes the tray exactly as long as the name (for a plaque, the name plus the plate border at each end). Custom lets you choose a longer tray, but never a shorter one.',
+  trayLength: 'The outside length of the tray from end to end. It must be at least as long as the name, plus the plate border at each end for a plaque.',
   endMargin: 'Extra tray added beyond the first and last letters, at each end.',
   trayDepth: 'How far the tray reaches back behind the letters, measured on the outside.',
   trayHeight: 'The height of the tray walls, from the desk up to the rim.',
@@ -25,6 +25,6 @@ export const NAME_HELP = {
   letterRelief: 'How far the letters stand up from the plate.',
   plateEdgeRadius: 'How rounded the top edge of the plate is. 0 gives a crisp edge.',
   boxShape: 'Rounded keeps the front corners square behind the plate and rounds the two back corners. Square gives straight corners all round.',
-  cornerRadius: 'How rounded the two back corners of the box are, measured on the outside. The front corners stay square behind the plate.',
+  cornerRadius: 'How rounded the two back corners of the box are, at most, measured on the outside. On a short or shallow box the corners shrink to fit. The front corners stay square behind the plate.',
   trayHeightMode: 'For a plaque, the rim sits halfway up the letters and the plate rises above it over them. For block letters, the box is exactly as tall as the letters. Custom lets you choose the height.',
 } as const;

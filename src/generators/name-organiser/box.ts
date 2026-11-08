@@ -2,7 +2,7 @@ import type { Manifold } from 'manifold-3d';
 import type { ManifoldModule } from '../../geometry/manifold';
 import { resolveGrid } from '../storage-organiser/layout';
 import { trayWithWallsSolid } from '../storage-organiser/generate';
-import { toTray } from './layout';
+import { effectiveCornerRadius, toTray } from './layout';
 import type { NameOrganiserParameters } from './parameters';
 
 type CrossSection = InstanceType<ManifoldModule['CrossSection']>;
@@ -39,17 +39,18 @@ export function roundedBackFootprint(module: ManifoldModule, length: number, dep
  * corners whose grid dividers are clipped to the inside. Centred on X/Y, floor on Z = 0. */
 export function boxSolid(module: ManifoldModule, p: NameOrganiserParameters, own: Own): Manifold {
   const tray = toTray(p);
-  const rounded = p.frontStyle === 'plaque' && p.boxShape === 'rounded';
-  return rounded ? roundedBackBox(module, p, own) : trayWithWallsSolid(module, tray, resolveGrid(tray), own);
+  // A radius shrunk below the smallest buildable arc gives the square box.
+  const radius = effectiveCornerRadius(p);
+  return radius > 0 ? roundedBackBox(module, p, radius, own) : trayWithWallsSolid(module, tray, resolveGrid(tray), own);
 }
 
 /** A square front for the plate to cover, rounded back corners. */
-function roundedBackBox(module: ManifoldModule, p: NameOrganiserParameters, own: Own): Manifold {
+function roundedBackBox(module: ManifoldModule, p: NameOrganiserParameters, radius: number, own: Own): Manifold {
   const tray = toTray(p);
   const walls = resolveGrid(tray);
   const { length, width: depth, height, wallThickness: wall, floorThickness: floor } = tray;
-  const outer = roundedBackFootprint(module, length, depth, p.cornerRadius, own);
-  const inner = roundedBackFootprint(module, length - 2 * wall, depth - 2 * wall, Math.max(MIN_INNER_RADIUS, p.cornerRadius - wall), own);
+  const outer = roundedBackFootprint(module, length, depth, radius, own);
+  const inner = roundedBackFootprint(module, length - 2 * wall, depth - 2 * wall, Math.max(MIN_INNER_RADIUS, radius - wall), own);
   const parts: Manifold[] = [own(own(outer.extrude(height)).subtract(own(own(inner.extrude(height)).translate([0, 0, floor]))))];
   if (walls.length) {
     // Divider footprints in the organiser's inner-rectangle coordinates, clipped

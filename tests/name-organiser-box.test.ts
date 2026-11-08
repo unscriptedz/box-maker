@@ -5,7 +5,7 @@ import { encodeBinaryStl } from '../src/geometry/stl';
 import { extractMesh } from '../src/geometry/mesh';
 import { DEFAULT_NAME_ORGANISER, type NameOrganiserParameters } from '../src/generators/name-organiser/parameters';
 import { boxSolid, roundedBackFootprint } from '../src/generators/name-organiser/box';
-import { plateHeight, plateWidth, toTray, trayHeight, trayLength, validateNameOrganiser } from '../src/generators/name-organiser/layout';
+import { effectiveCornerRadius, plateHeight, plateWidth, toTray, trayHeight, trayLength, validateNameOrganiser } from '../src/generators/name-organiser/layout';
 import { plateOutline } from '../src/generators/name-organiser/plate-outline';
 import { buildTrayWithWalls } from '../src/generators/storage-organiser/generate';
 import { formatMm, resolveGrid } from '../src/generators/storage-organiser/layout';
@@ -113,15 +113,26 @@ describe('box solid', () => {
     }
   }));
 
-  it('rejects a corner radius larger than the box allows', () => {
-    expect(validateNameOrganiser({ ...DEFAULT_NAME_ORGANISER, cornerRadius: 60 })).toContainEqual(expect.stringMatching(/Corner radius must be at most/));
+  it('treats the corner radius as a maximum, shrunk to fit the box', () => {
     // min(80, length) / 2 - 3 = 37 mm for the default box.
-    expect(validateNameOrganiser(plaque({ cornerRadius: 38 }))).toContain('Corner radius must be at most 37 mm for this box.');
-    expect(validateNameOrganiser(plaque({ cornerRadius: 37 }))).toEqual([]);
-    // Square plaque boxes and block letters ignore the corner radius limit.
-    expect(validateNameOrganiser(plaque({ boxShape: 'square', cornerRadius: 60 }))).toEqual([]);
+    expect(effectiveCornerRadius(plaque())).toBe(15);
+    expect(effectiveCornerRadius(plaque({ cornerRadius: 60 }))).toBe(37);
+    expect(validateNameOrganiser(plaque({ cornerRadius: 60 }))).toEqual([]);
+    const short = plaque({ name: 'I', lengthMode: 'custom', trayLength: 30 });
+    expect(effectiveCornerRadius(short)).toBe(12);
+    // Too tight to round: square corners.
+    expect(effectiveCornerRadius(plaque({ trayDepth: 10, wallThickness: 4.6 }))).toBe(0);
+    // Square boxes and block letters have no rounded corners.
+    expect(effectiveCornerRadius(plaque({ boxShape: 'square' }))).toBe(0);
+    expect(effectiveCornerRadius(plaque({ frontStyle: 'block' }))).toBe(0);
     expect(validateNameOrganiser(plaque({ cornerRadius: 61 }))).toContain('Corner radius must be between 1 and 60 mm.');
   });
+
+  it('builds the square box when the corners shrink below the smallest arc', () => withOwn((own) => {
+    const p = plaque({ trayDepth: 10, wallThickness: 4.6, layout: { ...DEFAULT_NAME_ORGANISER.layout, columns: 1 } });
+    const bytes = encodeBinaryStl(extractMesh(boxSolid(module, p, own)));
+    expect(new Uint8Array(bytes)).toEqual(new Uint8Array(encodeBinaryStl(buildTrayWithWalls(module, toTray(p), resolveGrid(toTray(p))))));
+  }));
 
   it('accepts a rounded box shorter than it is deep', () => {
     const p = plaque({ name: 'A', lengthMode: 'custom', trayLength: 70 });

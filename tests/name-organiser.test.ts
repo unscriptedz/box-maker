@@ -195,6 +195,11 @@ describe('plaque parameters', () => {
   it.each(['A', 'JO', 'ELI', 'CHLOE', 'MELANIE'])('accepts %s with the default plaque', (name) => {
     expect(validateNameOrganiser({ ...DEFAULT_NAME_ORGANISER, name })).toEqual([]);
   });
+  // Review focus 2: narrow and short names stay valid; the back corners shrink to fit.
+  it.each(['archivo-black', 'sniglet', 'lilita-one', 'titan-one', 'bowlby-one'] as const)('accepts every single capital and short names with the default plaque in %s', (font) => {
+    const names = [...'ABCDEFGHIJKLMNOPQRSTUVWXYZ', 'JO', 'AL', 'LI', 'IV', 'TJ', 'ELI', 'IAN'];
+    for (const name of names) expect(validateNameOrganiser({ ...DEFAULT_NAME_ORGANISER, name, font }), name).toEqual([]);
+  });
   it('rejects a custom box too short for the name', () => {
     const p = { ...DEFAULT_NAME_ORGANISER, lengthMode: 'custom' as const, trayLength: 50 };
     expect(validateNameOrganiser(p)).toContainEqual(expect.stringMatching(/at least .* mm long to fit the name/));

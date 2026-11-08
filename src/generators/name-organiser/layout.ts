@@ -14,6 +14,8 @@ export const MIN_LETTER_PROUD = 1;
 export const RIM_SHARE = 0.55;
 /** A plaque's straight sides reach at least this far up before its rounded top corners, mm. */
 export const MIN_PLATE_SIDE = 1;
+/** Back corners that would be rounder than nothing but tighter than this (mm) are built square. */
+export const MIN_CORNER_RADIUS = 0.5;
 
 /** Signed area of a polygon clipped to an axis-aligned rectangle (Sutherland–Hodgman). */
 function clippedArea(polygon: readonly Point2[], x0: number, x1: number, y0: number, y1: number): number {
@@ -131,6 +133,17 @@ export function trayHeight(p: NameOrganiserParameters): number {
   return p.trayHeight;
 }
 
+/** The back-corner radius the box is really built with: the chosen radius is a
+ * maximum, shrunk so the corners fit a short or shallow box with room for the
+ * inner wall. 0 means square corners (block letters, square boxes, or a radius
+ * too small to round). The 3D box and the plan view both use it. */
+export function effectiveCornerRadius(p: NameOrganiserParameters): number {
+  if (p.frontStyle !== 'plaque' || p.boxShape !== 'rounded') return 0;
+  const limit = Math.min(p.trayDepth, trayLength(p)) / 2 - p.wallThickness;
+  const radius = Math.max(0, Math.min(p.cornerRadius, limit));
+  return Number.isFinite(radius) && radius >= MIN_CORNER_RADIUS ? radius : 0;
+}
+
 /** The organiser tray this design is built from; only its layout is editable through it. */
 export function toTray(p: NameOrganiserParameters): OrganiserParameters {
   return { length: trayLength(p), width: p.trayDepth, height: trayHeight(p), wallThickness: p.wallThickness, floorThickness: p.floorThickness, layout: p.layout };
@@ -229,10 +242,6 @@ function validatePlaque(p: NameOrganiserParameters, length: number): string[] {
   if (p.plateBorder < p.plateEdgeRadius + 1 - 1e-9) errors.push(`Plate border must be at least ${formatMm(p.plateEdgeRadius + 1)} mm so the rounded edge leaves 1 mm around the letters.`);
   const solid = p.plateEdgeRadius + BOTTOM_CHAMFER + MIN_WALL_BEHIND_POCKET;
   if (p.plateThickness < solid - 1e-9) errors.push(`Plate thickness must be at least ${formatMm(solid)} mm so the chamfer and rounded edge leave a solid plate.`);
-  const rounded = p.boxShape === 'rounded';
-  // The back corners must fit inside the box with room for the inner wall.
-  const radiusLimit = Math.min(p.trayDepth, length) / 2 - p.wallThickness;
-  if (rounded && p.cornerRadius > radiusLimit + 1e-9) errors.push(`Corner radius must be at most ${formatMm(radiusLimit)} mm for this box.`);
   // The plate is as wide as the box: it must fit the name and the border at each end.
   const needed = (renderedName(p)?.width ?? NaN) + 2 * p.plateBorder;
   if (length < needed - 1e-9) errors.push(`The box must be at least ${formatMm(needed)} mm long to fit the name and border.`);

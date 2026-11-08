@@ -102,7 +102,7 @@ describe('one-piece plate regressions', () => {
 describe('thick plate flush with the box front', () => {
   it('exports a printable plate and box for MELANIE in Bubble', () => {
     const mesh = nameOrganiserGenerator.generate(module, { ...DEFAULT_NAME_ORGANISER, name: 'MELANIE', font: 'titan-one' });
-    for (const part of mesh.parts) inspectStl(encodeBinaryStl(part.mesh));
+    for (const part of mesh.parts) inspectStl(encodeBinaryStl(part.mesh), { components: 1 });
   });
 
   // Review focus 2: one- to three-letter names with the defaults, in both outlines.
@@ -110,8 +110,15 @@ describe('thick plate flush with the box front', () => {
     for (const plateOutline of ['follow', 'rounded'] as const) {
       const mesh = nameOrganiserGenerator.generate(module, { ...DEFAULT_NAME_ORGANISER, name, plateOutline });
       expect(mesh.parts.map(({ id }) => id)).toEqual(['box', 'plate']);
-      for (const part of mesh.parts) inspectStl(encodeBinaryStl(part.mesh));
+      for (const part of mesh.parts) inspectStl(encodeBinaryStl(part.mesh), { components: 1 });
     }
+  });
+
+  // Narrow single letters: the back corners shrink to fit the short box.
+  it.each([['I', 'archivo-black'], ['L', 'lilita-one']] as const)('exports a printable plate and box for %s in %s', (name, font) => {
+    const mesh = nameOrganiserGenerator.generate(module, { ...DEFAULT_NAME_ORGANISER, name, font });
+    expect(mesh.parts.map(({ id }) => id)).toEqual(['box', 'plate']);
+    for (const part of mesh.parts) inspectStl(encodeBinaryStl(part.mesh), { components: 1 });
   });
 
   // Review focus 4: a custom box shorter than the name and border is a clear error.
